@@ -1,0 +1,301 @@
+<Window x:Class="HoverHub.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HoverHub" Width="200" Height="40" WindowStyle="None" ResizeMode="NoResize"
+        AllowsTransparency="True" Background="Transparent" Topmost="True" ShowActivated="False" ShowInTaskbar="False" Focusable="False"
+        FontFamily="Segoe UI, Microsoft YaHei UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Grid x:Name="Shell">
+    <Border x:Name="ShellBorder" Background="{StaticResource Surface}" BorderThickness="0" CornerRadius="20">
+      <StackPanel>
+        <Grid x:Name="CompactHeader" Height="38" Margin="3,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
+          <Grid MouseLeftButtonDown="DragHeader" Background="Transparent" Cursor="SizeAll" ToolTip="拖动移动">
+            <Path Data="M 1,2 L 1,13 M 6,5 L 6,10 M 11,1 L 11,14" Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None" Width="14" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+          <Grid x:Name="CapsuleSummary" Grid.Column="1" Background="Transparent" MouseLeftButtonUp="ExpandSummary" Cursor="Hand" Margin="4,0,5,0">
+            <Grid x:Name="SummaryViewport" ClipToBounds="True">
+              <TextBlock x:Name="SummaryText" Text="随时待命" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular">
+                <TextBlock.RenderTransform><TranslateTransform x:Name="SummaryTranslate"/></TextBlock.RenderTransform>
+              </TextBlock>
+            </Grid>
+          </Grid>
+          <Ellipse x:Name="UnreadDot" Grid.Column="1" Width="5" Height="5" Fill="{StaticResource Accent}" HorizontalAlignment="Center" Visibility="Collapsed"/>
+          <Button x:Name="QuickAction" Grid.Column="2" Style="{StaticResource IconButton}" Click="QuickActionClick" ToolTip="当前媒体播放 / 暂停">
+            <Path x:Name="QuickGlyph" Data="M 4,2 L 12,7 L 4,12 Z" Fill="{StaticResource TextPrimary}" Width="16" Height="16" Stretch="None"/>
+          </Button>
+          <Button Grid.Column="3" Style="{StaticResource IconButton}" Tag="overlay.expand" Click="CommandClick" ToolTip="展开控制面板">
+            <Path Data="M 3,5 L 8,10 L 13,5" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" Width="16" Height="16" Stretch="None"/>
+          </Button>
+        </Grid>
+        <StackPanel x:Name="ExpandedContent" Visibility="Collapsed" Margin="15,0,15,0">
+          <Grid x:Name="ExpandedHeader" Height="40">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="32"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" MouseLeftButtonDown="DragHeader" Background="Transparent" Cursor="SizeAll">
+              <TextBlock Text="HOVERHUB" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+            </StackPanel>
+            <Button x:Name="CompactButton" Grid.Column="1" Style="{StaticResource IconButton}" Tag="overlay.compact" Click="CommandClick" ToolTip="收起为胶囊">
+              <Path Data="M 3,10 L 8,5 L 13,10" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" Width="16" Height="16" Stretch="None"/>
+            </Button>
+            <Button Grid.Column="2" Style="{StaticResource IconButton}" Tag="overlay.hide" Click="CommandClick" ToolTip="隐藏 · Ctrl+Alt+H 恢复">
+              <Path Data="M 3,8 L 13,8" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" Width="16" Height="16" Stretch="None"/>
+            </Button>
+          </Grid>
+          <UniformGrid x:Name="ModuleTabs" Columns="4" Margin="0,4,0,10">
+            <Button x:Name="MediaTab" Content="音乐" Tag="media" Click="ModuleClick" Style="{StaticResource TabButton}"/>
+            <Button x:Name="VideoTab" Content="视频" Tag="video" Click="ModuleClick" Style="{StaticResource TabButton}"/>
+            <Button x:Name="ActivityTab" Content="动态" Tag="activity" Click="ModuleClick" Style="{StaticResource TabButton}"/>
+            <Button x:Name="SettingsTab" Content="偏好" Tag="settings" Click="ModuleClick" Style="{StaticResource TabButton}"/>
+          </UniformGrid>
+          <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <Grid x:Name="ModuleContent" RenderTransformOrigin="0.5,0">
+              <Grid.RenderTransform><TranslateTransform x:Name="ContentTranslate"/></Grid.RenderTransform>
+              <StackPanel x:Name="MediaPanel">
+                <Grid Margin="0,0,0,12"><TextBlock Text="正在播放" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/><Button Content="刷新" HorizontalAlignment="Right" Tag="media.refresh" Click="CommandClick" Style="{StaticResource QuietButton}"/></Grid>
+                <TextBlock x:Name="MediaHint" Text="正在连接播放器…" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                <TextBlock Text="优先显示的播放器" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
+                <ComboBox x:Name="MediaPrioritySelector" DisplayMemberPath="Label" SelectionChanged="MediaPriorityChanged" Margin="0,0,0,14"/>
+                <StackPanel x:Name="MediaCards"/>
+                <Border x:Name="LyricsPanel" Visibility="Collapsed" Background="{StaticResource SurfaceSecondary}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock x:Name="LyricsHint" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <StackPanel x:Name="SyncedLyricsPanel" Visibility="Collapsed">
+                      <TextBlock x:Name="PreviousLyric" Height="22" FontSize="12" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock x:Name="CurrentLyric" Height="28" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock x:Name="NextLyric" Height="22" FontSize="12" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <ScrollViewer x:Name="PlainLyricsScroll" Visibility="Collapsed" MaxHeight="140" VerticalScrollBarVisibility="Auto" Focusable="False">
+                      <TextBlock x:Name="PlainLyricsText" FontSize="12" TextWrapping="Wrap"/>
+                    </ScrollViewer>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="MediaEmpty" BorderBrush="{StaticResource Outline}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,8">
+                  <StackPanel><TextBlock Text="让音乐先响起来" FontSize="14" HorizontalAlignment="Center"/><TextBlock Text="播放音乐后，这里会显示控制。" FontSize="12" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" Margin="0,8,0,0"/></StackPanel>
+                </Border>
+              </StackPanel>
+              <StackPanel x:Name="VideoPanel" Visibility="Collapsed">
+                <TextBlock Text="网页视频与图片" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                <WrapPanel Margin="0,0,0,8">
+                  <Button Content="Pixiv" Tag="pixiv" Click="WebSiteClick" Margin="0,0,4,4"/>
+                  <Button Content="X" Tag="x" Click="WebSiteClick" Margin="0,0,4,4"/>
+                  <Button Content="Bilibili" Tag="bilibili" Click="WebSiteClick" Margin="0,0,4,4"/>
+                  <Button Content="B站直播" Tag="bilibili-live" Click="WebSiteClick" Margin="0,0,4,4"/>
+                  <Button Content="抖音" Tag="douyin" Click="WebSiteClick" Margin="0,0,4,4"/>
+                </WrapPanel>
+                <TextBlock Text="在独立窗口浏览与播放；登录、搜索请显式开启输入模式。" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,14"/>
+                <TextBlock Text="本地视频" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <Border Background="#090C10" BorderThickness="0" CornerRadius="10" Height="174" ClipToBounds="True">
+                  <Grid>
+                    <MediaElement x:Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="Uniform" Focusable="False" IsHitTestVisible="False" Volume="0.35" MediaOpened="VideoOpened" MediaFailed="VideoFailed" MediaEnded="VideoEnded"/>
+                    <StackPanel x:Name="VideoEmpty" VerticalAlignment="Center" Margin="20">
+                      <Path Data="M 3,2 L 16,10 L 3,18 Z" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.2" Width="20" Height="22" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                      <TextBlock x:Name="VideoPlaceholder" Text="还没有视频" TextAlignment="Center" Foreground="{StaticResource TextSecondary}"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <TextBlock x:Name="VideoTitle" Text="打开视频后会在这里显示" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,10,0,12"/>
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="52"/><ColumnDefinition Width="52"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                  <Button Content="播放 / 暂停" Tag="video.toggle" Click="CommandClick"/>
+                  <Button Grid.Column="1" Content="−10s" Click="SeekBack" Padding="0,8"/>
+                  <Button Grid.Column="2" Content="+10s" Click="SeekForward" Padding="0,8"/>
+                  <Button Grid.Column="3" Content="停止" Tag="video.stop" Click="CommandClick" Padding="0,8" Margin="0"/>
+                </Grid>
+                <Grid Margin="0,14,0,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="30"/><ColumnDefinition Width="42"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="播放音量" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" FontSize="12"/>
+                  <Button Grid.Column="1" Content="−" Click="VolumeDown" Style="{StaticResource IconButton}"/>
+                  <TextBlock Grid.Column="2" x:Name="VolumeText" Text="35%" VerticalAlignment="Center" HorizontalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                  <Button Grid.Column="3" Content="＋" Click="VolumeUp" Style="{StaticResource IconButton}"/>
+                </Grid>
+              </StackPanel>
+              <StackPanel x:Name="ActivityPanel" Visibility="Collapsed">
+                <Expander Header="分层信息与历史" Expanded="PulseSectionChanged" Collapsed="PulseSectionChanged" Margin="0,0,0,16">
+                  <StackPanel Margin="0,8,0,0">
+                    <ComboBox x:Name="InformationFilter" DisplayMemberPath="Label" SelectionChanged="InformationFilterChanged" Margin="0,0,0,8"/>
+                    <Button Content="清空信息历史" Tag="information.clear" Click="CommandClick" Margin="0,0,0,12"/>
+                    <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="InformationHistoryList"/></ScrollViewer>
+                  </StackPanel>
+                </Expander>
+                <TextBlock Text="最近动态" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <Button Content="特定应用 CPU / 内存分析" Tag="process.open" Click="CommandClick" Margin="0,0,0,10"/>
+                <Button Content="文件占用诊断 · 桌面窗口" Tag="files.locks.open" Click="CommandClick" Margin="0,0,0,14" ToolTip="打开可输入路径的桌面窗口，会取得焦点"/>
+                <Button x:Name="ExplorerDiagnosticButton" Click="ExplorerDiagnosticClick" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+                <TextBlock Text="开启后，Explorer 的文件正在使用提示旁会显示占用诊断；释放后仍在系统提示中重试。" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                <TextBlock Text="操作结果与状态更新" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="0,0,0,16"/>
+                <StackPanel x:Name="ActivityList"/>
+                <TextBlock x:Name="ActivityEmpty" Text="暂无动态，安静待命中。" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,24"/>
+              </StackPanel>
+              <StackPanel x:Name="SettingsPanel" Visibility="Collapsed">
+                <TextBlock Text="外观与行为" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,16"/>
+                <Expander Header="信息分层、滞留与历史" Margin="0,0,0,14">
+                  <StackPanel Margin="0,8,0,0">
+                    <TextBlock Text="基础：流光；重要：SVG 样式小胶囊；忽略：不提醒。" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="InformationSource" DisplayMemberPath="Label" SelectionChanged="InformationSourceChanged" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="InformationLevel" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="InformationRuleChanged" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="InformationDurationLabel" FontSize="11"/><Slider x:Name="InformationDurationSlider" Minimum="1" Maximum="120" Value="6" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="InformationValueChanged"/>
+                    <TextBlock x:Name="InformationMaxLabel" FontSize="11"/><Slider x:Name="InformationMaxSlider" Minimum="1" Maximum="5" Value="3" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="InformationValueChanged"/>
+                    <Button x:Name="InformationStoreButton" Tag="information.store" Click="InformationToggleClick" Margin="0,6,0,6"/>
+                    <Button x:Name="NotificationContentButton" Tag="information.content" Click="InformationToggleClick" Margin="0,0,0,8"/>
+                    <TextBlock Text="正文默认不读取；开启后正文可进入本机历史，不上传。音乐换曲使用同一分层规则。" FontSize="10" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+                  </StackPanel>
+                </Expander>
+                <TextBlock Text="胶囊显示内容" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
+                <ComboBox x:Name="CapsuleContentSelector" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="CapsuleContentChanged" Margin="0,0,0,14"/>
+                <Border Background="{StaticResource SurfaceSecondary}" CornerRadius="10" Padding="14" Margin="0,0,0,16">
+                  <StackPanel>
+                    <Grid><TextBlock Text="全部窗口不透明度" FontWeight="SemiBold"/><TextBlock x:Name="OpacityValueText" Text="100%" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></Grid>
+                    <Slider x:Name="WindowOpacitySlider" Minimum="20" Maximum="100" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Focusable="False" Margin="0,12,0,8" ValueChanged="WindowOpacityChanged" AutomationProperties.Name="全部窗口不透明度"/>
+                    <TextBlock Text="数值越低越透明；HUD、视频、网页图片同步生效。" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                    <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <Button Content="恢复 100%" Tag="ui.opacity.reset" Click="CommandClick"/>
+                      <Button x:Name="WebContentButton" Grid.Column="1" Content="纯内容：开启" Click="WebContentClick" Margin="0"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+                <TextBlock Text="HUD 显示项" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <Expander Header="自适应、数据顺序与圆角" Margin="0,0,0,12">
+                  <StackPanel Margin="0,8,0,0">
+                    <Button x:Name="HudFitButton" Click="HudFitClick" Margin="0,0,0,8"/>
+                    <ListBox x:Name="HudOrderList" DisplayMemberPath="Label" Height="170" Background="{StaticResource SurfaceSecondary}" Foreground="{StaticResource TextPrimary}" BorderThickness="0"/>
+                    <WrapPanel Margin="0,8,0,10"><Button Content="显示 / 隐藏" Click="HudItemClick"/><Button Content="上移" Tag="up" Click="HudOrderClick"/><Button Content="下移" Tag="down" Click="HudOrderClick"/></WrapPanel>
+                    <TextBlock x:Name="CornerLabel" FontSize="11"/><Slider x:Name="CornerSlider" Minimum="0" Maximum="100" Value="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="CornerChanged"/>
+                  </StackPanel>
+                </Expander>
+                <Button x:Name="MetricsButton" Click="MetricsClick" HorizontalContentAlignment="Left" Margin="0,0,0,16"/>
+                <Button x:Name="CpuButton" Tag="ui.cpu" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button x:Name="MemoryButton" Tag="ui.memory" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button x:Name="NetworkButton" Tag="ui.network" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button x:Name="ClashButton" Tag="ui.clash" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <ComboBox x:Name="ClashGroupSelector" DisplayMemberPath="Label" Focusable="False" SelectionChanged="ClashGroupChanged" Margin="0,0,0,6"/>
+                <Button Content="刷新节点状态" Tag="hud.clash.refresh" Click="CommandClick" Margin="0,0,0,6"/>
+                <Button Content="测当前节点延迟" Tag="hud.clash.test" Click="CommandClick" Margin="0,0,0,10"/>
+                <Button x:Name="ScrollButton" Tag="ui.scroll" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button x:Name="AutoWidthButton" Tag="ui.autowidth" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,16"/>
+                <Grid Margin="0,0,0,12"><TextBlock Text="入口形态" VerticalAlignment="Center"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="微型" Tag="micro" Click="ShapeClick"/><Button Content="胶囊" Tag="capsule" Click="ShapeClick" Margin="0"/></StackPanel></Grid>
+                <TextBlock Text="编辑布局" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <TextBlock Text="选择形态，拖动边缘调整长宽，拖中间移动。&#10;✓ 保存，× 取消；↺ 恢复默认尺寸。" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                <UniformGrid Columns="3" Margin="0,0,0,16">
+                  <Button Content="编辑微型" Tag="micro" Click="EditLayoutClick" Padding="0,8"/>
+                  <Button Content="编辑胶囊" Tag="capsule" Click="EditLayoutClick" Padding="0,8"/>
+                  <Button Content="编辑展开" Tag="expanded" Click="EditLayoutClick" Padding="0,8" Margin="0"/>
+                </UniformGrid>
+                <Button x:Name="MotionButton" Click="MotionClick" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+                <Border BorderBrush="{StaticResource Outline}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="系统通知与信息分层" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="NotificationHint" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10"/>
+                    <WrapPanel>
+                      <Button x:Name="NotificationToggleButton" Content="连接系统通知" Click="NotificationToggleClick"/>
+                      <Button Content="重新检查" Tag="notifications.refresh" Click="CommandClick" Margin="0"/>
+                    </WrapPanel>
+                    <Button Content="发送系统通知测试" Tag="notifications.test" Click="CommandClick" Margin="0,8,0,0" ToolTip="发送一条真实的静音 Windows 通知，用于验证监听链路"/>
+                  </StackPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource Outline}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                  <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                      <TextBlock Text="边缘流光" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                      <Button x:Name="PulseToggleButton" HorizontalAlignment="Right" Click="PulseToggleClick" Padding="12,5" Margin="0"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <Button x:Name="PulseTestButton" Content="测试流光" Tag="ui.pulse" Click="CommandClick" Padding="8,9"/>
+                      <Button Grid.Column="1" Content="恢复默认" Tag="ui.pulse.reset" Click="CommandClick" Padding="8,9" Margin="0"/>
+                    </Grid>
+                    <TextBlock x:Name="PulseHelpText" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <Expander x:Name="PulseExpander" Header="自定义颜色与效果" Focusable="False" Foreground="{StaticResource TextPrimary}" Expanded="PulseSectionChanged" Collapsed="PulseSectionChanged">
+                      <StackPanel Margin="0,12,0,0">
+                        <StackPanel.Resources>
+                          <Style TargetType="Slider" BasedOn="{StaticResource SmoothSlider}"><Setter Property="Focusable" Value="False"/><Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="IsSnapToTickEnabled" Value="True"/><Setter Property="TickFrequency" Value="1"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,3,0,6"/></Style>
+                        </StackPanel.Resources>
+                        <ComboBox x:Name="PulsePatternSelector" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="PulsePatternChanged" Margin="0,0,0,8"/>
+                        <Button x:Name="PulseLapButton" Click="PulseLapClick" Margin="0,0,0,6"/>
+                        <Button x:Name="ScreenPulseButton" Click="ScreenPulseClick" Margin="0,0,0,10"/>
+
+                        <Grid Margin="0,0,0,8"><TextBlock Text="颜色"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Border x:Name="PulseColorSwatch" Width="16" Height="16" CornerRadius="4" Margin="0,0,8,0"/><TextBlock x:Name="PulseColorLabel" FontSize="12"/></StackPanel></Grid>
+                        <UniformGrid Columns="6" Margin="0,0,0,8">
+                          <Button Content="蓝" Tag="#7AA7FF" Click="PulseColorClick" Padding="0,5" Foreground="#7AA7FF"/>
+                          <Button Content="青" Tag="#35E6D0" Click="PulseColorClick" Padding="0,5" Foreground="#35E6D0"/>
+                          <Button Content="紫" Tag="#C792FF" Click="PulseColorClick" Padding="0,5" Foreground="#C792FF"/>
+                          <Button Content="橙" Tag="#FFAA55" Click="PulseColorClick" Padding="0,5" Foreground="#FFAA55"/>
+                          <Button Content="粉" Tag="#FF70AE" Click="PulseColorClick" Padding="0,5" Foreground="#FF70AE"/>
+                          <Button Content="白" Tag="#FFFFFF" Click="PulseColorClick" Padding="0,5" Margin="0"/>
+                        </UniformGrid>
+                        <TextBlock Text="红 R" FontSize="11"/><Slider x:Name="PulseRed" Minimum="0" Maximum="255" ValueChanged="PulseControlChanged" AutomationProperties.Name="流光红色分量"/>
+                        <TextBlock Text="绿 G" FontSize="11"/><Slider x:Name="PulseGreen" Minimum="0" Maximum="255" ValueChanged="PulseControlChanged" AutomationProperties.Name="流光绿色分量"/>
+                        <TextBlock Text="蓝 B" FontSize="11"/><Slider x:Name="PulseBlue" Minimum="0" Maximum="255" ValueChanged="PulseControlChanged" AutomationProperties.Name="流光蓝色分量"/>
+                        <TextBlock x:Name="PulseBrightnessLabel" FontSize="11"/><Slider x:Name="PulseBrightness" Minimum="10" Maximum="100" ValueChanged="PulseControlChanged" AutomationProperties.Name="流光亮度"/>
+                        <TextBlock x:Name="PulseWidthLabel" FontSize="11"/><Slider x:Name="PulseWidth" Minimum="1" Maximum="8" ValueChanged="PulseControlChanged" AutomationProperties.Name="流光线宽"/>
+                        <TextBlock x:Name="PulseDurationLabel" FontSize="11"/><Slider x:Name="PulseDuration" Minimum="500" Maximum="8000" TickFrequency="100" ValueChanged="PulseControlChanged" AutomationProperties.Name="流光持续毫秒"/>
+                        <TextBlock x:Name="PulseTrailLabel" FontSize="11"/><Slider x:Name="PulseTrail" Minimum="5" Maximum="60" ValueChanged="PulseControlChanged" AutomationProperties.Name="流光长度百分比"/>
+                        <TextBlock x:Name="PulseLapsLabel" FontSize="11"/><Slider x:Name="PulseLaps" Minimum="1" Maximum="20" ValueChanged="PulseControlChanged" AutomationProperties.Name="流光圈数"/>
+                      </StackPanel>
+                    </Expander>
+                  </StackPanel>
+                </Border>
+                <Button x:Name="LyricsButton" Click="LyricsClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button x:Name="NativeLyricsButton" Click="NativeLyricsClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <TextBlock Text="跟随网易云客户端，读取本地队列中的歌曲 ID，&#10;直接获取网易云原文和翻译歌词。" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                <Border BorderBrush="{StaticResource Outline}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                  <StackPanel>
+                    <TextBlock Text="运行状态" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <Expander x:Name="ProcessAnalysisExpander" Header="特定应用 CPU / 内存分析" Expanded="PulseSectionChanged" Collapsed="PulseSectionChanged" Margin="0,0,0,14">
+                      <StackPanel Margin="0,8,0,0">
+                        <Button Content="刷新本机进程" Click="RefreshProcessesClick" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="ProcessSelector" DisplayMemberPath="Label" SelectionChanged="ProcessSelected" Margin="0,0,0,6"/>
+                        <Button x:Name="ProcessGroupButton" Content="同应用多进程合计：开启" Click="ProcessGroupClick" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="ProcessAnalysisText" Text="刷新后选择应用" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8"/>
+                        <Grid x:Name="ProcessChart" Height="64" ClipToBounds="True" Background="{StaticResource SurfaceSecondary}"><Polyline x:Name="ProcessCpuLine" Stroke="{StaticResource Accent}" StrokeThickness="1.5"/><Polyline x:Name="ProcessMemoryLine" Stroke="#71D7BE" StrokeThickness="1.5"/></Grid>
+                        <TextBlock Text="最近 120 个采样 · 蓝：CPU 0–100% · 绿：工作集相对峰值" FontSize="10" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                      </StackPanel>
+                    </Expander>
+                    <TextBlock x:Name="PerformanceText" Text="采样中…" Foreground="{StaticResource TextSecondary}" Typography.NumeralAlignment="Tabular" Margin="0,0,0,5"/>
+                    <TextBlock x:Name="NetworkText" Text="网络采样中…" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
+                    <TextBlock x:Name="ClashText" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="FocusText" Text="焦点监测中…" Foreground="{StaticResource TextSecondary}" FontSize="12"/>
+                    <TextBlock Text="Ctrl+Alt+H  显示 / 隐藏&#10;Ctrl+Alt+J  展开 / 收起" FontSize="11" LineHeight="20" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,16"/>
+                    <Button Content="退出 HoverHub" Tag="app.exit" Click="CommandClick" HorizontalAlignment="Left" Style="{StaticResource QuietButton}"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+          <Border x:Name="PanelFooter" BorderBrush="{StaticResource Outline}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,10,0,12">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Ellipse x:Name="StatusDot" Width="4" Height="4" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="StatusText" Grid.Column="1" Text="准备就绪" FontSize="11" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="5,0,0,0"/>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <Grid x:Name="LayoutEditor" Visibility="Collapsed">
+      <Grid.Resources>
+        <Style TargetType="Thumb">
+          <Setter Property="Focusable" Value="False"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+        </Style>
+      </Grid.Resources>
+      <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Accent}" BorderThickness="2" CornerRadius="12"/>
+      <Thumb Tag="move" Margin="6" Cursor="SizeAll" ToolTip="拖动移动；拖边缘调整尺寸" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="移动布局"/>
+      <TextBlock x:Name="LayoutGrip" Text="⋮" FontSize="18" Foreground="{StaticResource Accent}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+      <StackPanel x:Name="LayoutReadout" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False" Margin="8,0,8,42">
+        <TextBlock x:Name="LayoutSizeLabel" FontSize="12" Foreground="{StaticResource Accent}" TextAlignment="Center"/>
+        <TextBlock x:Name="LayoutHelpLabel" Text="拖中间移动 · 拖边缘缩放" FontSize="11" Margin="0,6,0,0" Foreground="{StaticResource TextSecondary}"/>
+      </StackPanel>
+      <StackPanel x:Name="LayoutActions" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,6">
+        <Button x:Name="LayoutResetButton" Content="↺" Width="24" Height="22" Padding="0" Margin="0,0,2,0" Click="ResetLayoutClick" ToolTip="恢复默认尺寸" AutomationProperties.Name="恢复默认尺寸"/>
+        <Button Content="✓" Width="24" Height="22" Padding="0" Margin="0,0,2,0" Click="SaveLayoutClick" ToolTip="保存布局" AutomationProperties.Name="保存布局"/>
+        <Button Content="×" Width="24" Height="22" Padding="0" Margin="0" Click="CancelLayoutClick" ToolTip="取消编辑" AutomationProperties.Name="取消编辑"/>
+      </StackPanel>
+      <Thumb Tag="left" Width="6" HorizontalAlignment="Left" Margin="0,10" Cursor="SizeWE" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="调整左边缘"/>
+      <Thumb Tag="right" Width="6" HorizontalAlignment="Right" Margin="0,10" Cursor="SizeWE" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="调整右边缘"/>
+      <Thumb Tag="top" Height="6" VerticalAlignment="Top" Margin="10,0" Cursor="SizeNS" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="调整上边缘"/>
+      <Thumb Tag="bottom" Height="6" VerticalAlignment="Bottom" Margin="10,0" Cursor="SizeNS" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="调整下边缘"/>
+      <Thumb Tag="top-left" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="调整左上角"/>
+      <Thumb Tag="top-right" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="调整右上角"/>
+      <Thumb Tag="bottom-left" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="调整左下角"/>
+      <Thumb Tag="bottom-right" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragStarted="LayoutDragStarted" DragDelta="LayoutDragDelta" DragCompleted="LayoutDragCompleted" AutomationProperties.Name="调整右下角"/>
+    </Grid>
+    <Canvas x:Name="PulseLayer" IsHitTestVisible="False" Visibility="Collapsed">
+      <Path x:Name="PulseTrack" IsHitTestVisible="False"/>
+      <Path x:Name="PulseHalo" IsHitTestVisible="False" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      <Path x:Name="PulsePath" IsHitTestVisible="False" Visibility="Collapsed" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+    </Canvas>
+  </Grid>
+</Window>
