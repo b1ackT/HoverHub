@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -37,10 +37,10 @@ internal sealed class MinimapSurface : FrameworkElement
         var snapshot = Snapshot;
         if (snapshot?.MapValid == true)
         {
-            foreach(var item in snapshot.Objects.Where(x => !x.Icon.Equals("Player",StringComparison.OrdinalIgnoreCase)))
+            foreach(var marker in WarThunderMapMarkers.Read(snapshot))
             {
-                var point = new Point(map.X+item.X*map.Width,map.Y+item.Y*map.Height);
-                dc.DrawEllipse(Brushes.LightSlateGray,new Pen(Brushes.Black,.8),point,2.6,2.6);
+                var point = new Point(map.X+marker.Object.X*map.Width,map.Y+marker.Object.Y*map.Height);
+                WarThunderMarkerDrawing.Draw(dc,marker,point,4);
             }
             if (snapshot.Player is { } player)
             {
@@ -51,7 +51,7 @@ internal sealed class MinimapSurface : FrameworkElement
             }
         }
         dc.Pop();
-        Text(snapshot?.MapValid == true ? MapImage == null ? "底图暂不可用 · 地图对象" : "灰点：未分类地图对象" : "等待有效地图数据",10,283,9,mint);
+        Text(snapshot?.MapValid == true ? MapImage == null ? "底图暂不可用 · 地图对象" : "蓝▲ 队友 · 红● 红方 · 灰● 未分类载具" : "等待有效地图数据",10,283,9,mint);
         dc.Pop();
     }
 }

@@ -56,6 +56,15 @@ using(var imageClient=new WarThunderClient(new Fake((r,c)=>Task.FromResult(new H
 { Check((await imageClient.ReadMapImageAsync())?.Length==3,"Map image bytes were lost."); }
 using(var imageClient=new WarThunderClient(new Fake((r,c)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content=new ByteArrayContent(new byte[4*1024*1024+1]) }))))
 { Check(await imageClient.ReadMapImageAsync()==null,"Oversized map image was accepted."); }
+var markerPlayer=new WarThunderMapObject("ground_model","Player","#fac81e",.5,.5,1,0);
+var markerFixture=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(true,"fixture","tank",800,10,3,3,0),markerPlayer,
+    [markerPlayer,new("ground_model","MediumTank","#174DFF",.6,.5,null,null),new("ground_model","TankDestroyer","#56D7D7",.4,.5,null,null),new("aircraft","Fighter","#FA0C00",.5,.6,0,1),new("respawn_base_tank","respawn_base_tank","#fa0C00",.5,.4,null,null),new("capture_zone","capture_zone","#fa0C00",.3,.3,null,null)],
+    "markers",true,false,"running",0,0,[],[]);
+var markers=WarThunderMapMarkers.Read(markerFixture);
+Check(markers.Length==3 && markers.Count(x=>x.Side==WarThunderMarkerSide.Blue)==1 && markers.Count(x=>x.Side==WarThunderMarkerSide.Red)==1 && markers.Count(x=>x.Side==WarThunderMarkerSide.Unknown)==1,"Map marker filter confused source vehicles/colors with bases, zones or self.");
+Check(WarThunderMapMarkers.Read(markerFixture with { MapValid=false }).Length==0,"Invalid map retained vehicle markers.");
+Check(WarThunderMapMarkers.Project(markers[0].Object,markerPlayer,.2) is { X: var projectedX,Y:0 } && Math.Abs(projectedX-.5)<.0001,"Ground marker relative projection failed.");
+Check(WarThunderMapMarkers.Project(markers[0].Object,markerPlayer,.02)==null && WarThunderMapMarkers.Project(markers[0].Object,null,.2)==null,"Off-range/no-player markers invented a location.");
 var dogtagEvent=new WarThunderHudEvent("damage",10,100,"=TEST= Pilot (T-90M) 击\u200b毁\u200b了 Victim_One (M1A2)");
 var dogtag=WarThunderDogtagParser.Parse(dogtagEvent,"=TEST= Pilot","fixture",DateTimeOffset.UtcNow);
 Check(dogtag is { Victim:"Victim_One",VictimVehicle:"M1A2",PlayerVehicle:"T-90M",Kind:"击毁" },"Dogtag full-actor Unicode parsing failed.");

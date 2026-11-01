@@ -3,7 +3,10 @@
 下次需求入口：docs/planned/README.md 。两份原始设计已保存；本轮按用户继续要求开始第一阶段实现，状态以 docs/AMBIENT_AND_RADAR.md 为准。
 
 
-工作区版本：HoverHub 0.19.0（当前运行仍是0.18.0，不得主动退出），Windows / .NET 10 / WPF。
+工作区版本／当前运行：HoverHub 0.19.1；修复队友显示后已切换，游戏未操作。，Windows / .NET 10 / WPF。
+
+0.19.1 用户反馈历史模式Ghost无队友，并明确历史8111不提供敌方标记。实机当前样本12蓝地面+1青色地面（上一条口头数13蓝是误数）；蓝飞机在归一化图外被原解析器过滤。地面DrawLive仅画自身是实际绘制bug，已统一地面/空中源载具渲染，蓝三角/源红圆点/未知灰圆点；设施过滤，共享Minimap，绘图区72代替48.4。Core WarThunderMapMarkers解析源颜色和纯函数相对投影；radar.status新增mapMarkers，页面分类计数。没有打开多人试驾映射或敌方推算。
+用户给WT-8111-Neo参考已读；样本7红坦克不能概括所有模式，MediumTank不能当敌方类型。参考保存在忽略的artifacts，仅引用链接、不引入其代理/视觉采集；docs/WAR_THUNDER_8111.md记录结论。Core专项和隔离WPF实际像素的三角／红点／设施排除／空地／Minimap一致性检查通过。0.19.1包已生成并切换启动，恢复原expanded与own连接；切换初次map_info valid=false，随后恢复valid=true并返回7个源红色载具、0蓝色，与此前多人历史样本不同；不据此自动判断模式或真人/AI。蓝三角由此前实时蓝色样本及隔离WPF像素验证，不声称最新快照存在蓝色目标。游戏未操作；此前实时蓝色样本与隔离WPF像素检查已确认绘制路径。
 
 0.19收尾：dist/HoverHub-v0.19.0-win-x64.zip已生成（84044536字节），未启动或替换当前0.18 PID11764。最终CoreCopilot/WarThunder专项与隔离WPF检查通过，胶囊可见字幕和原尺寸、模拟不改真实计数、临时凭据存取、WAV生成验证通过；最近截图artifacts/morph/20261101-182856。新版本需要用户方便时切换；真实Key和麦克风尚未实机验收。
 

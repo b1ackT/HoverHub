@@ -14,6 +14,7 @@ using HoverHub.Core;
 
 internal sealed class MorphChecks : Application
 {
+    private static bool mapMarkersOnly;
     private static bool copilotOnly;
     private static bool isolated;
     private static bool dogtagsOnly;
@@ -30,6 +31,7 @@ internal sealed class MorphChecks : Application
     [STAThread]
     public static void Main(string[] args)
     {
+        mapMarkersOnly = args.Contains("--map-markers");
         copilotOnly = args.Contains("--copilot");
         isolated = args.Contains("--isolated");
         dogtagsOnly = args.Contains("--dogtags");
@@ -81,6 +83,39 @@ internal sealed class MorphChecks : Application
             async Task Snapshot(string name)
             {
                 await Call("ui.snapshot", new { path = Path.Combine(images, name + ".png"), scale = "1" });
+            }
+            if(mapMarkersOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                Get<WarThunderClient>("warThunder").Dispose(); Field("warThunder").SetValue(window,new WarThunderClient(new MinimapImageHandler()));
+                await Call("ui.module",new { value="warthunder" });
+                typeof(MainWindow).GetMethod("EnsureRadarWindow",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);
+                Field("warThunderEnabled").SetValue(window,true); Preference("RadarOwnOverlay",true);
+                var player=new WarThunderMapObject("ground_model","Player","#fac81e",.5,.5,1,0);
+                var sample=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(true,"fixture","tank",800,10,3,3,0),player,
+                    [player,new("ground_model","MediumTank","#174DFF",.6,.5,null,null),new("ground_model","MediumTank","#fa0C00",.5,.6,null,null),new("ground_model","TankDestroyer","#56D7D7",.4,.5,null,null),new("respawn_base_tank","respawn_base_tank","#fa0C00",.5,.4,null,null)],"markers",true,false,"running",0,0,[new("map_obj.json","available",[])],[]);
+                var apply=typeof(MainWindow).GetMethod("ApplyWarThunderSnapshot",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                await Call("radar.configure",new { mapRadius="0.2",size="220" }); apply.Invoke(window,[sample]);
+                var ghost=Get<Window>("radarWindow"); ghost.Left=-20000; ghost.Top=-20000;
+                await Task.Delay(80);
+                byte[] Pixels(Window target,int size,string name)
+                {
+                    var bitmap=new RenderTargetBitmap(size,size,96,96,PixelFormats.Pbgra32); bitmap.Render(target);
+                    var encoder=new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap)); using(var file=File.Create(Path.Combine(images,name+".png"))) encoder.Save(file);
+                    byte[] pixels=new byte[size*size*4]; bitmap.CopyPixels(pixels,size*4,0); return pixels;
+                }
+                bool Blue(byte[] pixels,int width,int x,int y) { int n=(y*width+x)*4; return pixels[n]>pixels[n+2]+50; }
+                bool Red(byte[] pixels,int width,int x,int y) { int n=(y*width+x)*4; return pixels[n+2]>pixels[n]+50; }
+                byte[] ground=Pixels(ghost,220,"ground-team-radar");
+                Check(Blue(ground,220,146,100) && Blue(ground,220,146,99) && !Blue(ground,220,150,97),"Ground own mode failed to render a blue triangle.");
+                Check(Red(ground,220,110,136) && !Red(ground,220,110,64),"Returned red vehicle or excluded spawn marker rendered incorrectly.");
+                Check((await Call("radar.status")).GetProperty("mapMarkers").GetArrayLength()==3,"Radar diagnostics counted facilities as vehicles.");
+                await Call("minimap.configure",new { value="on",size="300" }); var mini=Get<Window>("minimapWindow"); mini.Left=-20000; mini.Top=-20000; await Task.Delay(120);
+                byte[] miniPixels=Pixels(mini,300,"team-minimap"); Check(Blue(miniPixels,300,175,155) && Red(miniPixels,300,150,180),"Minimap did not use the same source-color marker scheme.");
+                apply.Invoke(window,[sample with { Vehicle=sample.Vehicle with { Army="air" } }]); await Task.Delay(50);
+                Check(Blue(Pixels(ghost,220,"air-team-radar"),220,146,100),"Air mode lost friendly triangle rendering.");
+                int count=Windows.Count; apply.Invoke(window,[sample]); apply.Invoke(window,[sample]); Check(Windows.Count==count,"Marker updates created extra overlay windows.");
+                Console.WriteLine("PASS real WPF pixels: ground and air blue triangles, returned red points, facility exclusion, shared Minimap scheme and stable window reuse. Snapshots: "+images); return;
             }
             if(copilotOnly)
             {

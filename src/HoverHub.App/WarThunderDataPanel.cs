@@ -70,7 +70,8 @@ public partial class MainWindow
         WarThunderStateText.Text = warThunderEnabled && snapshot?.StateValid == true && snapshot.StateValues != null ? string.Join("\n",snapshot.StateValues.Select(x => x.Key + " · " + x.Value)) : "state 当前无效或未连接。";
         var player = warThunderEnabled && snapshot?.OwnPositionAvailable == true ? snapshot.Player : null;
         WarThunderPositionText.Text = player == null ? "地图位置 —" : $"地图位置 X {player.X:F4} · Y {player.Y:F4}\n方向向量 {player.Dx:F3}, {player.Dy:F3} · 方向含义待校准";
-        WarThunderMapText.Text = warThunderEnabled && snapshot?.MapValid == true ? $"地图对象 {snapshot.Objects.Length}（含自身） · 任务 {snapshot.MissionStatus}" : "地图对象 —";
+        var mapMarkers=WarThunderMapMarkers.Read(warThunderEnabled ? snapshot : null);
+        WarThunderMapText.Text = warThunderEnabled && snapshot?.MapValid == true ? $"载具标记：蓝▲ {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Blue)} · 红● {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Red)} · 未分类 {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Unknown)}\n接口对象 {snapshot.Objects.Length}（含自身和设施） · 任务 {snapshot.MissionStatus}" : "地图对象 —";
         WarThunderRefreshText.Text = warThunderEnabled ? $"坐标 {WarThunderPositionHz:F1} / {(preferences.LowPerformanceHud ? 4 : 10)} Hz · 读取 {warThunderLastReadMs:F0}ms · 平滑 {(HudMotion ? "最高约60fps" : "关闭")}" : "坐标目标 10Hz · 平滑绘制最高约 60fps";
         WarThunderMapDetailsText.Text = warThunderEnabled && snapshot?.MapValid == true && snapshot.MapValues != null ? string.Join("\n",snapshot.MapValues.Select(x => x.Key + " · " + x.Value)) : "等待地图参数。";
         if (!warThunderEnabled || snapshot?.MapKey is { Length: > 0 } mapKey && mapKey != warThunderUiMapKey)

@@ -73,38 +73,38 @@ internal sealed class RadarSurface : FrameworkElement
     {
         bool air = Live?.Vehicle is { Valid: true, Army: "air" };
         text(air ? "AIR · MAP OBJECTS · 8111" : "WAR THUNDER · LIVE 8111",12,9,9,mint);
-        var snapshot = Live; double cx = size / 2, cy = size * .40, radius = size * .22;
+        var snapshot = Live; double cx = size / 2, cy = 100, radius = 72;
+        var markers=WarThunderMapMarkers.Read(snapshot);
         foreach (double f in new[] { .5, 1d }) dc.DrawEllipse(null,grid,new Point(cx,cy),radius*f,radius*f);
         dc.DrawLine(grid,new Point(cx-radius,cy),new Point(cx+radius,cy)); dc.DrawLine(grid,new Point(cx,cy-radius),new Point(cx,cy+radius));
         bool positioned = snapshot?.OwnPositionAvailable == true;
-        if (air && positioned && snapshot?.Player is { } player)
+        if (positioned)
         {
-            foreach (var item in snapshot.Objects.Where(x => !x.Icon.Equals("Player", StringComparison.OrdinalIgnoreCase)))
+            foreach (var marker in markers)
             {
-                double x = (item.X-player.X)/MapRadius, y = (item.Y-player.Y)/MapRadius;
-                if (x*x+y*y > 1) continue;
-                // No verified team, target lock or alive flags: neutral unclassified map points only.
-                dc.DrawEllipse(Brushes.SlateGray, null, new Point(cx+x*radius,cy+y*radius), 2.2, 2.2);
+                var projected=WarThunderMapMarkers.Project(marker.Object,snapshot?.Player,MapRadius);
+                if(projected is not { } p) continue;
+                WarThunderMarkerDrawing.Draw(dc,marker,new Point(cx+p.X*radius,cy+p.Y*radius),4);
             }
         }
         Brush own = positioned ? mint : Brushes.SlateGray; dc.DrawEllipse(own,null,new Point(cx,cy),3,3);
         if (snapshot?.Player is { Dx: double dx, Dy: double dy } && double.IsFinite(dx) && double.IsFinite(dy) && Math.Sqrt(dx*dx+dy*dy) > .001)
         { double length = Math.Sqrt(dx*dx+dy*dy); dc.DrawLine(new Pen(own,1.4),new Point(cx,cy),new Point(cx + dx/length*18,cy+dy/length*18)); }
-        text(positioned ? air ? $"N · RANGE {MapRadius:P0} · MAP ONLY" : "N · OWN POSITION" : "WAITING FOR POSITION",12,size*.66,9,mint);
+        text(positioned ? $"N ↑ · RANGE {MapRadius:P0}" : "WAITING FOR POSITION",12,22,8,mint);
         if (air)
         {
             var f = WarThunderFlight.Read(snapshot);
             string V(double? n) => n?.ToString("0.#",CultureInfo.InvariantCulture) ?? "—";
-            text($"IAS {V(f.Ias)} km/h · H {V(f.Altitude)} m",12,size*.75,9,mint);
-            text($"M {f.Mach?.ToString("0.00",CultureInfo.InvariantCulture) ?? "—"} · {V(f.Load)} G · VS {V(f.Climb)}",12,size*.82,9,mint);
-            text("GREY: UNCLASSIFIED · NO SENSOR LOCK",12,size-22,8,mint);
+            text($"IAS {V(f.Ias)} km/h · H {V(f.Altitude)} m",12,181,9,mint);
+            text($"M {f.Mach?.ToString("0.00",CultureInfo.InvariantCulture) ?? "—"} · {V(f.Load)} G · VS {V(f.Climb)}",12,195,9,mint);
+            text($"BLUE ▲ {markers.Count(x=>x.Side==WarThunderMarkerSide.Blue)} · RED ● {markers.Count(x=>x.Side==WarThunderMarkerSide.Red)} · OTHER {markers.Count(x=>x.Side==WarThunderMarkerSide.Unknown)}",12,209,8,mint);
             return;
         }
         var vehicle = snapshot?.Vehicle;
         string F(double? value) => value is double n ? n.ToString("0",CultureInfo.InvariantCulture) : "—";
-        text($"RPM {F(vehicle?.Rpm)} · READY {F(vehicle?.ReadyAmmo)}",12,size*.75,10,mint);
-        text($"CREW {F(vehicle?.Crew)}/{F(vehicle?.TotalCrew)}",12,size*.82,10,mint);
-        text(snapshot?.Connected == true ? $"MAP {snapshot.Objects.Length} · TARGETS UNVERIFIED" : "DISCONNECTED · NO LIVE DATA",12,size-22,8,mint);
+        text($"RPM {F(vehicle?.Rpm)} · READY {F(vehicle?.ReadyAmmo)}",12,181,9,mint);
+        text($"CREW {F(vehicle?.Crew)}/{F(vehicle?.TotalCrew)}",12,195,9,mint);
+        text(snapshot?.Connected == true ? $"BLUE ▲ {markers.Count(x=>x.Side==WarThunderMarkerSide.Blue)} · RED ● {markers.Count(x=>x.Side==WarThunderMarkerSide.Red)} · OTHER {markers.Count(x=>x.Side==WarThunderMarkerSide.Unknown)}" : "DISCONNECTED · NO LIVE DATA",12,209,8,mint);
     }
 
 }

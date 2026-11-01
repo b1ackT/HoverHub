@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Use-HoverDotNet.ps1')
 $projectRoot = $PSScriptRoot
-$packageName = if ($FrameworkDependent) { 'HoverHub-v0.19.0-framework-dependent' } else { 'HoverHub-v0.19.0-win-x64' }
+$packageName = if ($FrameworkDependent) { 'HoverHub-v0.19.1-framework-dependent' } else { 'HoverHub-v0.19.1-win-x64' }
 $outputPath = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) $packageName
 $selfContained = -not $FrameworkDependent
 dotnet build (Join-Path $projectRoot 'HoverHub.sln') -c Release --nologo
@@ -12,7 +12,9 @@ if ($LASTEXITCODE -ne 0) { throw 'App publish failed.' }
 dotnet publish (Join-Path $projectRoot 'src\HoverHub.Cli\HoverHub.Cli.csproj') -c Release -r win-x64 --self-contained $selfContained -o $outputPath --nologo
 if ($LASTEXITCODE -ne 0) { throw 'CLI publish failed.' }
 @'
-HoverHub 0.19.0 紧凑胶囊、悬停微型 HUD 与独立通知
+HoverHub 0.19.1 紧凑胶囊、悬停微型 HUD 与独立通知
+
+0.19.1：修复地面自身模式漏画队友。Ghost／Minimap共享蓝三角、源红色圆点与未分类灰点；出生点／据点等设施不计作单位。历史模式不补画接口未返回的敌人。
 
 0.19：新增可选战雷Copilot：本地语音、受控DeepSeek点评与问答、Windows凭据保存Key、可选本地PTT、同胶囊字幕与模拟回放。默认关闭，战雷页展开设置。旧版不会自动退出；需要使用新版时自行切换。
 

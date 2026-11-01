@@ -188,7 +188,7 @@
                 <Expander Header="独立 Minimap 小地图" Margin="0,0,0,14">
                   <StackPanel Margin="0,8,0,0">
                     <CheckBox x:Name="MinimapEnabledCheck" Content="显示独立 Minimap（与 Ghost 并存）" Checked="MinimapEnabledChanged" Unchecked="MinimapEnabledChanged"/>
-                    <TextBlock Text="8111 地图底图与当前地图对象，北向朝上；灰点为未分类对象。" TextWrapping="Wrap" FontSize="10" Margin="0,5,0,8"/>
+                    <TextBlock Text="8111 地图底图与当前地图对象，北向朝上；蓝三角为蓝色载具，红点为红色载具，灰点为未分类载具。" TextWrapping="Wrap" FontSize="10" Margin="0,5,0,8"/>
                     <TextBlock Text="小地图尺寸" FontSize="11"/><Slider x:Name="MinimapSizeSlider" Minimum="180" Maximum="800" ValueChanged="MinimapSizeChanged"/>
                     <WrapPanel><Button x:Name="MinimapPositionButton" Content="拖动定位" Click="MinimapPositionClick" Margin="0,0,4,6"/><Button Content="恢复默认位置" Click="MinimapResetClick"/></WrapPanel>
                     <TextBlock x:Name="MinimapStatusText" Text="等待连接数据" FontSize="10" TextWrapping="Wrap"/>
@@ -203,7 +203,7 @@
                     <Button Content="停止实时／模拟雷达" Tag="radar.stop" Click="CommandClick" Margin="0,0,0,6"/>
                     <Button Content="探查本机 8111 数据能力" Tag="radar.diagnose" Click="CommandClick" Margin="0,0,0,6"/>
                     <CheckBox x:Name="RadarOwnOverlayCheck" Content="显示自身／飞机地图雷达悬浮窗" Checked="RadarOwnOverlayChanged" Unchecked="RadarOwnOverlayChanged" Margin="0,6,0,6"/>
-                    <TextBlock Text="飞机雷达显示接口地图对象，灰点为未分类对象；不是机载搜索／锁定雷达。" FontSize="10" TextWrapping="Wrap"/>
+                    <TextBlock Text="地面／飞机均显示接口返回的载具：蓝三角队友，红点红方，灰点未分类。出生点与据点不计入。历史模式不提供敌方标记；没有红点不代表没有敌人。" FontSize="10" TextWrapping="Wrap"/>
                     <TextBlock x:Name="RadarOptionsLabel" TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
                     <TextBlock Text="Ghost Radar 位置（屏幕坐标）" FontSize="11" Margin="0,8,0,4"/>
                     <WrapPanel>
