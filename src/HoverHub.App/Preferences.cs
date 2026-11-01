@@ -62,6 +62,18 @@ internal sealed class Preferences
     public double AmbientBrightness { get; set; } = 20;
     public string AmbientColor { get; set; } = "#71D7BE";
     public string[] AmbientGameProcesses { get; set; } = ["aces"];
+    public bool CopilotEnabled { get; set; }
+    public bool CopilotMuted { get; set; }
+    public bool CopilotMicEnabled { get; set; }
+    public bool CopilotCloudConsent { get; set; }
+    public string CopilotTier { get; set; } = "local";
+    public string CopilotActivity { get; set; } = "natural";
+    public string CopilotResetRule { get; set; } = "session";
+    public int CopilotWindowSeconds { get; set; } = 60;
+    public int CopilotVolume { get; set; } = 60;
+    public HoverHub.Core.CopilotProviderOptions CopilotProvider { get; set; } = new();
+    public string CopilotBudgetDay { get; set; } = "";
+    public int CopilotReservedTokens { get; set; }
     public bool DogtagsEnabled { get; set; } = true;
     public bool MinimapEnabled { get; set; }
     public double MinimapSize { get; set; } = 300;

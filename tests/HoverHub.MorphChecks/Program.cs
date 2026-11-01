@@ -14,6 +14,8 @@ using HoverHub.Core;
 
 internal sealed class MorphChecks : Application
 {
+    private static bool copilotOnly;
+    private static bool isolated;
     private static bool dogtagsOnly;
     private static bool minimapOnly;
     private static bool clippingOnly;
@@ -28,6 +30,8 @@ internal sealed class MorphChecks : Application
     [STAThread]
     public static void Main(string[] args)
     {
+        copilotOnly = args.Contains("--copilot");
+        isolated = args.Contains("--isolated");
         dogtagsOnly = args.Contains("--dogtags");
         minimapOnly = args.Contains("--minimap");
         clippingOnly = args.Contains("--clipping");
@@ -39,7 +43,7 @@ internal sealed class MorphChecks : Application
         radarPositionOnly = args.Contains("--radar-position");
         radarMotionOnly = args.Contains("--radar-motion");
         warThunderPanelOnly = args.Contains("--war-thunder-panel");
-        if (Process.GetProcessesByName("HoverHub.App").Length != 0) throw new InvalidOperationException("请先退出 HoverHub。");
+        if (!isolated && Process.GetProcessesByName("HoverHub.App").Length != 0) throw new InvalidOperationException("请先退出 HoverHub。");
         var app = new MorphChecks(); XNamespace ns = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
         var source = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "AppResources.source.xaml"));
         app.Resources = (ResourceDictionary)XamlReader.Parse(new XElement(ns + "ResourceDictionary", new XAttribute(XNamespace.Xmlns + "x", "http://schemas.microsoft.com/winfx/2006/xaml"), source.Root!.Element(ns + "Application.Resources")!.Elements()).ToString());
@@ -50,7 +54,7 @@ internal sealed class MorphChecks : Application
         string originalData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HoverHub");
         string data = Path.Combine(Path.GetTempPath(), "HoverHub-MorphChecks-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(data);
-        if (File.Exists(Path.Combine(originalData, "layout.json"))) File.Copy(Path.Combine(originalData, "layout.json"), Path.Combine(data, "layout.json"));
+        if (!isolated && File.Exists(Path.Combine(originalData, "layout.json"))) File.Copy(Path.Combine(originalData, "layout.json"), Path.Combine(data, "layout.json"));
         typeof(MainWindow).Assembly.GetType("HoverHub.App.FileLog")!.GetProperty("TestDirectoryOverride", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, data);
         string[] files = ["layout.json", "information-history.json"];
         var backup = files.ToDictionary(x => x, x => File.Exists(Path.Combine(data, x)) ? File.ReadAllBytes(Path.Combine(data, x)) : null);
@@ -69,7 +73,7 @@ internal sealed class MorphChecks : Application
             Field("closing").SetValue(window, true);
             Preference("AmbientEnabled", false); Preference("InformationQuiet", false); Preference("ListenToNotifications", false);
             Preference("Animations", true); Preference("LowPerformanceHud", false); Preference("AutoCapsuleWidth", false); Preference("StoreInformationHistory", false);
-            window.Show(); await Task.Delay(350); Field("closing").SetValue(window, false);
+            window.Show(); if (isolated) { window.Left=-20000; window.Top=-20000; } await Task.Delay(350); Field("closing").SetValue(window, false);
             await Call("information.clear"); await Call("ui.mode", new { value = "capsule" }); await Call("ui.opacity.reset"); await Call("ui.corners", new { value = "100" });
             await Task.Delay(300);
             int windows = Windows.Count; string handle = (await Call("hud.presentation.status")).GetProperty("hwnd").GetString()!;
@@ -77,6 +81,76 @@ internal sealed class MorphChecks : Application
             async Task Snapshot(string name)
             {
                 await Call("ui.snapshot", new { path = Path.Combine(images, name + ".png"), scale = "1" });
+            }
+            if(copilotOnly)
+            {
+                Check(isolated,"Copilot UI tests must use --isolated to preserve the running assistant.");
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                Preference("WarThunderPlayerName","=TEST= Pilot"); Preference("CopilotVolume",0);
+                await Call("ui.module",new { value="warthunder" });
+                await Call("ui.mode",new { value="capsule" }); await Task.Delay(350);
+                var originalBounds=new Rect(window.Left,window.Top,window.Width,window.Height);
+                var speech=new RecordingCopilotSpeech(); Field("copilotSpeech").SetValue(window,speech);
+                int windowCount=Windows.Count;
+                Get<Button>("CopilotEnableButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Get<System.Windows.Threading.DispatcherTimer>("copilotTimer").Stop();
+                var apply=typeof(MainWindow).GetMethod("ApplyWarThunderSnapshot",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                var tick=typeof(MainWindow).GetMethod("TickCopilot",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                var ask=typeof(MainWindow).GetMethod("AskCopilot",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                Field("warThunderEnabled").SetValue(window,true);
+                WarThunderSnapshot Sample(int id)=>new(DateTimeOffset.UtcNow,new(true,"fixture","air",1000,null,null,null,100),null,[],"copilot-map",true,false,"running",0,0,[new("hudmsg","available",[])],[new("damage",id,id,"=TEST= Pilot (Plane) 击落了 Enemy (Plane)")]);
+                apply.Invoke(window,[Sample(1)]);
+                for(int id=2;id<=11;id++) apply.Invoke(window,[Sample(id)]);
+                var state=await Call("copilot.status");
+                Check(state.GetProperty("count").GetInt32()==10 && state.GetProperty("queued").GetInt32()==1,"Ten kills were lost or queued as ten speeches.");
+                tick.Invoke(window,null); await Task.Delay(30);
+                Check(speech.Texts.Count==1 && Windows.Count==windowCount && Get<TextBlock>("WarThunderCapsuleText").ToolTip.ToString()!.Contains("10次"),$"Caption mismatch: spoken={speech.Texts.Count}; windows={Windows.Count}/{windowCount} [{string.Join(",",Windows.Cast<Window>().Select(x=>x.Title))}]; caption={Get<TextBlock>("WarThunderCapsuleText").Text}; state={await Call("copilot.status")}");
+                Check(Get<TextBlock>("WarThunderCapsuleText").Visibility==Visibility.Visible && Math.Abs(window.Width-originalBounds.Width)<1 && Math.Abs(window.Height-originalBounds.Height)<1,"Caption was hidden or changed capsule geometry.");
+                await Snapshot("copilot-caption-isolated");
+                Get<Button>("CopilotMuteButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Task.Delay(40);
+                Check(speech.Cancelled>0,"Mute failed to interrupt speech.");
+                Get<Button>("CopilotMuteButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await (Task)ask.Invoke(window,["刚才发生了什么",false])!;
+                Check((await Call("copilot.status")).GetProperty("state").GetString()=="local","No-key local mode did not work.");
+                var secrets=Get<object>("copilotSecrets"); secrets.GetType().GetMethod("Save")!.Invoke(secrets,["test-only-secret"]);
+                var provider=new TestCopilotProvider(); Field("copilotProviderOverride").SetValue(window,provider);
+                Preference("CopilotTier","chat"); Preference("CopilotProvider",new CopilotProviderOptions(DailyTokenLimit:100000));
+                await (Task)ask.Invoke(window,["最近总结",false])!;
+                Check(provider.Calls==0,"Cloud called without explicit data consent.");
+                Preference("CopilotCloudConsent",true);
+                await (Task)ask.Invoke(window,["=TEST= Pilot 最近总结 test-only-secret",false])!;
+                Check(provider.Calls==1 && provider.Last!=null && !provider.Last.UserRequest.Contains("Pilot") && !provider.Last.UserRequest.Contains("secret"),"Cloud question leaked known nickname or key.");
+                Check(Get<TextBlock>("CopilotSubtitleText").Text.Contains("10次"),"Summary did not use actual local facts.");
+                provider.Malicious=true;
+                await (Task)ask.Invoke(window,["最近总结",false])!;
+                Check((await Call("copilot.status")).GetProperty("state").GetString()=="rejected_response","Provider boundary accepted invented enemy threat.");
+                string layout=File.ReadAllText(Path.Combine(data,"layout.json")); Check(!layout.Contains("test-only-secret"),"Key was saved to plain settings.");
+                typeof(MainWindow).GetMethod("CopilotReplayClick",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[window,new RoutedEventArgs()]);
+                Check((await Call("copilot.status")).GetProperty("count").GetInt32()==10,"Simulation changed real session statistics.");
+                Get<Button>("CopilotEnableButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(!(await Call("copilot.status")).GetProperty("enabled").GetBoolean(),"Copilot did not stop independently.");
+                Check((await Call("system.status")).GetProperty("focus").GetProperty("overlayActivations").GetInt64()==0,"Speech/captions activated the overlay.");
+                var vaultType=typeof(MainWindow).Assembly.GetType("HoverHub.App.CopilotSecrets")!;
+                var vault=Activator.CreateInstance(vaultType,BindingFlags.Instance|BindingFlags.NonPublic,null,["HoverHub/Test/"+Guid.NewGuid().ToString("N")],null)!;
+                try
+                {
+                    vaultType.GetMethod("Save")!.Invoke(vault,["temporary-test-only-key"]);
+                    Check((string)vaultType.GetMethod("Read")!.Invoke(vault,null)! == "temporary-test-only-key","Windows credential roundtrip failed.");
+                }
+                finally { vaultType.GetMethod("Delete")!.Invoke(vault,null); }
+                var installed=await Task.Run(()=>
+                {
+                    using var synth=new System.Speech.Synthesis.SpeechSynthesizer();
+                    var voices=synth.GetInstalledVoices();
+                    var chinese=voices.FirstOrDefault(x=>x.Enabled && x.VoiceInfo.Culture.TwoLetterISOLanguageName=="zh");
+                    if(chinese!=null) synth.SelectVoice(chinese.VoiceInfo.Name);
+                    string wave=Path.Combine(images,"copilot-local-tts.wav"); synth.SetOutputToWaveFile(wave); synth.Speak("本地语音测试。"); synth.SetOutputToNull();
+                    Check(new FileInfo(wave).Length>44,"TTS did not generate a WAV file.");
+                    return new { voices=voices.Count,recognizers=System.Speech.Recognition.SpeechRecognitionEngine.InstalledRecognizers().Count };
+                });
+                Console.WriteLine("PASS offline WAV synthesis (no playback), separate temporary Windows vault roundtrip; installed speech capability="+JsonSerializer.Serialize(installed));
+                await Snapshot("copilot-isolated");
+                Console.WriteLine("PASS isolated UI: ten-event aggregation, same capsule, no activation, cancel/mute, local/no-key, cloud consent, secret/nickname redaction and provider rejection. No real audio, microphone, game polling or paid API calls."); return;
             }
             if(dogtagsOnly)
             {
@@ -672,5 +746,22 @@ internal sealed class MinimapImageHandler : System.Net.Http.HttpMessageHandler
         var bitmap=BitmapSource.Create(2,2,96,96,PixelFormats.Bgr32,null,new byte[]{40,60,30,0,70,90,40,0,70,90,40,0,40,60,30,0},8);
         var encoder=new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap)); using var data=new MemoryStream(); encoder.Save(data);
         return new(System.Net.HttpStatusCode.OK) { Content=new System.Net.Http.ByteArrayContent(data.ToArray()) };
+    }
+}
+
+sealed class RecordingCopilotSpeech : ICopilotSpeech
+{
+    internal List<string> Texts=[]; internal int Cancelled;
+    public async Task SpeakAsync(string text,int volume,CancellationToken ct)
+    { Texts.Add(text); try { await Task.Delay(10000,ct); } catch(OperationCanceledException) { Cancelled++; throw; } }
+    public Task<string> ListenAsync(CancellationToken ct)=>Task.FromResult("");
+}
+sealed class TestCopilotProvider : ILLMProvider
+{
+    internal int Calls; internal bool Malicious; internal CopilotContext? Last;
+    public Task<CopilotProviderResult> CompleteAsync(CopilotContext context,CancellationToken ct)
+    {
+        Calls++; Last=context;
+        return Task.FromResult(new CopilotProviderResult(new("answer",Malicious ? "前方500米有敌人" : "稳住节奏。","calm",true,["recent_kills"]),"ok",1));
     }
 }

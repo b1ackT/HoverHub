@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -67,7 +67,7 @@ public partial class MainWindow
     {
         string player=WarThunderClient.NormalizeHudText(DogtagPlayerInput.Text).Trim();
         if(player.Length is <1 or >160) { DogtagSummaryText.Text="完整游戏名应为1–160个字符。"; return; }
-        preferences.WarThunderPlayerName=player; preferences.Save(); ResetDogtagSession(); UpdateDogtagHistory();
+        preferences.WarThunderPlayerName=player; preferences.Save(); ResetDogtagSession(); ResetCopilotSession(); UpdateDogtagHistory();
     }
     private void DogtagExportClick(object sender,RoutedEventArgs e)
     {

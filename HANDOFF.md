@@ -3,7 +3,15 @@
 下次需求入口：docs/planned/README.md 。两份原始设计已保存；本轮按用户继续要求开始第一阶段实现，状态以 docs/AMBIENT_AND_RADAR.md 为准。
 
 
-当前版本：HoverHub 0.18.0，Windows / .NET 10 / WPF。
+工作区版本：HoverHub 0.19.0（当前运行仍是0.18.0，不得主动退出），Windows / .NET 10 / WPF。
+
+0.19收尾：dist/HoverHub-v0.19.0-win-x64.zip已生成（84044536字节），未启动或替换当前0.18 PID11764。最终CoreCopilot/WarThunder专项与隔离WPF检查通过，胶囊可见字幕和原尺寸、模拟不改真实计数、临时凭据存取、WAV生成验证通过；最近截图artifacts/morph/20261101-182856。新版本需要用户方便时切换；真实Key和麦克风尚未实机验收。
+
+0.19 用户按新文档明确要求Copilot实装，覆盖旧“仅分析”。原文已存docs/planned/War_Thunder_Copilot_DeepSeek_Integration.md，实现说明docs/COPILOT.md。复用现有8111；本地事件基线/去重/会话计数/可选死亡或时间间隔重置；优先级/同通道最新/TTL/安静自然活跃/静音与PTT。System.Speech10本地TTS与按住CtrlAltV听写（默认关闭麦克风）；DeepSeek可替换ILLMProvider，默认api.deepseek.com/deepseek-flash非thinking，结构化事实引用+短句白名单，不是自由开放聊天。Key存Windows Credential Manager，云端需明确设置授权，预算/频率/超时/取消/静默回退。字幕原位使用主WT胶囊/微型/详情，不创建语音窗口；只有明确点设置才开可输入桌面窗口。模拟10次击杀按钮独立事件引擎，不改真实统计。
+
+测试可不关当前程序：MorphChecks新增--isolated，与FileLog临时目录配合不拷贝正式布局、不注册全局热键/托盘、不初始化系统媒体、不启动命令服务器；Copilot fake speech/provider/source，不发声音/收麦/调用付费API。CoreCopilotChecks与--copilot --isolated通过，真实TTS只生成WAV；临时独立vault target写读删通过，当前0.18进程PID11764保持。真实麦克风、付费联网、全屏听感仍未验证。CLI只新增copilot.status无Key输入，避免路由日志包含Key；也修复minimap/dogtags/copilot状态命令误发操作通知。
+
+用户中途优先要求检查多人Ghost是否只有AI：实读当前自定义AfricaPilotage/SkyscraperCity快照，8红坦克/6红飞机/4蓝载具/自身，无AI/playerID/name字段；不能断言只有AI。当前v0.18自身模式且坦克DrawLive只画自己，不是地图一定没对象。没有把多人当试驾打开目标映射。继续Copilot工作，不关正在使用的助手。
 
 0.18 狗牌系统：记录本人完整昵称作攻击者的新增中文“击毁了／击落了”damage战报，目标必须含昵称和载具，不把试驾纯载具目标当玩家。独立于试驾敌方映射，air/tank都可积累。启动／换图首批只建立基线、不补播历史；重复poll去重、source session和文本哈希key。war-thunder-dogtags.jsonl仅本机append日志，重启保留全部磁盘记录，内存近10000条、界面最多100条、昵称筛选／重复次数／导出全部JSONL；失败明确显示，不发到云端。战雷狗牌页可开关、编辑本人完整游戏名，dogtags.status。
 StatShark用户要求暂放，之后建议直连；主站及公开名字查询入口禁用代理仍403，用户也确认浏览器blocked。没有集成统计客户端或把模拟战绩当实际；此项待外部访问恢复。Copilot仍不实装。

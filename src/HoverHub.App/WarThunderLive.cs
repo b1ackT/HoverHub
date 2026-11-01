@@ -43,6 +43,7 @@ public partial class MainWindow
     private async Task StartWarThunder(bool testDrive = false, long? baselineDamageId = null)
     {
         StopRadarReplay(); radar.Clear(); warThunderSampleTimes.Clear(); warThunderLastReadMs = 0; warThunder.ResetSession(); warThunderKillPrimed = baselineDamageId.HasValue; warThunderRecoveryBaseline = baselineDamageId; warThunderDisconnectedSince = null; warThunderPendingHud.Clear(); warThunderSeenHud.Clear(); warThunderSnapshot = null; EnsureRadarWindow();
+        ResetCopilotSession();
         ResetDogtagSession();
         warThunderUiRecords.Clear(); warThunderUiMapKey = "";
         radarWindow!.Surface.Live = null; radarWindow.Surface.Motion.Clear();
@@ -54,6 +55,7 @@ public partial class MainWindow
     }
     private void StopWarThunder()
     {
+        CancelCopilotWork();
         ++warThunderEpoch; warThunderEnabled = false; warThunderTestDrive = false; warThunderTimer.Stop(); warThunderAnimation.Stop(); warThunderCancellation?.Cancel(); warThunderCancellation?.Dispose(); warThunderCancellation = null;
         if (radarWindow != null) radarWindow.Surface.LiveMode = false;
         if (WarThunderLiveButton != null) WarThunderLiveButton.Content = "连接 8111 · 实时自身数据";
@@ -80,6 +82,7 @@ public partial class MainWindow
     {
         var previous = warThunderSnapshot; warThunderSnapshot = snapshot;
         ProcessDogtags(snapshot);
+        ProcessCopilot(snapshot);
             if (warThunderTestDrive)
             {
                 bool valid = snapshot.Connected && snapshot.OwnPositionAvailable && snapshot.Vehicle.Valid && snapshot.MissionStatus == "running" && snapshot.Vehicle.Army == "tank";

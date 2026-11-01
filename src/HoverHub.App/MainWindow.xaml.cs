@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         InitializeInformation();
         InitializeAmbient();
         InitializeRadar();
+        InitializeCopilot();
         RegisterCommands();
         router.Completed += ActivityCompleted;
         SourceInitialized += InitializeNative;
@@ -60,6 +61,7 @@ public partial class MainWindow : Window
             RestorePosition();
             ApplyCorners();
             ResizeAppearance(false);
+            if (FileLog.TestDirectoryOverride != null) return;
             try { await media.InitializeAsync(); await RefreshMediaAsync(); }
             catch (Exception ex) { MediaHint.Text = "系统媒体接口不可用：" + ex.Message; FileLog.Write("media.init", ex.Message); }
             if (!closing) { timer.Start(); if (preferences.ListenToNotifications) await notifications!.StartAsync(false); }
@@ -79,6 +81,7 @@ public partial class MainWindow : Window
         HwndSource.FromHwnd(handle).AddHook(WindowMessage);
         foreground = new ForegroundTracker(handle);
         UpdateWindowShape();
+        if (FileLog.TestDirectoryOverride != null) return;
         InitializeTray();
         bool toggle = Native.RegisterHotKey(handle, 1, 0x4003, 0x48);
         bool compact = Native.RegisterHotKey(handle, 2, 0x4003, 0x4A);
@@ -104,7 +107,7 @@ public partial class MainWindow : Window
         router.Register("system.activity", "读取最近 100 条操作结果", (r, _) => Task.FromResult(CommandResult.Ok(r, "操作记录", router.ReadActivity())));
         router.Register("system.status", "读取焦点、性能与显示状态", (r, ct) => OnUi(r, () => CommandResult.Ok(r, "当前状态", new
         {
-            version = "0.11.0", visible = IsVisible, compact = preferences.Compact,
+            version = typeof(MainWindow).Assembly.GetName().Version?.ToString(), visible = IsVisible, compact = preferences.Compact,
             appearance = new { mode = preferences.DisplayMode, module = preferences.Module, animations = preferences.Animations,
                 showMetrics = preferences.ShowMetrics, showLyrics = preferences.ShowLyrics, width = ActualWidth, height = ActualHeight,
                 transitioning = resizingAppearance, pulseActive = PulsePath.Visibility == Visibility.Visible, pulseStyle = CurrentPulseStyle,
@@ -126,6 +129,7 @@ public partial class MainWindow : Window
         RegisterUnifiedHudCommands();
         RegisterAmbientCommands();
         RegisterRadarCommands();
+        RegisterCopilotCommands();
         RegisterPulseCommands();
         RegisterLayoutCommands();
         RegisterLyricsCommands();
@@ -309,7 +313,7 @@ public partial class MainWindow : Window
             }
             StatusText.Text = entry.Message;
             StatusDot.Fill = entry.Code == "ok" ? (Brush)FindResource("Accent") : new SolidColorBrush(Color.FromRgb(233, 177, 94));
-            if (!entry.Command.StartsWith("overlay.", StringComparison.Ordinal) && !entry.Command.StartsWith("ui.", StringComparison.Ordinal) && !entry.Command.StartsWith("notifications.", StringComparison.Ordinal) && !entry.Command.StartsWith("information.", StringComparison.Ordinal) && !entry.Command.StartsWith("process.", StringComparison.Ordinal) && !entry.Command.StartsWith("ambient.", StringComparison.Ordinal) && !entry.Command.StartsWith("radar.", StringComparison.Ordinal) && !entry.Command.StartsWith("hud.", StringComparison.Ordinal) && !entry.Command.StartsWith("media.", StringComparison.Ordinal) && entry.Command != "video.volume" && entry.Command != "app.exit")
+            if (!entry.Command.StartsWith("overlay.", StringComparison.Ordinal) && !entry.Command.StartsWith("ui.", StringComparison.Ordinal) && !entry.Command.StartsWith("notifications.", StringComparison.Ordinal) && !entry.Command.StartsWith("information.", StringComparison.Ordinal) && !entry.Command.StartsWith("process.", StringComparison.Ordinal) && !entry.Command.StartsWith("ambient.", StringComparison.Ordinal) && !entry.Command.StartsWith("copilot.", StringComparison.Ordinal) && !entry.Command.StartsWith("minimap.", StringComparison.Ordinal) && !entry.Command.StartsWith("dogtags.", StringComparison.Ordinal) && !entry.Command.StartsWith("radar.", StringComparison.Ordinal) && !entry.Command.StartsWith("hud.", StringComparison.Ordinal) && !entry.Command.StartsWith("media.", StringComparison.Ordinal) && entry.Command != "video.volume" && entry.Command != "app.exit")
             {
                 PublishInformation("operation", "operation:" + entry.Command, entry.Code == "ok" ? "操作完成" : "需要留意", entry.Message);
             }
@@ -345,7 +349,7 @@ public partial class MainWindow : Window
     private void Cleanup()
     {
         if (lifetime.IsCancellationRequested) return;
-        artworkRequest?.Cancel(); hudMorph?.Finish(); ambientTimer.Stop(); CleanupRadar(); CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
+        artworkRequest?.Cancel(); hudMorph?.Finish(); ambientTimer.Stop(); CleanupCopilot(); CleanupRadar(); CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
         router.Completed -= ActivityCompleted; media.Changed -= MediaChanged;
         media.Dispose(); Video.Close(); foreground?.Dispose();
         Native.UnregisterHotKey(handle, 1); Native.UnregisterHotKey(handle, 2); Native.UnregisterHotKey(handle, 3); process.Dispose();

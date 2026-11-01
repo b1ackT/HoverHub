@@ -29,6 +29,7 @@ public partial class MainWindow
         var v = WarThunderValuesReady ? warThunderSnapshot!.Vehicle : null;
         MiniHudMetrics.Text = "转速 " + WtNumber(v?.Rpm) + "    待发 " + WtNumber(v?.ReadyAmmo) + "\n乘员 " + WtCrew + "    击毁 " + WtKills;
         if (WtAir) MiniHudMetrics.Text = WtAirSummary(true);
+        if(copilotCaption.Length>0 && DateTimeOffset.UtcNow<copilotCaptionUntil) MiniHudMetrics.Text=copilotCaption;
         MiniHudMetrics.ToolTip = WtAir ? "指示空速 km/h · 高度 m · 马赫数 · 过载 G" : WtConnection;
     }
     private void UpdateWarThunderCapsule()
@@ -41,7 +42,8 @@ public partial class MainWindow
         WarThunderCapsuleText.Text = v == null ? "WT · " + (warThunderEnabled ? "等待载具数据" : "点击连接")
             : "WT · " + WtNumber(v.Rpm) + "转 · " + WtNumber(v.ReadyAmmo) + "发" + (two ? "\n乘员 " + WtCrew + " · 击毁 " + WtKills : " · " + WtCrew);
         if (WtAir) WarThunderCapsuleText.Text = WtAirSummary(two);
-        WarThunderCapsuleText.ToolTip = WtConnection + "\n" + WtVehicle;
+        if(copilotCaption.Length>0 && DateTimeOffset.UtcNow<copilotCaptionUntil) WarThunderCapsuleText.Text=copilotCaption.Split(['。','！','？'])[0];
+        WarThunderCapsuleText.ToolTip = copilotCaption.Length>0 && DateTimeOffset.UtcNow<copilotCaptionUntil ? copilotCaption : WtConnection + "\n" + WtVehicle;
         QuickAction.IsEnabled = true; QuickAction.ToolTip = warThunderEnabled ? "停止 War Thunder 数据" : "连接 War Thunder 自身数据";
         QuickGlyph.Data = Geometry.Parse(warThunderEnabled ? "M 3,2 L 6,2 L 6,12 L 3,12 Z M 9,2 L 12,2 L 12,12 L 9,12 Z" : "M 4,2 L 12,7 L 4,12 Z");
     }
@@ -49,6 +51,7 @@ public partial class MainWindow
     {
         if (WarThunderPanel == null) return;
         var snapshot = warThunderSnapshot; var vehicle = WarThunderValuesReady ? snapshot!.Vehicle : null;
+        CopilotSharedSubtitle.Text=copilotCaption; CopilotSharedSubtitle.Visibility=copilotCaption.Length>0 && DateTimeOffset.UtcNow<copilotCaptionUntil ? Visibility.Visible : Visibility.Collapsed;
         WarThunderReadButton.Content = warThunderEnabled ? "停止数据" : "连接数据";
         WarThunderConnectionText.Text = WtConnection; WarThunderVehicleText.Text = WtVehicle;
         WarThunderRpmText.Text = WtNumber(vehicle?.Rpm) + (vehicle == null ? "" : " RPM");

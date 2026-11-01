@@ -134,6 +134,7 @@
               <StackPanel x:Name="WarThunderPanel" Visibility="Collapsed">
                 <Grid><TextBlock Text="WAR THUNDER" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/><Button x:Name="WarThunderReadButton" Content="连接数据" Click="WarThunderLiveClick" HorizontalAlignment="Right" Padding="10,5"/></Grid>
                 <TextBlock x:Name="WarThunderConnectionText" Text="尚未连接 8111" FontSize="11" Foreground="{StaticResource Accent}" Margin="0,5,0,12" TextWrapping="Wrap"/>
+                <TextBlock x:Name="CopilotSharedSubtitle" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed" Margin="0,0,0,8"/>
                 <Border Background="{StaticResource SurfaceSecondary}" CornerRadius="10" Padding="12" Margin="0,0,0,10">
                   <StackPanel>
                     <TextBlock x:Name="WarThunderVehicleText" Text="等待载具数据" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
@@ -163,6 +164,16 @@
                 <Expander Header="地图参数" Margin="0,0,0,8"><TextBlock x:Name="WarThunderMapDetailsText" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/></Expander>
                 <Expander Header="最近接口战报 · 不全是本人击杀" Margin="0,0,0,8"><TextBlock x:Name="WarThunderHudRecordsText" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/></Expander>
                 <Expander Header="接口能力与状态" Margin="0,0,0,8"><TextBlock x:Name="WarThunderEndpointsText" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/></Expander>
+                <Expander Header="语音 Copilot · 可选" Margin="0,0,0,14">
+                  <StackPanel Margin="0,8,0,0">
+                    <WrapPanel><Button x:Name="CopilotEnableButton" Content="开启本地僚机" Click="CopilotEnableClick" Margin="0,0,4,6"/><Button x:Name="CopilotMuteButton" Content="静音" Click="CopilotMuteClick" Margin="0,0,4,6"/><Button Content="设置与文本问答" Click="CopilotSettingsClick" ToolTip="主动打开桌面输入窗口，会取得输入焦点"/></WrapPanel>
+                    <WrapPanel><Button Content="最近60秒总结" Click="CopilotSummaryClick" Margin="0,0,4,6"/><Button Content="重置连杀起点" Click="CopilotResetClick" Margin="0,0,4,6"/><Button Content="本地语音测试" Click="CopilotSpeechTestClick"/></WrapPanel>
+                    <WrapPanel><Button Content="模拟10次击杀（不连接游戏）" Click="CopilotReplayClick" Margin="0,0,0,6"/></WrapPanel>
+                    <TextBlock x:Name="CopilotStatusText" Text="Copilot 默认关闭 · 无 Key 也能用本地模板" FontSize="11" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="CopilotSubtitleText" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,4"/>
+                    <TextBlock Text="默认不调用云端、不启用麦克风。仅播报已确认的本人事件，不接入 Ghost 敌情。" TextWrapping="Wrap" FontSize="10"/>
+                  </StackPanel>
+                </Expander>
                 <Expander Header="狗牌 · 玩家击杀记录" Margin="0,0,0,14">
                   <StackPanel Margin="0,8,0,0">
                     <CheckBox x:Name="DogtagsEnabledCheck" Content="记录我击毁／击落的玩家" Checked="DogtagsEnabledChanged" Unchecked="DogtagsEnabledChanged"/>
