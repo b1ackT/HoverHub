@@ -53,7 +53,8 @@ public partial class App : Application
 
 internal static class FileLog
 {
-    internal static string DirectoryPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HoverHub");
+    internal static string? TestDirectoryOverride { get; set; }
+    internal static string DirectoryPath => TestDirectoryOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HoverHub");
     private static readonly object Gate = new();
     internal static void Write(string category, string message)
     {

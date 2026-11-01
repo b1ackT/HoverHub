@@ -11,10 +11,10 @@ public partial class MainWindow
     private bool updatingMediaChoices, updatingCapsuleChoices;
     private sealed record MediaChoice(string Id, string App, string Label);
     private sealed record CapsuleChoice(string Id, string Label);
-    private bool CapsuleUsesHud => preferences.CapsuleContent is "hud" or "combined";
+    private bool CapsuleUsesHud => UseModularCapsule || preferences.CapsuleContent is "hud" or "combined";
     private bool UseLocalVideoSummary => videoPath != null && (preferences.PreferredMediaApp == LocalMediaApp ||
         preferences.PreferredMediaApp.Length == 0 && (videoReady && !paused || SummaryMedia() == null));
-    private bool CapsuleShowsLyrics => preferences.ShowLyrics && preferences.CapsuleContent is "lyrics" or "combined" &&
+    private bool CapsuleShowsLyrics => preferences.ShowLyrics && (UseModularCapsule ? Widgets.Any(x => x.Kind == "lyrics") : preferences.CapsuleContent is "lyrics" or "combined") &&
         !UseLocalVideoSummary && SummaryMedia()?.Id == lyricsSession;
 
     private void InitializeMediaSelection()
@@ -52,7 +52,7 @@ public partial class MainWindow
             else if (r.String("app") is string app && app.Length <= 1024)
             { preferences.PreferredMediaApp = app; preferredMediaSession = null; }
             else return CommandResult.Fail(r, "invalid_arguments", "请提供 session 或 app。");
-            preferences.Save(); UpdateMediaChoices(); UpdateLyricsForMedia(); UpdateSummary();
+            preferences.Save(); UpdateMediaChoices(); ObserveMusicInformation(mediaStates); UpdateLyricsForMedia(); UpdateSummary();
             return CommandResult.Ok(r, "媒体优先级已保存；暂停或退出后自动回退到正在播放的媒体。");
         }, ct));
         router.Register("ui.capsule.content", "选择 lyrics、media、hud、combined 胶囊内容", (r, ct) => OnUi(r, () =>

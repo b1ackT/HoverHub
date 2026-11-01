@@ -30,15 +30,15 @@ try {
     $focus = (Call-Info @('system.status')).focus.overlayActivations
     $first = Call-Info @('information.publish','--source','test:one','--title','原创重要提示一','--body','参考 SVG 的小胶囊，独立于音乐歌词。')
     $second = Call-Info @('information.publish','--source','test:two','--title','原创重要提示二','--body','第二条同时显示。')
-    $third = Call-Info @('information.publish','--source','test:three','--title','原创重要提示三','--body','第三条排队，展示时才开始计算滞留。')
+    $third = Call-Info @('information.publish','--source','test:three','--title','原创重要提示三','--body','第三条更新同一个 HUD 的摘要，历史保留前三条。')
     Start-Sleep -Milliseconds 350
     $state = Call-Info @('information.status')
-    Assert ($state.active.Count -eq 2 -and $state.queued -eq 1 -and $state.overlayVisible) 'Multiple information capsules or queuing failed.'
+    Assert ($state.active.Count -eq 1 -and $state.active[0].id -eq $third.id -and $state.queued -eq 0 -and $state.overlayVisible) 'Shared HUD latest message or history aggregation failed.'
     $imagePath = Join-Path $root ('artifacts\information-' + [Guid]::NewGuid().ToString('N') + '.png')
     [void](Call-Info @('information.snapshot','--path',$imagePath))
     Start-Sleep -Milliseconds 3100
     $promoted = Call-Info @('information.status')
-    Assert (($promoted.active | Where-Object id -eq $third.id).Count -eq 1 -and $promoted.queued -eq 0) 'Queued information did not receive its own visible dwell.'
+    Assert ($promoted.active.Count -eq 0 -and $promoted.queued -eq 0) 'Shared HUD dwell did not expire without replaying older messages.'
     [void](Call-Info @('information.dismiss','--id',$third.id))
     [void](Call-Info @('ui.motion','--value','on'))
     [void](Call-Info @('ui.pulse.style','--screen','off','--timing','laps','--lapSeconds','0.5','--laps','2','--pattern','top-down','--enabled','on'))
@@ -85,7 +85,7 @@ try {
     Assert ($restored.rules.'test:persist'.seconds -eq 9 -and $restored.active.Count -eq 0 -and -not $restored.overlayVisible) 'Information rules or no-replay restart behavior failed.'
     Assert (@(Call-Info @('information.history') | Where-Object id -eq $persisted.id).Count -eq 1) 'Persisted information history was lost.'
     Assert ($layout.cornerPercent -eq 37 -and $layout.pulsePattern -eq 'bottom-up' -and $layout.pulseLapTiming -and $layout.pulseTotalMs -eq 1800 -and $hud.order[0] -eq 'appCpu') 'Corner, lap timing or HUD priority settings did not survive restart.'
-    Write-Output ('PASS information tiers, multi-capsule queue/expiry/history, lap timing, corners, adaptive HUD and actual app CPU/memory/exit; preview: ' + $imagePath)
+    Write-Output ('PASS information tiers, shared-capsule priority/expiry/history, lap timing, corners, adaptive HUD and actual app CPU/memory/exit; preview: ' + $imagePath)
 } finally {
     if ($child -and -not $child.HasExited) { Stop-Process -Id $child.Id }
     if (-not $started.HasExited) { [void](Call-Info @('app.exit')); [void]$started.WaitForExit(5000) }

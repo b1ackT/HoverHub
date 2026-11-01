@@ -1,0 +1,98 @@
+﻿using System.Globalization;
+using HoverHub.Core;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+namespace HoverHub.App;
+public partial class MainWindow
+{
+    private string warThunderRawKey = "", warThunderUiMapKey = "";
+    private readonly Queue<HoverHub.Core.WarThunderHudEvent> warThunderUiRecords = new();
+    private bool WarThunderValuesReady => warThunderEnabled && warThunderSnapshot?.Connected == true && warThunderSnapshot.Vehicle.Valid;
+    private static string WtMach(double? value) => value?.ToString("0.00",CultureInfo.InvariantCulture) ?? "—";
+    private static string WtNumber(double? value) => value?.ToString("0.#",CultureInfo.InvariantCulture) ?? "—";
+    private bool WtAir => WarThunderValuesReady && warThunderSnapshot!.Vehicle.Army == "air";
+    private WarThunderFlight WtFlight => WarThunderFlight.Read(WarThunderValuesReady ? warThunderSnapshot : null);
+    private static string WtUnit(double? value, string unit) => WtNumber(value) + (value.HasValue ? " " + unit : "");
+    private string WtAirSummary(bool two)
+    {
+        var f = WtFlight;
+        return "IAS " + WtNumber(f.Ias) + " · " + WtUnit(f.Altitude, "m") + (two ? "\nM " + WtMach(f.Mach) + " · " + WtUnit(f.Load, "G") : "");
+    }
+    private string WtVehicle => WarThunderValuesReady ? warThunderSnapshot!.Vehicle.Type == "tankModels/ussr_t_90m_2020" ? "T‑90M" : warThunderSnapshot.Vehicle.Type.Split('/').LastOrDefault() ?? "未知载具" : "等待载具数据";
+    private string WtConnection => !warThunderEnabled ? "已停止 · 点击连接读取当前载具" : warThunderSnapshot?.Connected != true ? "8111 暂不可用 · 等待连接" : !WarThunderValuesReady ? "8111 已连接 · 等待有效载具数据" : warThunderTestDrive ? radar.Connected ? "当前已核对试驾 · 实时数据" : "当前试驾数据暂停 · 画面冻结" : "自身数据 · 目标提示未启用";
+    private string WtCrew => WarThunderValuesReady ? WtNumber(warThunderSnapshot!.Vehicle.Crew) + "/" + WtNumber(warThunderSnapshot.Vehicle.TotalCrew) : "—";
+    private string WtKills => warThunderEnabled && warThunderTestDrive ? radar.Kills.Count.ToString() : "未启用";
+    private void UpdateWarThunderMiniHud()
+    {
+        MiniMediaTitle.Text = "War Thunder · " + WtVehicle; MiniMediaArtist.Text = WtConnection;
+        var v = WarThunderValuesReady ? warThunderSnapshot!.Vehicle : null;
+        MiniHudMetrics.Text = "转速 " + WtNumber(v?.Rpm) + "    待发 " + WtNumber(v?.ReadyAmmo) + "\n乘员 " + WtCrew + "    击毁 " + WtKills;
+        if (WtAir) MiniHudMetrics.Text = WtAirSummary(true);
+        MiniHudMetrics.ToolTip = WtAir ? "指示空速 km/h · 高度 m · 马赫数 · 过载 G" : WtConnection;
+    }
+    private void UpdateWarThunderCapsule()
+    {
+        if (preferences.Module != "warthunder") return;
+        CapsuleWidgetViewport.Visibility = Visibility.Collapsed; SummaryText.Visibility = Visibility.Collapsed; WarThunderCapsuleText.Visibility = Visibility.Visible;
+        var v = WarThunderValuesReady ? warThunderSnapshot!.Vehicle : null;
+        bool two = !miniHudActive && (preferences.CapsuleRows == 2 || preferences.CapsuleRows == 0 && (preferences.AutoCapsuleWidth ? WidgetAutomaticWidth() : preferences.CapsuleWidth) >= 480);
+        WarThunderCapsuleText.FontSize = Math.Min(preferences.CapsuleBaseFont, (Math.Max(32,preferences.CapsuleHeight)-8)/(two ? 3 : 1.5));
+        WarThunderCapsuleText.Text = v == null ? "WT · " + (warThunderEnabled ? "等待载具数据" : "点击连接")
+            : "WT · " + WtNumber(v.Rpm) + "转 · " + WtNumber(v.ReadyAmmo) + "发" + (two ? "\n乘员 " + WtCrew + " · 击毁 " + WtKills : " · " + WtCrew);
+        if (WtAir) WarThunderCapsuleText.Text = WtAirSummary(two);
+        WarThunderCapsuleText.ToolTip = WtConnection + "\n" + WtVehicle;
+        QuickAction.IsEnabled = true; QuickAction.ToolTip = warThunderEnabled ? "停止 War Thunder 数据" : "连接 War Thunder 自身数据";
+        QuickGlyph.Data = Geometry.Parse(warThunderEnabled ? "M 3,2 L 6,2 L 6,12 L 3,12 Z M 9,2 L 12,2 L 12,12 L 9,12 Z" : "M 4,2 L 12,7 L 4,12 Z");
+    }
+    private void UpdateWarThunderPanel()
+    {
+        if (WarThunderPanel == null) return;
+        var snapshot = warThunderSnapshot; var vehicle = WarThunderValuesReady ? snapshot!.Vehicle : null;
+        WarThunderReadButton.Content = warThunderEnabled ? "停止数据" : "连接数据";
+        WarThunderConnectionText.Text = WtConnection; WarThunderVehicleText.Text = WtVehicle;
+        WarThunderRpmText.Text = WtNumber(vehicle?.Rpm) + (vehicle == null ? "" : " RPM");
+        WarThunderAmmoText.Text = WtNumber(vehicle?.ReadyAmmo) + (vehicle == null ? "" : " 发"); WarThunderCrewText.Text = WtCrew; WarThunderKillsText.Text = WtKills;
+        var flight = WtFlight;
+        WarThunderGroundMetrics.Visibility = !WtAir && (vehicle == null || vehicle.Army == "tank") ? Visibility.Visible : Visibility.Collapsed;
+        WarThunderAirMetrics.Visibility = WarThunderFlightDetails.Visibility = WtAir ? Visibility.Visible : Visibility.Collapsed;
+        WarThunderIasText.Text = WtUnit(flight.Ias, "km/h"); WarThunderAltitudeText.Text = WtUnit(flight.Altitude, "m");
+        WarThunderMachText.Text = WtMach(flight.Mach); WarThunderLoadText.Text = WtUnit(flight.Load, "G");
+        WarThunderClimbText.Text = WtUnit(flight.Climb, "m/s"); WarThunderFuelText.Text = WtUnit(flight.Fuel, "kg");
+        WarThunderFlightDetails.Text = "TAS " + WtUnit(flight.Tas, "km/h") + " · 迎角 " + WtUnit(flight.Aoa, "°")
+            + "\n起落架 " + WtUnit(flight.Gear, "%") + " · 襟翼 " + WtUnit(flight.Flaps, "%") + " · 减速板 " + WtUnit(flight.Airbrake, "%")
+            + "\n" + (WtAir && snapshot?.StateValid == true && snapshot.StateValues != null
+                ? string.Join("\n", snapshot.StateValues.Where(x => x.Key.StartsWith("throttle ") || x.Key.StartsWith("RPM ") || x.Key.StartsWith("oil temp ") || x.Key.StartsWith("water temp ") || x.Key.StartsWith("thrust ")).Select(x => x.Key + " · " + x.Value)) : "等待有效飞行 state 数据");
+        WarThunderSpeedText.Text = WtAir ? "空中载具 · IAS 指示空速 / TAS 真空速；飞行数据取自 state 的显式单位字段。" : "原始速度 " + WtNumber(vehicle?.RawSpeed) + " · 单位待确认";
+        WarThunderStateText.Text = warThunderEnabled && snapshot?.StateValid == true && snapshot.StateValues != null ? string.Join("\n",snapshot.StateValues.Select(x => x.Key + " · " + x.Value)) : "state 当前无效或未连接。";
+        var player = warThunderEnabled && snapshot?.OwnPositionAvailable == true ? snapshot.Player : null;
+        WarThunderPositionText.Text = player == null ? "地图位置 —" : $"地图位置 X {player.X:F4} · Y {player.Y:F4}\n方向向量 {player.Dx:F3}, {player.Dy:F3} · 方向含义待校准";
+        WarThunderMapText.Text = warThunderEnabled && snapshot?.MapValid == true ? $"地图对象 {snapshot.Objects.Length}（含自身） · 任务 {snapshot.MissionStatus}" : "地图对象 —";
+        WarThunderRefreshText.Text = warThunderEnabled ? $"坐标 {WarThunderPositionHz:F1} / {(preferences.LowPerformanceHud ? 4 : 10)} Hz · 读取 {warThunderLastReadMs:F0}ms · 平滑 {(HudMotion ? "最高约60fps" : "关闭")}" : "坐标目标 10Hz · 平滑绘制最高约 60fps";
+        WarThunderMapDetailsText.Text = warThunderEnabled && snapshot?.MapValid == true && snapshot.MapValues != null ? string.Join("\n",snapshot.MapValues.Select(x => x.Key + " · " + x.Value)) : "等待地图参数。";
+        if (!warThunderEnabled || snapshot?.MapKey is { Length: > 0 } mapKey && mapKey != warThunderUiMapKey)
+        { warThunderUiRecords.Clear(); warThunderUiMapKey = snapshot?.MapKey ?? ""; }
+        if (warThunderEnabled && snapshot != null)
+            foreach(var record in snapshot.HudRecords)
+            {
+                if (warThunderUiRecords.Any(x => x.Channel == record.Channel && x.Id == record.Id && x.ServerTime == record.ServerTime)) continue;
+                warThunderUiRecords.Enqueue(record); while(warThunderUiRecords.Count > 20) warThunderUiRecords.Dequeue();
+            }
+        WarThunderHudRecordsText.Text = warThunderUiRecords.Count == 0 ? "暂无接口战报。" : string.Join("\n\n",warThunderUiRecords.Reverse().Take(10).Select(x => x.Channel + " #" + x.Id + " · 接口时间 " + x.ServerTime + "\n" + HoverHub.Core.WarThunderClient.NormalizeHudText(x.Message)));
+        WarThunderEndpointsText.Text = !warThunderEnabled || snapshot == null ? "连接后显示接口可用性。" : string.Join("\n",snapshot.Endpoints.Select(x => x.Name + " · " + (x.State == "available" ? x.Valid == false ? "可访问／当前无效" : "可用" : x.State)));
+        string key = WarThunderValuesReady && snapshot?.IndicatorValues != null ? string.Join('|',snapshot.IndicatorValues.Select(x => x.Key + "=" + x.Value)) : "";
+        if (key != warThunderRawKey || WarThunderRawFields.Children.Count == 0)
+        {
+            warThunderRawKey = key; WarThunderRawFields.Children.Clear();
+            if (key.Length == 0) WarThunderRawFields.Children.Add(new TextBlock { Text = "等待有效载具字段", FontSize = 11, Foreground = (Brush)FindResource("TextSecondary") });
+            else foreach (var item in snapshot!.IndicatorValues!)
+            {
+                var text = new TextBlock { Text = item.Key + "  ·  " + item.Value, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,3,0,3), ToolTip = "原始返回值；未标明单位或含义的项目尚未校准。" };
+                WarThunderRawFields.Children.Add(text);
+            }
+        }
+        UpdateMinimap();
+        UpdateWarThunderCapsule(); if (miniHudActive && preferences.Module == "warthunder") UpdateWarThunderMiniHud();
+    }
+    private async void WarThunderOpenClick(object sender,RoutedEventArgs e) => await ExecuteAsync("ui.module",new { value = "warthunder" });
+}

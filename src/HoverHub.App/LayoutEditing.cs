@@ -60,6 +60,7 @@ public partial class MainWindow
 
     private Size PreferredLayout(double contentHeight)
     {
+        if (miniHudActive && preferences.DisplayMode == "capsule") return new Size(340, 148);
         var limits = LayoutLimits();
         var (width, height) = preferences.DisplayMode switch
         {
@@ -67,8 +68,9 @@ public partial class MainWindow
             "capsule" => (preferences.CapsuleWidth, preferences.CapsuleHeight),
             _ => (preferences.ExpandedWidth, preferences.ExpandedHeight > 0 ? preferences.ExpandedHeight : contentHeight)
         };
-        double defaultWidth = preferences.DisplayMode switch { "micro" => 88, "capsule" => 200, _ => 340 };
         if (preferences.DisplayMode == "capsule" && preferences.AutoCapsuleWidth) width = AutomaticCapsuleWidth();
+        if (UseModularCapsule && preferences.DisplayMode == "capsule") height = WidgetNaturalHeight(width, height);
+        double defaultWidth = preferences.DisplayMode switch { "micro" => 88, "capsule" => 200, _ => 340 };
         // Automatic expanded height may be smaller than the minimum for manual resizing.
         double minHeight = preferences.DisplayMode == "expanded" && preferences.ExpandedHeight <= 0 ? 1 : limits.Height;
         return new(ValidDimension(width, defaultWidth, limits.Width, LayoutMaxWidth),
@@ -78,6 +80,8 @@ public partial class MainWindow
     private void BeginLayoutEdit()
     {
         if (editingLayout) return;
+        SetMiniHud(false);
+        hudLayoutSuspended = true; hudDetail = hudPinned = false; RefreshUnifiedHud(false, true);
         StopMotion(); UpdateLayout();
         originalLayout = new Rect(Left, Top, Width, Height);
         editingLayout = true; resetLayout = false;
@@ -103,6 +107,7 @@ public partial class MainWindow
             }
         }
         editingLayout = false;
+        hudLayoutSuspended = false;
         UpdateHudLabels();
         UpdateLyricsActivity();
         LayoutEditor.Visibility = Visibility.Collapsed;

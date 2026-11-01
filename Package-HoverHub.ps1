@@ -1,9 +1,9 @@
-param([switch]$FrameworkDependent)
+﻿param([switch]$FrameworkDependent, [string]$OutputDirectory = (Join-Path $PSScriptRoot 'dist'))
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Use-HoverDotNet.ps1')
 $projectRoot = $PSScriptRoot
-$packageName = if ($FrameworkDependent) { 'HoverHub-v0.8.0-framework-dependent' } else { 'HoverHub-v0.8.0-win-x64' }
-$outputPath = Join-Path $projectRoot ('dist\' + $packageName)
+$packageName = if ($FrameworkDependent) { 'HoverHub-v0.18.0-framework-dependent' } else { 'HoverHub-v0.18.0-win-x64' }
+$outputPath = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) $packageName
 $selfContained = -not $FrameworkDependent
 dotnet build (Join-Path $projectRoot 'HoverHub.sln') -c Release --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
@@ -12,7 +12,26 @@ if ($LASTEXITCODE -ne 0) { throw 'App publish failed.' }
 dotnet publish (Join-Path $projectRoot 'src\HoverHub.Cli\HoverHub.Cli.csproj') -c Release -r win-x64 --self-contained $selfContained -o $outputPath --nologo
 if ($LASTEXITCODE -ne 0) { throw 'CLI publish failed.' }
 @'
-HoverHub 0.8.0 应用分析、自适应 HUD 与分层信息
+HoverHub 0.18.0 紧凑胶囊、悬停微型 HUD 与独立通知
+
+0.18：狗牌系统记录本人新增玩家击毁／击落，本地持久保留、筛选与JSONL导出。战雷页可设置完整游戏名。StatShark访问403，暂未集成。
+
+0.17：独立Minimap地图底图／对象，独立尺寸和位置；Ghost窗口内Ctrl＋滚轮缩放地图尺度，保留鼠标穿透。
+
+0.16：空地分型飞行仪表，飞机地图雷达浮窗开关，Ghost整体尺寸160–800和地图范围2%–100%缩放；原位置自定义保留。
+
+0.15：主面板“战雷 / War Thunder”数据模块，胶囊摘要→悬停微型HUD→完整仪表页。连接／雷达／音效归入同页，原始仪表、地图参数与战报可展开。
+
+0.14.3 刷新：坐标采样目标10Hz，状态／击杀独立最高2Hz；移动最高约60fps平滑绘制，静止停止高频动画。低性能4Hz、不插值；不外推隐藏位置。状态命令可查询实际采样率。
+
+0.14：8111 实时自身遥测＋当前已核对试驾目标／Ghost／相对近距；中文本人击毁过滤、去重和原有音效配置，连杀起点不明标 ?。试驾映射不自动启动、不视为正式局许可。Copilot 仅可行性文档，未接语音或云模型。
+
+当前版：一行预设 280×40／13号，两行预设 320×56／12号，关闭自动宽度。悬停胶囊 180ms 展开微型 HUD，移开收回，点击打开完整面板。屏幕边缘提示与独立信息卡同时保留，均不改变数据胶囊尺寸和位置。
+以下部分为历史功能说明，若有冲突以本段与源码 docs/CAPSULE_INTERACTION.md 为准。
+
+偏好页“环境交互”默认关闭；启用后提供聚合未读、边缘余辉、专注延迟、可选靠近／停留、全局免打扰。Ctrl+Alt+K 主动查看。锁鼠游戏建议关闭靠近触发。
+“战雷 Ghost Radar”仅有 24 秒模拟场景、可选音效和 8111 字段诊断，未接入真实敌方雷达或击杀。
+本机探查 8111 暂不可用；实际游戏与多屏兼容仍待验收。
 
 运行 HoverHub.App.exe。默认 win-x64 包已包含运行时。
 文件夹名带 framework-dependent 的精简包需要 .NET 10 Desktop Runtime x64。
@@ -25,8 +44,9 @@ Ctrl+Alt+H 显示/隐藏；Ctrl+Alt+J 收起/展开。
 “测试流光”只预览效果；“发送系统通知测试”会发送一条真实的静音 Windows 通知。
 偏好页“连接系统通知”可绑定 Windows 新通知与流光；首次可能需要系统授权。
 仅新通知触发，启动前旧通知不会重播。默认读取 ID、时间和应用来源，正文读取默认关闭，可在信息分层设置中显式开启。
-基础信息触发流光，重要信息显示 SVG 风格小胶囊，忽略不提醒；音乐换曲和操作结果也适用，可按来源配置。
-重要信息同时显示 1–5 条，更多排队，展示时才开始计算 1–120 秒滞留；动态页可查阅与再次显示历史。
+数据始终保留在上方，通知在下方独立区域提示／展开；常规消息、音乐、音量与状态复用通知区域，忽略来源不提醒。音乐每个播放器选择只更新最新曲目，封面交叉淡入淡出。
+信息按优先级与每通道最新值呈现，一个主 HUD，不排队播放过时歌曲；所有消息仍保留历史。尺寸、圆角、位置、颜色与内容过渡可中断；详情在原位延展。低性能模式和关闭动效均可用。
+摘要隐私只遮住被动预览，主动详情显示已授权读取的标题与正文；系统通知详情有“Windows 原通知／回复”入口，打开通知中心，在应用原卡片回复。尚未实现胶囊内直接发送，未提供回复的原通知无法回复。
 本机信息历史默认保存最近 200 条到 information-history.json；开启正文后正文也可能保存于此，不上传。
 流光默认按 1–20 个完整圈数／趟数运行，每圈 0.5–8 秒；提供双侧顶端向下、底端向上和屏幕边缘附属开关。
 屏幕光效窗口鼠标穿透、不激活，有限时长后关闭；不保证覆盖游戏独占全屏。
@@ -39,8 +59,9 @@ Ctrl+Alt+H 显示/隐藏；Ctrl+Alt+J 收起/展开。
 客户端提供有效播放进度时可显示同步句；未提供时显示全文，并明确提示。
 网易云 3.1.42.205594 已加入特定 DLL 构建的只读原生进度适配，可单独关闭；其他构建无进度时退回全文。没有第三方歌词源。
 偏好页可分别显示整机 CPU、系统物理内存、网速和 FlClash 节点。
-胶囊显示内容可选择滚动歌词、媒体标题、系统 HUD 或组合；音乐页可选优先播放器。
-“自适应、数据顺序与圆角”可按胶囊宽度取舍、设置数据优先顺序及开关，完整数据仍保留在工具提示。
+偏好页“胶囊模块”可逐项添加、移除、排序 CPU、内存、上下行、节点、延迟、应用占用、媒体、歌词、时间和未读；每项可设字号倍率、占列数及名称显示。旧内容预设已由模块列表取代；音乐页仍可选优先播放器。
+模块设置提供“一行 · 18号”(40 高度)、“两行 · 16号”(64 高度) 和“自动行数”预设；高度与配套字号一起保存，仍可手动微调。
+自动模式窄胶囊一行，达到 480 DIP 后最多两行；字号受可用高度限制，只显示按顺序能容纳的模块，歌词在独立模块内滚动。可限制每行容量和选择固定高度。
 圆角比例 0–100% 从直角到原有圆角，可作用于自有窗口和控件。
 动态页“特定应用 CPU / 内存分析”可选择 PID、单实例或同可执行文件合计，显示 CPU、工作集、私有提交和 120 个采样趋势。
 应用数据可加入 HUD；目标退出／PID 身份变化后停止采样。共享工作集可能重复计算，受限进程可能读取不完整。
@@ -70,10 +91,10 @@ FlClash 需用户开启仅本机 External Controller；HUD 自动读取连接配
   hover.exe app.exit
 
 当前包含不激活面板、系统媒体控制、本地视频、网页、图片下载、网络 HUD、命令接口与诊断。
-平台登录后的图片下载尚需用户实测。聊天、窗口收纳、通知全文展示、通用回复和退出后的后台监听尚未实现。
+平台登录后的图片下载尚需用户实测。聊天、窗口收纳、通用回复和退出后的后台监听尚未实现。
 完整说明见源码 README.md；本包不代表已通过游戏兼容测试。
 DeepSeek Harness／DeepSeek 网页仅完成可行性与难度分析，没有实际接入或自动上传。
 '@ | Set-Content -LiteralPath (Join-Path $outputPath '使用说明.txt') -Encoding utf8
-$archivePath = Join-Path $projectRoot ('dist\' + $packageName + '.zip')
+$archivePath = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) ($packageName + '.zip')
 Compress-Archive -Path (Join-Path $outputPath '*') -DestinationPath $archivePath -Force
 Write-Output $archivePath

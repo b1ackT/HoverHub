@@ -25,7 +25,7 @@ public partial class MainWindow
     private string capsuleFullSummary = "";
     private sealed record HudChoice(string Id, string Label);
     private static readonly string[] HudKeys = ["cpu", "memory", "download", "upload", "clash", "appCpu", "appMemory"];
-    private double CurrentCornerRadius => (preferences.DisplayMode == "expanded" ? 14 : Math.Min(ActualHeight / 2, 20)) * preferences.CornerPercent / 100;
+    private double CurrentCornerRadius => hudMorph != null ? VisualCorner : (preferences.DisplayMode == "expanded" ? 14 : Math.Min(ActualHeight / 2, 20)) * preferences.CornerPercent / 100;
     private void InitializeAdaptiveLayout()
     {
         preferences.HudOrder = (preferences.HudOrder ?? []).Where(HudKeys.Contains).Distinct().Concat(HudKeys).Distinct().ToArray();
@@ -96,7 +96,7 @@ public partial class MainWindow
         {
             if (!TryNumber(r, "value", out double value) || value is < 0 or > 100) return CommandResult.Fail(r, "invalid_arguments", "圆角比例为 0–100。");
             preferences.CornerPercent = Math.Round(value); preferences.Save(); updatingAdaptive = true; CornerSlider.Value = value; updatingAdaptive = false;
-            StopPulse(); UpdateAdaptiveControls(); ApplyCorners(); RenderInformation(); return CommandResult.Ok(r, "圆角比例已保存。");
+            StopPulse(); UpdateAdaptiveControls(); ApplyCorners(); RefreshUnifiedHud(true, true); RenderInformation(); TickAmbient(); ApplyRadarVisuals(); return CommandResult.Ok(r, "圆角比例已保存。");
         }, ct));
     }
     private async void CornerChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

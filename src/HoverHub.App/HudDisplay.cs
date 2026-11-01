@@ -76,11 +76,11 @@ public partial class MainWindow
     }
     private void SampleHud()
     {
-        if (preferences.ShowNetwork && (preferences.ShowDownload || preferences.ShowUpload) && IsVisible)
+        if (preferences.ShowNetwork && (UseModularCapsule ? Widgets.Any(x => x.Kind is "download" or "upload") : preferences.ShowDownload || preferences.ShowUpload) && IsVisible)
         {
             try { network.Sample(); } catch (NetworkInformationException) { }
         }
-        if (++clashTicks % 5 == 1 && preferences.ShowClash && IsVisible) _ = RefreshClashAsync();
+        if (++clashTicks % 5 == 1 && preferences.ShowClash && (!UseModularCapsule || Widgets.Any(x => x.Kind is "node" or "delay")) && IsVisible) _ = RefreshClashAsync();
         ComposeHudSummary(); UpdateHudLabels();
     }
     private void ComposeHudSummary()
@@ -138,9 +138,10 @@ public partial class MainWindow
     private double SummaryTextWidth() => new FormattedText(SummaryText.Text ?? "", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
         new Typeface(SummaryText.FontFamily, SummaryText.FontStyle, SummaryText.FontWeight, SummaryText.FontStretch), SummaryText.FontSize, Brushes.White,
         VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
-    private double AutomaticCapsuleWidth() => Math.Clamp(Math.Ceiling((MeasureSummary(capsuleFullSummary.Length > 0 ? capsuleFullSummary : SummaryText.Text ?? "") + 108) / 16) * 16, 160, Math.Min(680, LayoutMaxWidth));
+    private double AutomaticCapsuleWidth() => UseModularCapsule ? WidgetAutomaticWidth() : Math.Clamp(Math.Ceiling((MeasureSummary(capsuleFullSummary.Length > 0 ? capsuleFullSummary : SummaryText.Text ?? "") + 108) / 16) * 16, 160, Math.Min(680, LayoutMaxWidth));
     private void RefreshSummaryPresentation()
     {
+        if (UseModularCapsule) { StopSummaryScroll(); RefreshWidgetMotion(); return; }
         if (!IsLoaded || !IsVisible || editingLayout || preferences.DisplayMode != "capsule" || !preferences.ScrollOverflow || !MotionEnabled)
         { StopSummaryScroll(); return; }
         double viewport = SummaryViewport.ActualWidth;

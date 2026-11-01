@@ -101,6 +101,23 @@ internal sealed class MediaService : IDisposable
         finally { gate.Release(); }
     }
 
+    internal async Task<byte[]?> ReadArtworkAsync(string id, string title, string artist, CancellationToken token)
+    {
+        GlobalSystemMediaTransportControlsSession? target;
+        await gate.WaitAsync(token);
+        try { target = sessions.GetValueOrDefault(id); }
+        finally { gate.Release(); }
+        if (target == null) return null;
+        var metadata = await target.TryGetMediaPropertiesAsync().AsTask(token);
+        if (metadata.Title != title || metadata.Artist != artist || metadata.Thumbnail == null) return null;
+        using var stream = await metadata.Thumbnail.OpenReadAsync().AsTask(token);
+        if (stream.Size is 0 or > 2 * 1024 * 1024) return null;
+        using var reader = new Windows.Storage.Streams.DataReader(stream);
+        uint length = (uint)stream.Size;
+        if (await reader.LoadAsync(length).AsTask(token) != length) return null;
+        var bytes = new byte[length]; reader.ReadBytes(bytes); return bytes;
+    }
+
     private void Unsubscribe(GlobalSystemMediaTransportControlsSession session)
     { session.PlaybackInfoChanged -= PlaybackChanged; session.MediaPropertiesChanged -= PropertiesChanged; session.TimelinePropertiesChanged -= SessionTimelineChanged; }
 

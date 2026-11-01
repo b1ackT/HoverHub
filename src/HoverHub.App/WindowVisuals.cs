@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using HoverHub.Core;
@@ -18,12 +18,14 @@ public partial class MainWindow
     }
     private void ApplyWindowVisuals()
     {
-        Opacity = preferences.WindowOpacityPercent / 100;
+        if (hudMorph == null) Opacity = preferences.WindowOpacityPercent / 100;
+        else RefreshUnifiedHud(true, true);
         webWindow?.ApplyVisuals(preferences.WindowOpacityPercent, preferences.WebContentOnly);
         if (fileLockWindow != null) fileLockWindow.Opacity = preferences.WindowOpacityPercent / 100;
         foreach (var window in attachedDiagnostics) window.Opacity = preferences.WindowOpacityPercent / 100;
         foreach (var window in screenPulses) window.Opacity = preferences.WindowOpacityPercent / 100;
-        if (informationWindow != null) informationWindow.Opacity = preferences.WindowOpacityPercent / 100;
+        TickAmbient();
+        ApplyRadarVisuals(); ApplyMinimapVisuals();
         syncingWindowVisuals = true;
         WindowOpacitySlider.Value = preferences.WindowOpacityPercent;
         OpacityValueText.Text = $"{preferences.WindowOpacityPercent:F0}%";

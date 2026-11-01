@@ -14,8 +14,7 @@ namespace HoverHub.App;
 public partial class MainWindow
 {
     private MediaState[] mediaStates = [];
-    private bool unreadActivity, resizingAppearance, anchorRight, anchorBottom;
-    private double anchorX, anchorY;
+    private bool unreadActivity, resizingAppearance;
     private double appearanceWidth = double.NaN, appearanceHeight = double.NaN;
     private string metricSummary = "性能采样中";
     private long lastPulse;
@@ -24,16 +23,9 @@ public partial class MainWindow
 
     private void InitializeAppearance()
     {
-        if (preferences.Module is not ("media" or "video" or "activity" or "settings")) preferences.Module = "media";
+        if (preferences.Module is not ("media" or "video" or "activity" or "warthunder" or "settings")) preferences.Module = "media";
         if (preferences.EntryMode is not ("micro" or "capsule")) preferences.EntryMode = "capsule";
         if (preferences.DisplayMode is not ("micro" or "capsule" or "expanded")) preferences.DisplayMode = "capsule";
-        resizeEnd.Tick += (_, _) =>
-        {
-            resizeEnd.Stop();
-            BeginAnimation(WidthProperty, null); BeginAnimation(HeightProperty, null);
-            Width = appearanceWidth; Height = appearanceHeight;
-            UpdateLayout(); UpdateWindowShape(); resizingAppearance = false; SavePosition();
-        };
         SetModule(preferences.Module, false);
         SetView(preferences.DisplayMode, false);
         UpdatePreferenceLabels();
@@ -50,10 +42,10 @@ public partial class MainWindow
             if (editingLayout) return EditInProgress(r);
             SetView(value); return CommandResult.Ok(r, "入口形态已更新。");
         }, ct));
-        router.Register("ui.module", "切换 media、video、activity 或 settings 模块", (r, ct) => OnUi(r, () =>
+        router.Register("ui.module", "切换 media、video、activity、warthunder 或 settings 模块", (r, ct) => OnUi(r, () =>
         {
             var value = r.String("value");
-            if (value is not ("media" or "video" or "activity" or "settings")) return CommandResult.Fail(r, "invalid_arguments", "未知模块。");
+            if (value is not ("media" or "video" or "activity" or "warthunder" or "settings")) return CommandResult.Fail(r, "invalid_arguments", "未知模块。");
             if (editingLayout) return EditInProgress(r);
             SetModule(value); SetView("expanded"); return CommandResult.Ok(r, "已切换模块。");
         }, ct));
@@ -91,6 +83,9 @@ public partial class MainWindow
     private void SetView(string mode, bool animate = true)
     {
         if (editingLayout) return;
+        CaptureBaseTransition(animate);
+        miniHudActive = false; capsuleHoverTimer.Stop(); capsuleLeaveTimer.Stop(); MiniHudContent.Visibility = Visibility.Collapsed;
+        hudDetail = hudPinned = false;
         preferences.DisplayMode = mode;
         if (mode != "expanded") preferences.EntryMode = mode;
         preferences.Compact = mode != "expanded";
@@ -102,18 +97,19 @@ public partial class MainWindow
         CapsuleSummary.Visibility = mode == "micro" ? Visibility.Collapsed : Visibility.Visible;
         ShellBorder.CornerRadius = new CornerRadius(mode == "expanded" ? 14 : mode == "micro" ? 16 : 20);
         if (mode == "expanded" && preferences.Module == "activity") { unreadActivity = false; AcknowledgeNotifications(); }
-        UpdateSummary(); ResizeAppearance(animate); UpdateWindowShape();
+        UpdateSummary(); ResizeAppearance(animate); UpdateWindowShape(); PlayBaseTransition(animate);
         if (IsLoaded) preferences.Save();
     }
 
     private void SetModule(string module, bool animate = true)
     {
         if (editingLayout) return;
+        CaptureBaseTransition(animate);
         preferences.Module = module;
         foreach (var (name, panel, tab) in new (string, FrameworkElement, Button)[]
         {
             ("media", MediaPanel, MediaTab), ("video", VideoPanel, VideoTab),
-            ("activity", ActivityPanel, ActivityTab), ("settings", SettingsPanel, SettingsTab)
+            ("activity", ActivityPanel, ActivityTab), ("warthunder", WarThunderPanel, WarThunderTab), ("settings", SettingsPanel, SettingsTab)
         })
         {
             panel.Visibility = module == name ? Visibility.Visible : Visibility.Collapsed;
@@ -122,13 +118,9 @@ public partial class MainWindow
         }
         if (module == "activity" && !preferences.Compact) unreadActivity = false;
         if (module == "activity" && !preferences.Compact) AcknowledgeNotifications();
+        UpdateWarThunderPanel();
         ContentScroll.ScrollToTop();
-        if (animate && IsLoaded && MotionEnabled)
-        {
-            ModuleContent.BeginAnimation(OpacityProperty, new DoubleAnimation(.4, 1, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.Stop });
-            ContentTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(4, 0, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.Stop });
-        }
-        ResizeAppearance(animate); UpdateSummary();
+        ResizeAppearance(animate); UpdateSummary(); PlayBaseTransition(animate);
         if (IsLoaded) preferences.Save();
     }
 
@@ -140,7 +132,7 @@ public partial class MainWindow
         // Measure the active body directly. ScrollViewer can retain its previous viewport
         // in DesiredSize after switching modules, so it must not size the native window.
         FrameworkElement activePanel = preferences.Module switch
-        { "video" => VideoPanel, "activity" => ActivityPanel, "settings" => SettingsPanel, _ => MediaPanel };
+        { "video" => VideoPanel, "activity" => ActivityPanel, "settings" => SettingsPanel, "warthunder" => WarThunderPanel, _ => MediaPanel };
         var constraint = new Size(targetWidth - 32, double.PositiveInfinity);
         foreach (var element in new FrameworkElement[] { activePanel, ExpandedHeader, ModuleTabs, PanelFooter })
         { element.InvalidateMeasure(); element.Measure(constraint); }
@@ -149,50 +141,21 @@ public partial class MainWindow
         automaticExpandedHeight = expandedHeight;
         var preferred = PreferredLayout(preferences.DisplayMode switch { "micro" => 32, "capsule" => 40, _ => expandedHeight });
         double targetHeight = preferred.Height;
-        if (preferences.Compact) CompactHeader.Height = targetHeight - 2;
+        if (preferences.Compact) CompactHeader.Height = miniHudActive ? 38 : targetHeight - 2;
         else ContentScroll.MaxHeight = Math.Max(32, targetHeight - (expandedHeight - Math.Min(ContentScroll.MaxHeight, activePanel.DesiredSize.Height)));
-        // Native WM_SIZE feedback can update Window's base values during animation.
-        // Keep independent destinations and explicitly commit them when the clocks end.
-        if (Math.Abs(appearanceWidth - targetWidth) < .5 && Math.Abs(appearanceHeight - targetHeight) < .5) return;
-        appearanceWidth = targetWidth; appearanceHeight = targetHeight;
-        double oldWidth = ActualWidth > 0 ? ActualWidth : Width;
-        double oldHeight = ActualHeight > 0 ? ActualHeight : Height;
-        BeginAnimation(WidthProperty, null); BeginAnimation(HeightProperty, null);
-        // The nearer outer edges stay fixed while the panel grows into the desktop.
-        var bounds = SystemParameters.WorkArea;
-        anchorRight = Left + oldWidth / 2 > bounds.Left + bounds.Width / 2;
-        anchorBottom = Top + oldHeight / 2 > bounds.Top + bounds.Height / 2;
-        anchorX = anchorRight ? Left + oldWidth : Left;
-        anchorY = anchorBottom ? Top + oldHeight : Top;
-        resizingAppearance = IsLoaded;
-        Width = targetWidth; Height = targetHeight;
-        if (animate && IsLoaded && IsVisible && MotionEnabled)
-        {
-            var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
-            BeginAnimation(WidthProperty, new DoubleAnimation(oldWidth, targetWidth, TimeSpan.FromMilliseconds(180)) { EasingFunction = easing, FillBehavior = FillBehavior.Stop });
-            BeginAnimation(HeightProperty, new DoubleAnimation(oldHeight, targetHeight, TimeSpan.FromMilliseconds(180)) { EasingFunction = easing, FillBehavior = FillBehavior.Stop });
-        }
-        resizeEnd.Stop();
-        if (IsLoaded) resizeEnd.Start();
-        UpdateWindowShape();
+        hudRestScrollHeight = ContentScroll.MaxHeight;
+        RedirectRestLayout(targetWidth, targetHeight, animate);
     }
 
-    private void AppearanceSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (resizingAppearance)
-        {
-            var bounds = SystemParameters.WorkArea;
-            Left = Math.Clamp(anchorRight ? anchorX - e.NewSize.Width : anchorX, bounds.Left, Math.Max(bounds.Left, bounds.Right - e.NewSize.Width));
-            Top = Math.Clamp(anchorBottom ? anchorY - e.NewSize.Height : anchorY, bounds.Top, Math.Max(bounds.Top, bounds.Bottom - e.NewSize.Height));
-        }
-        UpdateWindowShape();
-    }
+    private void AppearanceSizeChanged(object sender, SizeChangedEventArgs e) { UpdateWindowShape(); if (editingLayout && preferences.DisplayMode == "capsule") RenderCapsuleWidgets(Width, Height); }
 
     private void UpdateWindowShape()
     {
         if (handle == 0 || ActualWidth <= 0 || ActualHeight <= 0) return;
         var dpi = VisualTreeHelper.GetDpi(this);
-        double radius = CurrentCornerRadius; ShellBorder.CornerRadius = new CornerRadius(radius);
+        double radius = CurrentCornerRadius;
+        Shell.Clip = new RectangleGeometry(new Rect(0, 0, ActualWidth, ActualHeight), radius, radius);
+        ShellBorder.CornerRadius = new CornerRadius(radius);
         nint region = Native.CreateRoundRectRgn(0, 0, (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX) + 1,
             (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY) + 1, (int)(radius * 2 * dpi.DpiScaleX), (int)(radius * 2 * dpi.DpiScaleY));
         if (region != 0 && Native.SetWindowRgn(handle, region, true) == 0) Native.DeleteObject(region);
@@ -201,8 +164,9 @@ public partial class MainWindow
 
     private void StopMotion()
     {
+        hudMorph?.Finish(); CompleteHudContentMotion();
         StopPulse();
-        StopSummaryScroll();
+        StopSummaryScroll(); StopWidgetMotion();
         BeginAnimation(WidthProperty, null); BeginAnimation(HeightProperty, null);
         if (!editingLayout && double.IsFinite(appearanceWidth)) { Width = appearanceWidth; Height = appearanceHeight; }
         ModuleContent.BeginAnimation(OpacityProperty, null);
@@ -226,11 +190,12 @@ public partial class MainWindow
         // Capsule keeps the dot at the end of its summary; micro uses the whole middle slot.
         UnreadDot.HorizontalAlignment = preferences.DisplayMode == "micro" ? HorizontalAlignment.Center : HorizontalAlignment.Right;
         UnreadDot.Margin = preferences.DisplayMode == "micro" ? new Thickness(0) : new Thickness(0, 0, 3, 0);
+        QuickAction.ToolTip = "当前媒体播放／暂停";
         QuickAction.IsEnabled = UseLocalVideoSummary ? videoReady : current is { CanPlay: true } || current is { CanPause: true };
         bool playing = UseLocalVideoSummary ? !paused : current?.Playback == "Playing";
         QuickGlyph.Data = Geometry.Parse(playing ? "M 3,2 L 6,2 L 6,12 L 3,12 Z M 9,2 L 12,2 L 12,12 L 9,12 Z" : "M 4,2 L 12,7 L 4,12 Z");
-        if (preferences.AutoCapsuleWidth && preferences.DisplayMode == "capsule" && !editingLayout) ResizeAppearance(false);
-        RefreshSummaryPresentation();
+        if (preferences.AutoCapsuleWidth && preferences.DisplayMode == "capsule" && !editingLayout) ResizeAppearance(true);
+        RenderCapsuleWidgets(); RefreshSummaryPresentation();
     }
     private static string PlaybackLabel(string status) => status switch
     { "Playing" => "播放中", "Paused" => "已暂停", "Stopped" => "已停止", "Closed" => "已关闭", _ => "已连接" };
@@ -243,7 +208,7 @@ public partial class MainWindow
         UpdatePulseButtons();
     }
 
-    private async void ExpandSummary(object sender, MouseButtonEventArgs e) { await ExecuteAsync("overlay.expand"); e.Handled = true; }
+    private void ExpandSummary(object sender, MouseButtonEventArgs e) { if (miniHudActive) SetView("expanded"); else SetMiniHud(true); e.Handled = true; }
     private async void ModuleClick(object sender, RoutedEventArgs e)
     { if (sender is Button { Tag: string module }) await ExecuteAsync("ui.module", new { value = module }); }
     private async void ShapeClick(object sender, RoutedEventArgs e)
@@ -252,6 +217,7 @@ public partial class MainWindow
     private async void MetricsClick(object sender, RoutedEventArgs e) => await ExecuteAsync("ui.metrics", new { value = preferences.ShowMetrics ? "off" : "on" });
     private async void QuickActionClick(object sender, RoutedEventArgs e)
     {
+        if (preferences.Module == "warthunder" && ReferenceEquals(sender,QuickAction)) { await ExecuteAsync("radar.live", new { value = warThunderEnabled ? "off" : "on" }); return; }
         if (UseLocalVideoSummary && videoReady) await ExecuteAsync("video.toggle");
         else
         {

@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     private readonly Process process = Process.GetCurrentProcess();
     private ForegroundTracker? foreground;
     private nint handle;
-    private bool refreshing, paused, videoReady, closing;
+    private bool refreshing, refreshAgain, paused, videoReady, closing;
     private string? videoPath;
     private string videoState = "closed";
     private string? videoError;
@@ -45,7 +45,11 @@ public partial class MainWindow : Window
         InitializeMediaSelection();
         InitializeFileDiagnostics();
         InitializeAdaptiveLayout();
+        InitializeCapsuleWidgets();
+        InitializeUnifiedHud();
         InitializeInformation();
+        InitializeAmbient();
+        InitializeRadar();
         RegisterCommands();
         router.Completed += ActivityCompleted;
         SourceInitialized += InitializeNative;
@@ -78,6 +82,7 @@ public partial class MainWindow : Window
         InitializeTray();
         bool toggle = Native.RegisterHotKey(handle, 1, 0x4003, 0x48);
         bool compact = Native.RegisterHotKey(handle, 2, 0x4003, 0x4A);
+        if (!Native.RegisterHotKey(handle, 3, 0x4003, 0x4B)) FileLog.Write("ambient", "Ctrl+Alt+K unavailable.");
         if (!toggle || !compact) StatusText.Text = "部分快捷键已被占用；可使用 CLI 控制显隐。";
     }
 
@@ -87,7 +92,7 @@ public partial class MainWindow : Window
         if (message == 0x312)
         {
             handled = true;
-            _ = ExecuteAsync(wp == 1 ? "overlay.toggle" : "overlay.compact");
+            _ = ExecuteAsync(wp == 1 ? "overlay.toggle" : wp == 3 ? "ambient.open" : "overlay.compact");
         }
         if (message == 0x7E) Dispatcher.BeginInvoke(RestorePosition); // display topology changed
         return 0;
@@ -99,7 +104,7 @@ public partial class MainWindow : Window
         router.Register("system.activity", "读取最近 100 条操作结果", (r, _) => Task.FromResult(CommandResult.Ok(r, "操作记录", router.ReadActivity())));
         router.Register("system.status", "读取焦点、性能与显示状态", (r, ct) => OnUi(r, () => CommandResult.Ok(r, "当前状态", new
         {
-            version = "0.8.0", visible = IsVisible, compact = preferences.Compact,
+            version = "0.11.0", visible = IsVisible, compact = preferences.Compact,
             appearance = new { mode = preferences.DisplayMode, module = preferences.Module, animations = preferences.Animations,
                 showMetrics = preferences.ShowMetrics, showLyrics = preferences.ShowLyrics, width = ActualWidth, height = ActualHeight,
                 transitioning = resizingAppearance, pulseActive = PulsePath.Visibility == Visibility.Visible, pulseStyle = CurrentPulseStyle,
@@ -118,11 +123,15 @@ public partial class MainWindow : Window
         RegisterProcessCommands();
         RegisterAdaptiveCommands();
         RegisterInformationCommands();
+        RegisterUnifiedHudCommands();
+        RegisterAmbientCommands();
+        RegisterRadarCommands();
         RegisterPulseCommands();
         RegisterLayoutCommands();
         RegisterLyricsCommands();
         RegisterNotificationCommands();
         RegisterHudCommands();
+        RegisterCapsuleWidgetCommands();
         RegisterWebCommands();
         foreach (var command in new[] { "overlay.show", "overlay.hide", "overlay.toggle", "overlay.compact" })
             router.Register(command, "控制悬浮面板，不请求前台激活", (r, ct) => OnUi(r, () =>
@@ -165,7 +174,7 @@ public partial class MainWindow : Window
         {
             if (!pendingNotificationPulse || !IsVisible) return;
             pendingNotificationPulse = false;
-            if (CurrentPulseStyle.Enabled && !editingLayout) { lastPulse = 0; PulseEdge(); }
+            if (CurrentPulseStyle.Enabled && !editingLayout && !preferences.AmbientEnabled && !preferences.InformationQuiet) { lastPulse = 0; PulseEdge(); }
         });
     }
 
@@ -220,6 +229,7 @@ public partial class MainWindow : Window
                 if (!TryNumber(r, "value", out double volume) || volume is < 0 or > 100)
                     return CommandResult.Fail(r, "invalid_arguments", "value 必须是 0 至 100 的数字。");
                 Video.Volume = volume / 100; VolumeText.Text = $"{volume:F0}%";
+                PublishInformation("volume", "HoverHub 本地视频", $"音量 {volume:F0}%", "本地视频音量", new("important", 2));
                 return CommandResult.Ok(r, "视频音量已更新。");
             default: return CommandResult.Fail(r, "unsupported", "不支持的视频命令。");
         }
@@ -241,12 +251,14 @@ public partial class MainWindow : Window
     private void MediaChanged() => Dispatcher.BeginInvoke(async () => await RefreshMediaAsync());
     private async Task RefreshMediaAsync()
     {
-        if (refreshing || closing) return;
-        refreshing = true;
+        if (closing) return;
+        if (refreshing) { refreshAgain = true; return; }
+        refreshing = true; refreshAgain = false;
         try
         {
             var states = await media.ReadAsync(lifetime.Token);
             if (closing) return;
+            if (refreshAgain) return; // A newer metadata event arrived while reading: coalesce to one trailing read.
             mediaStates = states;
             ObserveMusicInformation(states);
             UpdateMediaChoices();
@@ -276,7 +288,7 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { MediaHint.Text = "读取媒体失败：" + ex.Message; }
-        finally { refreshing = false; }
+        finally { refreshing = false; if (refreshAgain && !closing) _ = Dispatcher.BeginInvoke(async () => await RefreshMediaAsync()); }
     }
 
     private void ActivityCompleted(ActivityEntry entry)
@@ -297,7 +309,7 @@ public partial class MainWindow : Window
             }
             StatusText.Text = entry.Message;
             StatusDot.Fill = entry.Code == "ok" ? (Brush)FindResource("Accent") : new SolidColorBrush(Color.FromRgb(233, 177, 94));
-            if (!entry.Command.StartsWith("overlay.", StringComparison.Ordinal) && !entry.Command.StartsWith("ui.", StringComparison.Ordinal) && !entry.Command.StartsWith("notifications.", StringComparison.Ordinal) && !entry.Command.StartsWith("information.", StringComparison.Ordinal) && !entry.Command.StartsWith("process.", StringComparison.Ordinal) && entry.Command != "app.exit")
+            if (!entry.Command.StartsWith("overlay.", StringComparison.Ordinal) && !entry.Command.StartsWith("ui.", StringComparison.Ordinal) && !entry.Command.StartsWith("notifications.", StringComparison.Ordinal) && !entry.Command.StartsWith("information.", StringComparison.Ordinal) && !entry.Command.StartsWith("process.", StringComparison.Ordinal) && !entry.Command.StartsWith("ambient.", StringComparison.Ordinal) && !entry.Command.StartsWith("radar.", StringComparison.Ordinal) && !entry.Command.StartsWith("hud.", StringComparison.Ordinal) && !entry.Command.StartsWith("media.", StringComparison.Ordinal) && entry.Command != "video.volume" && entry.Command != "app.exit")
             {
                 PublishInformation("operation", "operation:" + entry.Command, entry.Code == "ok" ? "操作完成" : "需要留意", entry.Message);
             }
@@ -329,13 +341,13 @@ public partial class MainWindow : Window
         double visibleHeight = IsLoaded ? Math.Max(80, ActualHeight) : 80;
         Top = Math.Clamp(top, SystemParameters.VirtualScreenTop, Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - visibleHeight));
     }
-    private void SavePosition() { if (editingLayout) return; preferences.Left = Left; preferences.Top = Top; preferences.Save(); }
+    private void SavePosition() { if (editingLayout || miniHudActive || UnifiedOwnsShell || resizingAppearance) return; preferences.Left = Left; preferences.Top = Top; preferences.Save(); }
     private void Cleanup()
     {
         if (lifetime.IsCancellationRequested) return;
-        CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
+        artworkRequest?.Cancel(); hudMorph?.Finish(); ambientTimer.Stop(); CleanupRadar(); CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
         router.Completed -= ActivityCompleted; media.Changed -= MediaChanged;
         media.Dispose(); Video.Close(); foreground?.Dispose();
-        Native.UnregisterHotKey(handle, 1); Native.UnregisterHotKey(handle, 2); process.Dispose();
+        Native.UnregisterHotKey(handle, 1); Native.UnregisterHotKey(handle, 2); Native.UnregisterHotKey(handle, 3); process.Dispose();
     }
 }

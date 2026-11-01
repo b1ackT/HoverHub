@@ -1,17 +1,20 @@
-<Window x:Class="HoverHub.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+﻿<Window x:Class="HoverHub.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="HoverHub" Width="200" Height="40" WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent" Topmost="True" ShowActivated="False" ShowInTaskbar="False" Focusable="False"
         FontFamily="Segoe UI, Microsoft YaHei UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <Grid x:Name="Shell">
     <Border x:Name="ShellBorder" Background="{StaticResource Surface}" BorderThickness="0" CornerRadius="20">
-      <StackPanel>
+      <Grid ClipToBounds="True">
+      <StackPanel x:Name="BaseHudContent">
         <Grid x:Name="CompactHeader" Height="38" Margin="3,0">
           <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
           <Grid MouseLeftButtonDown="DragHeader" Background="Transparent" Cursor="SizeAll" ToolTip="拖动移动">
-            <Path Data="M 1,2 L 1,13 M 6,5 L 6,10 M 11,1 L 11,14" Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None" Width="14" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Path x:Name="CapsuleDragGlyph" Data="M 1,2 L 1,13 M 6,5 L 6,10 M 11,1 L 11,14" Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None" Width="14" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Grid>
           <Grid x:Name="CapsuleSummary" Grid.Column="1" Background="Transparent" MouseLeftButtonUp="ExpandSummary" Cursor="Hand" Margin="4,0,5,0">
             <Grid x:Name="SummaryViewport" ClipToBounds="True">
+              <ScrollViewer x:Name="CapsuleWidgetViewport" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Hidden" Focusable="False"/>
+              <TextBlock x:Name="WarThunderCapsuleText" Visibility="Collapsed" FontSize="13" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
               <TextBlock x:Name="SummaryText" Text="随时待命" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular">
                 <TextBlock.RenderTransform><TranslateTransform x:Name="SummaryTranslate"/></TextBlock.RenderTransform>
               </TextBlock>
@@ -22,9 +25,15 @@
             <Path x:Name="QuickGlyph" Data="M 4,2 L 12,7 L 4,12 Z" Fill="{StaticResource TextPrimary}" Width="16" Height="16" Stretch="None"/>
           </Button>
           <Button Grid.Column="3" Style="{StaticResource IconButton}" Tag="overlay.expand" Click="CommandClick" ToolTip="展开控制面板">
-            <Path Data="M 3,5 L 8,10 L 13,5" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" Width="16" Height="16" Stretch="None"/>
+            <Path x:Name="CapsuleExpandGlyph" Data="M 3,5 L 8,10 L 13,5" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" Width="16" Height="16" Stretch="None"/>
           </Button>
         </Grid>
+        <StackPanel x:Name="MiniHudContent" Visibility="Collapsed" Margin="16,0,16,10" MouseLeftButtonUp="MiniHudClick" Background="Transparent" Cursor="Hand">
+          <TextBlock x:Name="MiniMediaTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="MiniMediaArtist" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,3,0,7" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="MiniHudMetrics" FontSize="11" MaxHeight="44" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Accent}"/>
+          <TextBlock Text="点击打开完整面板" FontSize="10" Foreground="{StaticResource TextSecondary}" Margin="0,7,0,0"/>
+        </StackPanel>
         <StackPanel x:Name="ExpandedContent" Visibility="Collapsed" Margin="15,0,15,0">
           <Grid x:Name="ExpandedHeader" Height="40">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="32"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
@@ -38,10 +47,11 @@
               <Path Data="M 3,8 L 13,8" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" Width="16" Height="16" Stretch="None"/>
             </Button>
           </Grid>
-          <UniformGrid x:Name="ModuleTabs" Columns="4" Margin="0,4,0,10">
+          <UniformGrid x:Name="ModuleTabs" Columns="5" Margin="0,4,0,10">
             <Button x:Name="MediaTab" Content="音乐" Tag="media" Click="ModuleClick" Style="{StaticResource TabButton}"/>
             <Button x:Name="VideoTab" Content="视频" Tag="video" Click="ModuleClick" Style="{StaticResource TabButton}"/>
             <Button x:Name="ActivityTab" Content="动态" Tag="activity" Click="ModuleClick" Style="{StaticResource TabButton}"/>
+            <Button x:Name="WarThunderTab" Content="战雷" ToolTip="War Thunder · 8111 数据" Tag="warthunder" Click="ModuleClick" Style="{StaticResource TabButton}"/>
             <Button x:Name="SettingsTab" Content="偏好" Tag="settings" Click="ModuleClick" Style="{StaticResource TabButton}"/>
           </UniformGrid>
           <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -121,22 +131,123 @@
                 <StackPanel x:Name="ActivityList"/>
                 <TextBlock x:Name="ActivityEmpty" Text="暂无动态，安静待命中。" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,24"/>
               </StackPanel>
+              <StackPanel x:Name="WarThunderPanel" Visibility="Collapsed">
+                <Grid><TextBlock Text="WAR THUNDER" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/><Button x:Name="WarThunderReadButton" Content="连接数据" Click="WarThunderLiveClick" HorizontalAlignment="Right" Padding="10,5"/></Grid>
+                <TextBlock x:Name="WarThunderConnectionText" Text="尚未连接 8111" FontSize="11" Foreground="{StaticResource Accent}" Margin="0,5,0,12" TextWrapping="Wrap"/>
+                <Border Background="{StaticResource SurfaceSecondary}" CornerRadius="10" Padding="12" Margin="0,0,0,10">
+                  <StackPanel>
+                    <TextBlock x:Name="WarThunderVehicleText" Text="等待载具数据" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <UniformGrid x:Name="WarThunderGroundMetrics" Columns="2">
+                      <StackPanel Margin="0,0,5,10"><TextBlock Text="发动机转速" FontSize="10" Foreground="{StaticResource TextSecondary}"/><TextBlock x:Name="WarThunderRpmText" Text="—" FontSize="18"/></StackPanel>
+                      <StackPanel Margin="0,0,0,10"><TextBlock Text="待发弹药" FontSize="10" Foreground="{StaticResource TextSecondary}"/><TextBlock x:Name="WarThunderAmmoText" Text="—" FontSize="18"/></StackPanel>
+                      <StackPanel><TextBlock Text="当前／总乘员" FontSize="10" Foreground="{StaticResource TextSecondary}"/><TextBlock x:Name="WarThunderCrewText" Text="—" FontSize="18"/></StackPanel>
+                      <StackPanel><TextBlock Text="本次连接击毁" FontSize="10" Foreground="{StaticResource TextSecondary}"/><TextBlock x:Name="WarThunderKillsText" Text="未启用" FontSize="18"/></StackPanel>
+                    </UniformGrid>
+                    <UniformGrid x:Name="WarThunderAirMetrics" Columns="2" Visibility="Collapsed">
+                      <StackPanel Margin="0,0,0,10"><TextBlock Text="指示空速 IAS" FontSize="10"/><TextBlock x:Name="WarThunderIasText" FontSize="18"/></StackPanel>
+                      <StackPanel Margin="0,0,0,10"><TextBlock Text="高度" FontSize="10"/><TextBlock x:Name="WarThunderAltitudeText" FontSize="18"/></StackPanel>
+                      <StackPanel Margin="0,0,0,10"><TextBlock Text="马赫数" FontSize="10"/><TextBlock x:Name="WarThunderMachText" FontSize="18"/></StackPanel>
+                      <StackPanel Margin="0,0,0,10"><TextBlock Text="过载" FontSize="10"/><TextBlock x:Name="WarThunderLoadText" FontSize="18"/></StackPanel>
+                      <StackPanel><TextBlock Text="垂直速度" FontSize="10"/><TextBlock x:Name="WarThunderClimbText" FontSize="18"/></StackPanel>
+                      <StackPanel><TextBlock Text="剩余燃油" FontSize="10"/><TextBlock x:Name="WarThunderFuelText" FontSize="18"/></StackPanel>
+                    </UniformGrid>
+                    <TextBlock x:Name="WarThunderFlightDetails" Visibility="Collapsed" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </Border>
+                <TextBlock x:Name="WarThunderSpeedText" Text="原始速度 — · 单位待确认" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
+                <TextBlock x:Name="WarThunderPositionText" Text="地图位置 —" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                <TextBlock x:Name="WarThunderMapText" Text="地图对象 —" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                <TextBlock x:Name="WarThunderRefreshText" Text="坐标目标 10Hz · 平滑绘制最高约 60fps" FontSize="10" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                <Expander Header="完整仪表字段 · 未校准项目保留原值" Margin="0,0,0,8"><StackPanel x:Name="WarThunderRawFields" Margin="0,6,0,0"/></Expander>
+                <Expander Header="完整 state 字段 · 接口标注单位" Margin="0,0,0,8"><TextBlock x:Name="WarThunderStateText" TextWrapping="Wrap" FontSize="11"/></Expander>
+                <Expander Header="地图参数" Margin="0,0,0,8"><TextBlock x:Name="WarThunderMapDetailsText" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/></Expander>
+                <Expander Header="最近接口战报 · 不全是本人击杀" Margin="0,0,0,8"><TextBlock x:Name="WarThunderHudRecordsText" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/></Expander>
+                <Expander Header="接口能力与状态" Margin="0,0,0,8"><TextBlock x:Name="WarThunderEndpointsText" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/></Expander>
+                <Expander Header="狗牌 · 玩家击杀记录" Margin="0,0,0,14">
+                  <StackPanel Margin="0,8,0,0">
+                    <CheckBox x:Name="DogtagsEnabledCheck" Content="记录我击毁／击落的玩家" Checked="DogtagsEnabledChanged" Unchecked="DogtagsEnabledChanged"/>
+                    <TextBlock Text="按完整游戏名核对；仅记录带玩家昵称和载具的战报，试驾靶车不计入。新增战报开始记录，本地保留历史。" TextWrapping="Wrap" FontSize="10" Margin="0,5,0,6"/>
+                    <TextBox x:Name="DogtagPlayerInput" Margin="0,0,0,4"/>
+                    <WrapPanel><Button Content="保存本人完整游戏名" Click="DogtagPlayerSaveClick" Margin="0,0,4,6"/><Button Content="导出全部狗牌 JSONL" Click="DogtagExportClick"/></WrapPanel>
+                    <TextBlock x:Name="DogtagSummaryText" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,6"/>
+                    <TextBox x:Name="DogtagFilterInput" ToolTip="按玩家昵称筛选狗牌" TextChanged="DogtagFilterChanged" Margin="0,0,0,6"/>
+                    <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="DogtagHistoryList"/></ScrollViewer>
+                  </StackPanel>
+                </Expander>
+                <Expander Header="独立 Minimap 小地图" Margin="0,0,0,14">
+                  <StackPanel Margin="0,8,0,0">
+                    <CheckBox x:Name="MinimapEnabledCheck" Content="显示独立 Minimap（与 Ghost 并存）" Checked="MinimapEnabledChanged" Unchecked="MinimapEnabledChanged"/>
+                    <TextBlock Text="8111 地图底图与当前地图对象，北向朝上；灰点为未分类对象。" TextWrapping="Wrap" FontSize="10" Margin="0,5,0,8"/>
+                    <TextBlock Text="小地图尺寸" FontSize="11"/><Slider x:Name="MinimapSizeSlider" Minimum="180" Maximum="800" ValueChanged="MinimapSizeChanged"/>
+                    <WrapPanel><Button x:Name="MinimapPositionButton" Content="拖动定位" Click="MinimapPositionClick" Margin="0,0,4,6"/><Button Content="恢复默认位置" Click="MinimapResetClick"/></WrapPanel>
+                    <TextBlock x:Name="MinimapStatusText" Text="等待连接数据" FontSize="10" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Expander>
+                <Expander Header="连接与雷达设置" Margin="0,0,0,14">
+                  <StackPanel Margin="0,8,0,0">
+                    <Button x:Name="WarThunderLiveButton" Content="连接 8111 · 实时自身数据" Click="WarThunderLiveClick" Margin="0,0,0,6"/>
+                    <Button Content="连接当前试驾目标（已核对红色标记）" Click="WarThunderTestDriveClick" ToolTip="仅当前试驾；确认游戏小地图也显示这些红色地面标记。换图、换载具或断线后停用目标。" Margin="0,0,0,6"/>
+                    <Button Content="播放 24 秒模拟场景" Tag="radar.demo" Click="CommandClick" Margin="0,0,0,6"/>
+                    <Button Content="手动重置本次连杀" Tag="radar.reset" Click="CommandClick" Margin="0,0,0,6"/>
+                    <Button Content="停止实时／模拟雷达" Tag="radar.stop" Click="CommandClick" Margin="0,0,0,6"/>
+                    <Button Content="探查本机 8111 数据能力" Tag="radar.diagnose" Click="CommandClick" Margin="0,0,0,6"/>
+                    <CheckBox x:Name="RadarOwnOverlayCheck" Content="显示自身／飞机地图雷达悬浮窗" Checked="RadarOwnOverlayChanged" Unchecked="RadarOwnOverlayChanged" Margin="0,6,0,6"/>
+                    <TextBlock Text="飞机雷达显示接口地图对象，灰点为未分类对象；不是机载搜索／锁定雷达。" FontSize="10" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="RadarOptionsLabel" TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
+                    <TextBlock Text="Ghost Radar 位置（屏幕坐标）" FontSize="11" Margin="0,8,0,4"/>
+                    <WrapPanel>
+                      <TextBlock Text="X" VerticalAlignment="Center"/><TextBox x:Name="RadarLeftInput" Width="68" Margin="4,0,8,4"/>
+                      <TextBlock Text="Y" VerticalAlignment="Center"/><TextBox x:Name="RadarTopInput" Width="68" Margin="4,0,8,4"/>
+                      <Button Content="应用位置" Click="RadarPositionApplyClick" Margin="0,0,4,4"/>
+                    </WrapPanel>
+                    <WrapPanel><Button x:Name="RadarPositionEditButton" Content="拖动定位" Click="RadarPositionEditClick" Margin="0,0,4,6"/><Button Content="恢复默认位置" Click="RadarPositionResetClick" Margin="0,0,0,6"/></WrapPanel>
+                    <TextBlock x:Name="RadarPositionHint" Text="定位时拖动雷达，右键或点击完成；保存后恢复鼠标穿透。支持副屏负坐标。" TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
+                    <TextBlock Text="雷达尺寸" FontSize="11"/><Slider x:Name="RadarSizeSlider" Minimum="160" Maximum="800" TickFrequency="10" IsSnapToTickEnabled="True" ValueChanged="RadarSliderChanged"/>
+                    <TextBlock Text="鼠标放到 Ghost 上，Ctrl＋滚轮放大／缩小地图尺度（向上放大），自动保存。" TextWrapping="Wrap" FontSize="10" Margin="0,4,0,4"/>
+                    <TextBlock Text="地图范围（整图比例；越小越放大）" FontSize="11"/><Slider x:Name="RadarRangeSlider" Minimum="0.02" Maximum="1" TickFrequency="0.01" ValueChanged="RadarSliderChanged"/>
+                    <TextBlock Text="雷达不透明度" FontSize="11"/><Slider x:Name="RadarOpacitySlider" Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="RadarSliderChanged"/>
+                    <TextBlock Text="Ghost 保留秒数（0 = 关闭）" FontSize="11"/><Slider x:Name="RadarGhostSlider" Minimum="0" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="RadarSliderChanged"/>
+                    <WrapPanel><Button Content="选择击杀音效" Tag="killSound" Click="RadarSoundClick" Margin="0,0,4,6"/><Button Content="选择连杀音效" Tag="streakSound" Click="RadarSoundClick"/></WrapPanel>
+                    <TextBlock x:Name="RadarDiagnosticText" Text="仅模拟：内收水波、Ghost、相对近距提示、击杀去重和连杀。尚未验证真实字段与游戏授权，不提供实时敌方预警。" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                  </StackPanel>
+                </Expander>
+              </StackPanel>
               <StackPanel x:Name="SettingsPanel" Visibility="Collapsed">
                 <TextBlock Text="外观与行为" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,16"/>
+                <Expander Header="环境交互 · 边缘余辉" Margin="0,0,0,14">
+                  <StackPanel Margin="0,8,0,0">
+                    <Button x:Name="AmbientEnableButton" Tag="enabled" Click="AmbientToggleClick" Margin="0,0,0,6"/>
+                    <Button x:Name="AmbientPointerButton" Tag="pointer" Click="AmbientToggleClick" Margin="0,0,0,6"/>
+                    <Button x:Name="AmbientGlowButton" Tag="glow" Click="AmbientToggleClick" Margin="0,0,0,6"/>
+                    <Button x:Name="AmbientPrivacyButton" Tag="privacy" Click="AmbientToggleClick" Margin="0,0,0,6"/>
+                    <Button x:Name="AmbientDeferButton" Tag="defer" Click="AmbientToggleClick" Margin="0,0,0,6"/>
+                    <Button x:Name="AmbientQuietButton" Tag="quiet" Click="AmbientToggleClick" Margin="0,0,0,6"/>
+                    <Button x:Name="AmbientEdgeButton" Tag="edge" Click="AmbientToggleClick" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="AmbientOptionsLabel" TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
+                    <TextBlock Text="停留确认（200–1000ms）" FontSize="11"/><Slider x:Name="AmbientDwellSlider" Minimum="200" Maximum="1000" TickFrequency="50" IsSnapToTickEnabled="True" ValueChanged="AmbientSliderChanged"/>
+                    <TextBlock Text="余辉亮度（1–50%）" FontSize="11"/><Slider x:Name="AmbientBrightnessSlider" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="AmbientSliderChanged"/>
+                    <TextBlock Text="最大静默秒数（0 = 等待可信空档）" FontSize="11"/><Slider x:Name="AmbientDelaySlider" Minimum="0" Maximum="3600" TickFrequency="10" IsSnapToTickEnabled="True" ValueChanged="AmbientSliderChanged"/>
+                    <WrapPanel><Button Content="专注中" Tag="focus" Click="AmbientContextClick" Margin="0,0,4,6"/><Button Content="空档 60 秒" Tag="available" Click="AmbientContextClick" Margin="0,0,4,6"/><Button Content="自动配置" Tag="auto" Click="AmbientContextClick"/></WrapPanel>
+                    <Button Content="查看边缘信息 · Ctrl+Alt+K" Tag="ambient.open" Click="CommandClick" Margin="0,0,0,6"/>
+                    <TextBlock Text="默认不启用。开启后，普通与重要消息聚合到屏幕边缘；停留 300ms 查看详情。靠近触发需明确开启，受限光标自动停用。专注时延迟提示；短暂停手不视为安全。固定后的详情不会自动退避。" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                  </StackPanel>
+                </Expander>
+                <Button Content="打开 War Thunder 数据模块" Click="WarThunderOpenClick" Margin="0,0,0,14"/>
                 <Expander Header="信息分层、滞留与历史" Margin="0,0,0,14">
                   <StackPanel Margin="0,8,0,0">
-                    <TextBlock Text="基础：流光；重要：SVG 样式小胶囊；忽略：不提醒。" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8"/>
+                    <TextBlock Text="基础与重要信息共享主 HUD；按优先级显示摘要，历史保存全部记录。忽略不提醒。" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8"/>
                     <ComboBox x:Name="InformationSource" DisplayMemberPath="Label" SelectionChanged="InformationSourceChanged" Margin="0,0,0,6"/>
                     <ComboBox x:Name="InformationLevel" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="InformationRuleChanged" Margin="0,0,0,8"/>
                     <TextBlock x:Name="InformationDurationLabel" FontSize="11"/><Slider x:Name="InformationDurationSlider" Minimum="1" Maximum="120" Value="6" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="InformationValueChanged"/>
-                    <TextBlock x:Name="InformationMaxLabel" FontSize="11"/><Slider x:Name="InformationMaxSlider" Minimum="1" Maximum="5" Value="3" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="InformationValueChanged"/>
+                    <TextBlock x:Name="InformationMaxLabel" FontSize="11"/><Slider x:Name="InformationMaxSlider" Visibility="Collapsed" Minimum="1" Maximum="5" Value="3" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="InformationValueChanged"/>
                     <Button x:Name="InformationStoreButton" Tag="information.store" Click="InformationToggleClick" Margin="0,6,0,6"/>
                     <Button x:Name="NotificationContentButton" Tag="information.content" Click="InformationToggleClick" Margin="0,0,0,8"/>
                     <TextBlock Text="正文默认不读取；开启后正文可进入本机历史，不上传。音乐换曲使用同一分层规则。" FontSize="10" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
                   </StackPanel>
                 </Expander>
-                <TextBlock Text="胶囊显示内容" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
-                <ComboBox x:Name="CapsuleContentSelector" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="CapsuleContentChanged" Margin="0,0,0,14"/>
+                <Button x:Name="HudPerformanceButton" Content="HUD 低性能模式：关闭" Click="HudPerformanceClick" Margin="0,0,0,8"/>
+                <TextBlock Visibility="Collapsed" Text="胶囊显示内容" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
+                <ComboBox Visibility="Collapsed" x:Name="CapsuleContentSelector" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="CapsuleContentChanged" Margin="0,0,0,14"/>
                 <Border Background="{StaticResource SurfaceSecondary}" CornerRadius="10" Padding="14" Margin="0,0,0,16">
                   <StackPanel>
                     <Grid><TextBlock Text="全部窗口不透明度" FontWeight="SemiBold"/><TextBlock x:Name="OpacityValueText" Text="100%" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></Grid>
@@ -148,20 +259,44 @@
                     </Grid>
                   </StackPanel>
                 </Border>
-                <TextBlock Text="HUD 显示项" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                <Expander Header="自适应、数据顺序与圆角" Margin="0,0,0,12">
+                <Expander x:Name="CapsuleWidgetExpander" Header="胶囊模块 · 逐项添加与布局" Margin="0,0,0,14">
                   <StackPanel Margin="0,8,0,0">
-                    <Button x:Name="HudFitButton" Click="HudFitClick" Margin="0,0,0,8"/>
-                    <ListBox x:Name="HudOrderList" DisplayMemberPath="Label" Height="170" Background="{StaticResource SurfaceSecondary}" Foreground="{StaticResource TextPrimary}" BorderThickness="0"/>
-                    <WrapPanel Margin="0,8,0,10"><Button Content="显示 / 隐藏" Click="HudItemClick"/><Button Content="上移" Tag="up" Click="HudOrderClick"/><Button Content="下移" Tag="down" Click="HudOrderClick"/></WrapPanel>
+                    <TextBlock Text="数据胶囊始终保留；通知通过独立信息卡和屏幕边缘提示。悬停胶囊打开微型 HUD，点击再打开完整面板。窄时一行，宽度达到 480 后最多两行；按顺序显示能容纳的模块，歌词独立滚动。" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="CapsuleWidgetPicker" DisplayMemberPath="Label" Focusable="False" Margin="0,0,0,6"/>
+                    <Button x:Name="CapsuleWidgetAddButton" Content="＋ 添加这个模块" Click="CapsuleWidgetAddClick" Margin="0,0,0,8"/>
+                    <ListBox x:Name="CapsuleWidgetList" Background="{StaticResource SurfaceSecondary}" Foreground="{StaticResource TextPrimary}" BorderThickness="0" DisplayMemberPath="Label" SelectedValuePath="Id" Height="160" SelectionChanged="CapsuleWidgetSelected"/>
+                    <WrapPanel Margin="0,6,0,8"><Button Content="移除" Tag="remove" Click="CapsuleWidgetActionClick"/><Button Content="上移" Tag="up" Click="CapsuleWidgetActionClick"/><Button Content="下移" Tag="down" Click="CapsuleWidgetActionClick"/></WrapPanel>
+                    <TextBlock x:Name="CapsuleWidgetDetailLabel" FontSize="11" TextWrapping="Wrap"/>
+                    <TextBlock Text="当前模块字号倍率" FontSize="10"/><Slider x:Name="CapsuleWidgetFontSlider" Minimum="0.75" Maximum="2" Value="1" TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="CapsuleWidgetSliderChanged"/>
+                    <TextBlock Text="当前模块占几列（不足时占满整行）" FontSize="10"/><Slider x:Name="CapsuleWidgetSpanSlider" Minimum="1" Maximum="6" Value="1" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="CapsuleWidgetSliderChanged"/>
+                    <Button x:Name="CapsuleWidgetLabelButton" Click="CapsuleWidgetToggleClick" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="CapsuleWidgetLayoutLabel" FontSize="11" TextWrapping="Wrap"/>
+                    <TextBlock Text="基础字号" FontSize="10"/><Slider x:Name="CapsuleFontSlider" Minimum="10" Maximum="28" Value="12" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="CapsuleWidgetSliderChanged"/>
+                    <TextBlock Text="每行模块容量上限（0 自动）" FontSize="10"/><Slider x:Name="CapsuleColumnsSlider" Minimum="0" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="CapsuleWidgetSliderChanged"/>
+                    <Button x:Name="CapsuleScaleButton" Click="CapsuleWidgetToggleClick" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="CapsuleHeightPresetLabel" FontSize="11" Margin="0,8,0,5"/>
+                    <WrapPanel Margin="0,0,0,6">
+                      <Button x:Name="CapsuleOneRowButton" Content="一行 · 13号" ToolTip="应用一行、280 × 40 尺寸和 13 号字体；之后可手动微调" Tag="one" Click="CapsuleHeightPresetClick"/>
+                      <Button x:Name="CapsuleTwoRowsButton" Content="两行 · 12号" ToolTip="应用两行、320 × 56 尺寸和 12 号字体；之后可手动微调" Tag="two" Click="CapsuleHeightPresetClick"/>
+                      <Button Content="自动行数" ToolTip="恢复自动行数与高度、12 号基础字体和自动字号" Tag="auto" Click="CapsuleHeightPresetClick"/>
+                    </WrapPanel>
+                    <Button x:Name="CapsuleHeightButton" Click="CapsuleWidgetToggleClick"/>
+                  </StackPanel>
+                </Expander>
+                <TextBlock Text="通用显示选项" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <Expander Header="圆角比例" Margin="0,0,0,12">
+                  <StackPanel Margin="0,8,0,0">
+                    <Button Visibility="Collapsed" x:Name="HudFitButton" Click="HudFitClick" Margin="0,0,0,8"/>
+                    <ListBox Visibility="Collapsed" x:Name="HudOrderList" DisplayMemberPath="Label" Height="170" Background="{StaticResource SurfaceSecondary}" Foreground="{StaticResource TextPrimary}" BorderThickness="0"/>
+                    <WrapPanel Visibility="Collapsed" Margin="0,8,0,10"><Button Content="显示 / 隐藏" Click="HudItemClick"/><Button Content="上移" Tag="up" Click="HudOrderClick"/><Button Content="下移" Tag="down" Click="HudOrderClick"/></WrapPanel>
                     <TextBlock x:Name="CornerLabel" FontSize="11"/><Slider x:Name="CornerSlider" Minimum="0" Maximum="100" Value="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="CornerChanged"/>
                   </StackPanel>
                 </Expander>
-                <Button x:Name="MetricsButton" Click="MetricsClick" HorizontalContentAlignment="Left" Margin="0,0,0,16"/>
-                <Button x:Name="CpuButton" Tag="ui.cpu" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
-                <Button x:Name="MemoryButton" Tag="ui.memory" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
-                <Button x:Name="NetworkButton" Tag="ui.network" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
-                <Button x:Name="ClashButton" Tag="ui.clash" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button Visibility="Collapsed" x:Name="MetricsButton" Click="MetricsClick" HorizontalContentAlignment="Left" Margin="0,0,0,16"/>
+                <Button Visibility="Collapsed" x:Name="CpuButton" Tag="ui.cpu" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button Visibility="Collapsed" x:Name="MemoryButton" Tag="ui.memory" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button Visibility="Collapsed" x:Name="NetworkButton" Tag="ui.network" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
+                <Button Visibility="Collapsed" x:Name="ClashButton" Tag="ui.clash" Click="HudToggleClick" HorizontalContentAlignment="Left" Margin="0,0,0,6"/>
                 <ComboBox x:Name="ClashGroupSelector" DisplayMemberPath="Label" Focusable="False" SelectionChanged="ClashGroupChanged" Margin="0,0,0,6"/>
                 <Button Content="刷新节点状态" Tag="hud.clash.refresh" Click="CommandClick" Margin="0,0,0,6"/>
                 <Button Content="测当前节点延迟" Tag="hud.clash.test" Click="CommandClick" Margin="0,0,0,10"/>
@@ -263,6 +398,9 @@
           </Border>
         </StackPanel>
       </StackPanel>
+      <Grid x:Name="BaseTransitionLayer" IsHitTestVisible="False" ClipToBounds="True"/>
+      <Grid x:Name="UnifiedHudHost" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center" ClipToBounds="True"/>
+      </Grid>
     </Border>
     <Grid x:Name="LayoutEditor" Visibility="Collapsed">
       <Grid.Resources>

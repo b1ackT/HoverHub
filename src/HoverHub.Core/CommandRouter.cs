@@ -37,7 +37,7 @@ public sealed class CommandRouter
             catch (Exception ex) { result = CommandResult.Fail(request, "failed", ex.Message); }
         }
         // Polling reads are deliberately not added to the activity feed.
-        if (request.Command is not ("system.status" or "system.activity" or "system.capabilities" or "media.status" or "lyrics.status" or "notifications.status" or "hud.status" or "web.status" or "web.media.status" or "files.explorer.status" or "process.status" or "information.status" or "information.history"))
+        if (request.Command is not ("system.status" or "system.activity" or "system.capabilities" or "media.status" or "lyrics.status" or "notifications.status" or "hud.status" or "web.status" or "web.media.status" or "files.explorer.status" or "process.status" or "information.status" or "information.history" or "ambient.status" or "radar.status" or "hud.presentation.status" or "hud.widgets.status"))
         {
             ActivityEntry item;
             lock (gate)

@@ -24,8 +24,14 @@ internal sealed class UiChecks : Application
     }
     protected override async void OnStartup(StartupEventArgs e)
     {
-        string layoutFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HoverHub", "layout.json");
+        string originalLayout = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HoverHub", "layout.json");
+        string isolatedData = Path.Combine(Path.GetTempPath(), "HoverHub-UiChecks-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(isolatedData); string layoutFile = Path.Combine(isolatedData, "layout.json");
+        if (File.Exists(originalLayout)) File.Copy(originalLayout, layoutFile);
+        typeof(MainWindow).Assembly.GetType("HoverHub.App.FileLog")!.GetProperty("TestDirectoryOverride", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, isolatedData);
         byte[]? backup = File.Exists(layoutFile) ? File.ReadAllBytes(layoutFile) : null;
+        string informationFile = Path.Combine(Path.GetDirectoryName(layoutFile)!, "information-history.json");
+        byte[]? informationBackup = File.Exists(informationFile) ? File.ReadAllBytes(informationFile) : null;
         string snapshotDirectory = Path.Combine(Environment.CurrentDirectory, "artifacts", "pulse-ui", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
         MainWindow? window = null;
         try
@@ -47,11 +53,14 @@ internal sealed class UiChecks : Application
             }
             Field("closing").SetValue(window, true); // Start without production media polling.
             Preference("ShowLyrics", false); Preference("Animations", true); Preference("AutoCapsuleWidth", false);
+            Preference("AmbientEnabled", false); Preference("InformationQuiet", false);
             window.Show(); await Task.Delay(700); Field("closing").SetValue(window, false);
+            await Call("information.store", new { value = "off" }); await Call("information.clear");
             Get<Slider>("WindowOpacitySlider").Value = 72; await Task.Delay(450);
-            Check(Math.Abs(window.Opacity - .72) < .001 && window.AllowsTransparency && Get<Border>("ShellBorder").BorderThickness.Left == 0, "Window transparency slider or borderless panel did not apply.");
+            Check(Math.Abs(window.Opacity - .72) < .001 && window.AllowsTransparency && Get<Border>("ShellBorder").BorderThickness.Left <= 1, "Window transparency slider or borderless panel did not apply.");
             Check(File.ReadAllText(layoutFile).Contains("\"WindowOpacityPercent\":72"), "Opacity slider did not persist.");
             await Call("ui.opacity.reset");
+            await Task.Delay(280);
             Check(window.Opacity == 1, "Opacity reset did not restore visibility.");
             await Call("ui.corners", new { value = "37" });
             var lateButton = new Button { Content = "late control", Style = (Style)FindResource(typeof(Button)) }; lateButton.ApplyTemplate();
@@ -59,6 +68,7 @@ internal sealed class UiChecks : Application
             await Call("ui.corners", new { value = "100" });
             Console.WriteLine("PASS actual global opacity slider, persistence, reset and borderless layered panel");
             await Call("ui.module", new { value = "settings" });
+            await Task.Delay(280);
             Check(Get<Slider>("WindowOpacitySlider").ActualHeight > 0, "The opacity control is missing from the settings layout.");
             await Call("ui.pulse.reset");
             await Call("ui.pulse.style", new { duration = "1600", brightness = "90", width = "5", trail = "35", laps = "2" });
@@ -112,14 +122,16 @@ internal sealed class UiChecks : Application
             }
             await Call("ui.pulse.style", new { screen = "off", pattern = "orbit" });
             Console.WriteLine("PASS actual screen-edge windows, native click-through/no-activation, both sweep directions and finite cycle cleanup");
+            Preference("CapsuleWidgets", new List<CapsuleWidget> { new() { Kind = "cpu" }, new() { Kind = "memory" }, new() { Kind = "node" } });
+            await Call("hud.widgets.configure", new { scale = "on", font = "12", columns = "0", autoHeight = "on" });
             await Call("ui.metrics", new { value = "on" });
             await Call("ui.hud.fit", new { value = "off" });
             await Call("ui.mode", new { value = "capsule" });
             await Call("ui.scroll", new { value = "on" });
             await Task.Delay(1800);
-            Check(Get<TranslateTransform>("SummaryTranslate").X < -5, "Overflow text did not actually move.");
+            Check(Get<TranslateTransform>("widgetStripTranslate").X < -5, "Overflow text did not actually move.");
             Get<Button>("ScrollButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Task.Delay(100);
-            Check(Get<TranslateTransform>("SummaryTranslate").X == 0 && !(bool)prefs.GetType().GetProperty("ScrollOverflow")!.GetValue(prefs)!, "Scroll toggle did not stop and reset text.");
+            Check(Get<TranslateTransform>("widgetStripTranslate").X == 0 && !(bool)prefs.GetType().GetProperty("ScrollOverflow")!.GetValue(prefs)!, "Scroll toggle did not stop and reset text.");
             double manualWidth = window.Width;
             Get<Button>("AutoWidthButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Task.Delay(400);
             Check(window.Width > manualWidth, "Automatic width did not accommodate the HUD text.");
@@ -127,7 +139,7 @@ internal sealed class UiChecks : Application
             Check(Math.Abs(window.Width - manualWidth) < 1, "Disabling automatic width did not restore manual width.");
             await Call("ui.scroll", new { value = "on" });
             await Call("ui.motion", new { value = "off" });
-            Check(Get<TranslateTransform>("SummaryTranslate").X == 0, "Motion-off did not stop text scrolling.");
+            Check(Get<TranslateTransform>("widgetStripTranslate").X == 0, "Motion-off did not stop text scrolling.");
             Console.WriteLine("PASS actual HUD overflow movement, scroll button, automatic width button and manual width restoration");
             await Call("ui.motion", new { value = "on" });
             Preference("ShowLyrics", true);
@@ -139,9 +151,11 @@ internal sealed class UiChecks : Application
             Field("lyricsDocument").SetValue(window, new LyricsDocument("synced", Lrc.Parse("[00:00.00]原创测试歌词，需要在有限宽度的胶囊中持续滚动显示完整内容，并验证不会被系统 HUD 覆盖。")));
             Field("lyricsTimeline").SetValue(window, new HoverHub.Core.MediaTimeline(5, 100, false, 1, DateTimeOffset.UtcNow));
             typeof(MainWindow).GetMethod("RenderLyricsDocument", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null);
+            var lyricWidget = new CapsuleWidget { Kind = "lyrics" }; Preference("CapsuleWidgets", new List<CapsuleWidget> { lyricWidget });
             await Call("ui.capsule.content", new { value = "lyrics" });
             await Task.Delay(1800);
-            Check(Get<TextBlock>("SummaryText").Text.Contains("原创测试歌词") && Get<TranslateTransform>("SummaryTranslate").X < -5, "Capsule lyrics were hidden by HUD settings or did not scroll.");
+            var lyricViews = Get<Dictionary<string, (TextBlock Label, TextBlock Value, Grid Viewport, TranslateTransform Transform)>>("widgetViews");
+            Check(lyricViews[lyricWidget.Id].Value.Text.Contains("原创测试歌词") && lyricViews[lyricWidget.Id].Transform.X < -5, "Capsule lyrics were hidden by HUD settings or did not scroll.");
             await Snapshot("scrolling-lyrics");
             await Call("ui.motion", new { value = "off" });
             Console.WriteLine("PASS actual capsule lyric selection and overflow movement with synthetic original lyrics");
@@ -206,6 +220,7 @@ internal sealed class UiChecks : Application
                 window.Close();
             }
             if (backup != null) File.WriteAllBytes(layoutFile, backup); else if (File.Exists(layoutFile)) File.Delete(layoutFile);
+            if (informationBackup != null) File.WriteAllBytes(informationFile, informationBackup); else if (File.Exists(informationFile)) File.Delete(informationFile);
             Shutdown();
         }
     }

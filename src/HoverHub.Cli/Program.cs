@@ -29,6 +29,25 @@ if (args.Length == 0 || args[0] is "--help" or "help")
       hover ui.hud.item --item appCpu --value on
       hover ui.hud.order --value cpu,memory,download,upload,clash,appCpu,appMemory
       hover ui.corners --value 60
+      hover hud.widgets.open | hover hud.widgets.status
+      hover hud.widget.add --kind cpu
+      hover hud.widget.remove --id <模块ID>
+      hover hud.widget.move --id <模块ID> --index 0
+      hover hud.widget.configure --id <模块ID> --fontScale 1.2 --span 2 --label on
+      hover hud.widgets.configure --columns 0 --font 12 --scale on --autoHeight on
+      hover hud.presentation.status
+      hover hud.preview --type music --title "歌曲名称" --body "歌手" --seconds 6
+      hover hud.detail --value on|off
+      hover hud.performance --value on|off
+      hover ambient.configure --enabled on --pointer off --glow on --defer on
+      hover ambient.context --value focus|available|auto
+      hover ambient.open | hover ambient.retreat | hover ambient.read
+      hover ambient.pin --value on|off
+      hover ambient.configure --quiet on|off
+      hover ambient.status
+      hover radar.demo | hover radar.stop | hover radar.status | hover radar.diagnose
+      hover radar.configure --size 240 --opacity 80 --ghost 8 --near 0.35 --exit 0.45
+      hover radar.reset
       hover information.status | hover information.history
       hover information.publish --title "提示" --body "内容" --level important --seconds 6
       hover information.rule --source music --level important --seconds 6

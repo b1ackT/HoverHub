@@ -240,6 +240,88 @@ await Check("HUD width fitting preserves priority, compacts values and reports o
     Require(HudFitting.Fit(parts, 1, Measure).Length <= 1);
     return Task.CompletedTask;
 });
+await Check("ambient defers without inferring idle safety, aggregates pulses and keeps unread after display expiry", () =>
+{
+    var now = DateTimeOffset.UtcNow; var model = new AmbientInteraction(); var options = new AmbientOptions(true);
+    AmbientInput Input(double seconds, bool safe = false) => new(now.AddSeconds(seconds), 3, 1, true, true, safe, false, false, false, false, false);
+    Require(model.Tick(options, Input(0)) == AmbientStage.AmbientGlow && model.Deferred);
+    Require(model.Tick(options, Input(120)) == AmbientStage.AmbientGlow && model.Deferred);
+    Require(model.Tick(options, Input(121, true)) == AmbientStage.EdgePulse);
+    Require(model.Tick(options, Input(123, true)) == AmbientStage.AmbientGlow);
+    Require(model.Tick(options with { Afterglow = false }, Input(124)) == AmbientStage.Hidden);
+    var center = new InformationCenter(); var item = center.Publish("system", "test", "title", "", new("important", 1), now);
+    center.Active(now, 1); center.Active(now.AddSeconds(2), 1); Require(item.Dismissed && item.Unread);
+    center.MarkRead("other"); Require(item.Unread); center.MarkRead("test"); Require(!item.Unread);
+    return Task.CompletedTask;
+});
+await Check("ambient free pointer dwell, retreat hysteresis, explicit access and pin survive busy input", () =>
+{
+    var now = DateTimeOffset.UtcNow; var model = new AmbientInteraction(); var options = new AmbientOptions(true);
+    var input = new AmbientInput(now, 1, 2, true, true, false, false, false, true, true, false);
+    Require(model.Tick(options, input) == AmbientStage.AmbientGlow); // Locked: no hover.
+    Require(model.Tick(options, input with { PointerFree = true }) == AmbientStage.Peek);
+    Require(model.Tick(options, input with { Now = now.AddMilliseconds(299), PointerFree = true }) == AmbientStage.Peek);
+    Require(model.Tick(options, input with { Now = now.AddMilliseconds(310), PointerFree = true }) == AmbientStage.Detail);
+    Require(model.Tick(options, input with { Now = now.AddSeconds(1), Busy = true, Near = false, Inner = false }) == AmbientStage.AmbientGlow);
+    Require(model.Tick(options, input with { Now = now.AddSeconds(1.1), PointerFree = true }) == AmbientStage.AmbientGlow);
+    model.Open(); Require(model.Tick(options, input with { Now = now.AddSeconds(3) }) == AmbientStage.Detail);
+    model.Pin(true); Require(model.Tick(options, input with { Now = now.AddSeconds(4), Busy = true }) == AmbientStage.Detail);
+    model.Retreat(now.AddSeconds(5)); Require(model.Tick(options, input with { Now = now.AddSeconds(5.1), PointerFree = true }) == AmbientStage.AmbientGlow);
+    Require(model.Tick(options, input with { Pending = 0 }) == AmbientStage.Hidden && !model.Pinned);
+    return Task.CompletedTask;
+});
+await Check("radar observed contacts create ghosts, merge on reappearance, expire and reject hidden or invalid data", () =>
+{
+    var now = DateTimeOffset.UtcNow; var model = new GhostRadar(); var options = new RadarOptions();
+    RadarFrame Frame(double time, RadarObservation[] targets) => new(now.AddSeconds(time), "map", true, targets, []);
+    var events = model.Apply(Frame(0, [new("a", .6, .2, true), new("hidden", .1, .1, false), new("invalid", double.NaN, 0, true)]), options);
+    Require(events.Count(x => x.Kind == "contact") == 1 && model.Contacts.Count == 1);
+    model.Apply(Frame(1, []), options); Require(model.Contacts.Single().Lost != null);
+    model.Apply(Frame(3, [new("a", .61, .2, true)]), options); Require(model.Contacts.Count == 1 && model.Contacts.Single().Lost == null);
+    model.Apply(Frame(4, []), options); model.Apply(Frame(11, []), options); Require(model.Contacts.Count == 1);
+    model.Apply(Frame(12, []), options); Require(model.Contacts.Count == 0);
+    model.Apply(Frame(13, [new("a", .6, .2, true)]), options);
+    model.Apply(new(now.AddSeconds(14), "map", false, [], []), options); Require(!model.Connected && model.Contacts.Single().Lost == null);
+    model.Apply(Frame(15, []), options); Require(model.Connected && model.Contacts.Count == 0);
+    model.Apply(Frame(14, [new("stale", 0, 0, true)]), options); Require(model.Contacts.Count == 0);
+    return Task.CompletedTask;
+});
+await Check("radar near hysteresis and cooldown, kill dedup, uncertain streak and map reset", () =>
+{
+    var now = DateTimeOffset.UtcNow; var model = new GhostRadar(); var options = new RadarOptions();
+    RadarFrame Frame(double time, double x, RadarKill[]? kills = null) => new(now.AddSeconds(time), "map", true, [new("a", x, 0, true)], kills ?? []);
+    Require(model.Apply(Frame(0, .5), options).All(x => x.Kind != "near"));
+    Require(model.Apply(Frame(1, .3), options).Count(x => x.Kind == "near") == 1);
+    Require(model.Apply(Frame(2, .4), options).All(x => x.Kind != "near"));
+    model.Apply(Frame(3, .5), options); Require(model.Apply(Frame(4, .3), options).All(x => x.Kind != "near"));
+    model.Apply(Frame(5, .5), options); Require(model.Apply(Frame(7, .3), options).Count(x => x.Kind == "near") == 1);
+    var kill = new RadarKill("kill-1", "fixture", true); model.Apply(Frame(8, .3, [kill, kill, new("other", "other", false)]), options);
+    model.Apply(Frame(9, .3, [kill]), options); Require(model.Streak == 1 && model.Kills.Count == 1 && !model.StreakConfirmed);
+    model.ResetStreak(); Require(model.Streak == 0 && model.StreakConfirmed);
+    model.Apply(new(now.AddSeconds(10), "other-map", true, [], []), options); Require(model.Contacts.Count == 0 && model.Kills.Count == 0 && !model.StreakConfirmed);
+    return Task.CompletedTask;
+});
+await Check("shared HUD keeps only the latest song, restarts dwell and never queues old songs", () =>
+{
+    var model = new HudPresentation(); var now = DateTimeOffset.UtcNow;
+    for (int i = 0; i < 10; i++) model.Submit(i.ToString(), "music", "player", "song " + i, "artist", true, 4, now.AddMilliseconds(i * 60));
+    Require(model.Items.Count == 1 && model.Current(now.AddSeconds(1))?.Title == "song 9");
+    Require(model.Current(now.AddSeconds(4.2))?.Title == "song 9");
+    Require(model.Current(now.AddSeconds(4.6)) == null);
+    return Task.CompletedTask;
+});
+await Check("shared HUD preempts by priority, coalesces message bursts and expires without replaying stale content", () =>
+{
+    var model = new HudPresentation(); var now = DateTimeOffset.UtcNow;
+    model.Submit("music", "music", "player", "song", "artist", true, 6, now);
+    for (int i = 0; i < 5; i++) model.Submit("message" + i, "system", "source", "message " + i, "body", true, 2, now.AddMilliseconds(i * 50));
+    Require(model.Current(now.AddSeconds(1))?.Title == "message 4" && model.Items.Count == 2);
+    model.Submit("volume", "volume", "speaker", "50%", "", true, 1, now.AddSeconds(1));
+    Require(model.Current(now.AddSeconds(1.5))?.Title == "message 4");
+    Require(model.Current(now.AddSeconds(2.5))?.Title == "song");
+    model.Remove("music"); Require(model.Current(now.AddSeconds(3)) == null);
+    return Task.CompletedTask;
+});
 Console.WriteLine($"PASS: {passed} checks");
 return;
 

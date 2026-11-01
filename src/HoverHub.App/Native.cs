@@ -5,6 +5,14 @@ namespace HoverHub.App;
 
 internal static class Native
 {
+    // Triggered only by the user's explicit native-notification action, never by arrival.
+    [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, nuint extra);
+    internal static void OpenNotificationCenter()
+    {
+        byte key = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? (byte)0x4E : (byte)0x41;
+        keybd_event(0x5B, 0, 0, 0); keybd_event(key, 0, 0, 0);
+        keybd_event(key, 0, 2, 0); keybd_event(0x5B, 0, 2, 0);
+    }
     internal const long NoActivate = 0x08000000, ToolWindow = 0x80;
     internal delegate void WinEvent(nint hook, uint ev, nint hwnd, int objectId, int childId, uint threadId, uint time);
     [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();

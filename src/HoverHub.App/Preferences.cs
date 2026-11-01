@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using HoverHub.Core;
 
@@ -13,12 +13,19 @@ internal sealed class Preferences
     public string EntryMode { get; set; } = "capsule";
     public string Module { get; set; } = "media";
     public bool Animations { get; set; } = true;
+    public bool LowPerformanceHud { get; set; }
     public double WindowOpacityPercent { get; set; } = 100;
     public bool WebContentOnly { get; set; } = true;
     public bool ShowMetrics { get; set; }
     public bool ShowSystemCpu { get; set; } = true;
     public bool ShowSystemMemory { get; set; } = true;
     public string CapsuleContent { get; set; } = "lyrics";
+    public List<CapsuleWidget>? CapsuleWidgets { get; set; }
+    public bool CapsuleScaleFont { get; set; } = true;
+    public double CapsuleBaseFont { get; set; } = 12;
+    public int CapsuleColumns { get; set; }
+    public int CapsuleRows { get; set; }
+    public bool CapsuleAutoHeight { get; set; } = true;
     public string PreferredMediaApp { get; set; } = "";
     public bool ShowLyrics { get; set; }
     public bool NeteaseNativeSync { get; set; } = true;
@@ -43,6 +50,38 @@ internal sealed class Preferences
     public double InformationSeconds { get; set; } = 6;
     public bool StoreInformationHistory { get; set; } = true;
     public bool NotificationContent { get; set; }
+    public bool AmbientEnabled { get; set; }
+    public bool AmbientAfterglow { get; set; } = true;
+    public bool AmbientDefer { get; set; } = true;
+    public bool AmbientFreePointer { get; set; }
+    public bool AmbientPrivacy { get; set; } = true;
+    public bool InformationQuiet { get; set; }
+    public string AmbientEdge { get; set; } = "right";
+    public int AmbientDwellMs { get; set; } = 300;
+    public int AmbientMaximumDelaySeconds { get; set; }
+    public double AmbientBrightness { get; set; } = 20;
+    public string AmbientColor { get; set; } = "#71D7BE";
+    public string[] AmbientGameProcesses { get; set; } = ["aces"];
+    public bool DogtagsEnabled { get; set; } = true;
+    public bool MinimapEnabled { get; set; }
+    public double MinimapSize { get; set; } = 300;
+    public bool MinimapPositionCustom { get; set; }
+    public double MinimapLeft { get; set; }
+    public double MinimapTop { get; set; }
+    public bool RadarOwnOverlay { get; set; }
+    public double RadarSize { get; set; } = 220;
+    public double RadarMapRadius { get; set; } = .5;
+    public string WarThunderPlayerName { get; set; } = "";
+    public bool RadarPositionCustom { get; set; }
+    public double RadarLeft { get; set; } = -1;
+    public double RadarTop { get; set; } = -1;
+    public double RadarOpacity { get; set; } = 80;
+    public double RadarGhostSeconds { get; set; } = 8;
+    public double RadarNearEnter { get; set; } = .35;
+    public double RadarNearExit { get; set; } = .45;
+    public string RadarKillSound { get; set; } = "";
+    public string RadarStreakSound { get; set; } = "";
+    public double RadarVolume { get; set; } = 25;
     public Dictionary<string, InformationRule> InformationRules { get; set; } = new()
     { ["system"] = new("basic", 6), ["music"] = new("important", 6), ["operation"] = new("basic", 4), ["manual"] = new("important", 6) };
     public bool ListenToNotifications { get; set; }

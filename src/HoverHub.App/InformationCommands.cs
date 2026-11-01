@@ -11,10 +11,10 @@ public partial class MainWindow
         {
             string? path = r.String("path");
             if (path == null || !Path.IsPathFullyQualified(path) || !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return CommandResult.Fail(r, "invalid_path", "需要 PNG 完整路径。");
-            if (informationWindow?.IsVisible != true) return CommandResult.Fail(r, "not_visible", "当前没有显示重要信息。");
-            informationWindow.UpdateLayout();
-            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(informationWindow.ActualWidth), (int)Math.Ceiling(informationWindow.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-            bitmap.Render(informationWindow); var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            if (!IsVisible || !unifiedActive) return CommandResult.Fail(r, "not_visible", "当前没有显示重要信息。");
+            UpdateLayout();
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(UnifiedHudHost.ActualWidth), (int)Math.Ceiling(UnifiedHudHost.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bitmap.Render((System.Windows.Media.Visual?)notificationHud?.Content ?? UnifiedHudHost); var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
             using var file = new FileStream(path, FileMode.CreateNew); encoder.Save(file); return CommandResult.Ok(r, "重要信息预览已保存。");
         }, ct));
         router.Register("information.publish", "按来源规则发布信息（本机）", (r, ct) => OnUi(r, () =>
@@ -38,16 +38,16 @@ public partial class MainWindow
             preferences.InformationRules[source] = rule; preferences.Save(); UpdateInformationControls(); return CommandResult.Ok(r, "来源规则已保存。");
         }, ct));
         router.Register("information.status", "读取信息规则、当前重要信息与队列", (r, ct) => OnUi(r, () => CommandResult.Ok(r, "信息状态", new
-        { visible = preferences.InformationVisible, rules = preferences.InformationRules, active = information.Active(DateTimeOffset.UtcNow, preferences.InformationVisible, IsVisible && !editingLayout), queued = information.History.Count(x => x.Level == "important" && !x.Dismissed && x.Shown == null), historyCount = information.History.Count,
-            store = preferences.StoreInformationHistory, notificationContent = preferences.NotificationContent, overlayVisible = informationWindow?.IsVisible ?? false }), ct));
+        { visible = 1, rules = preferences.InformationRules, active = information.History.Where(x => x.Id == unifiedNotice?.Id).ToArray(), queued = 0, unread = AmbientPending.Sum(x => x.Count), presentation = "independent_notification_and_edge", historyCount = information.History.Count,
+            store = preferences.StoreInformationHistory, notificationContent = preferences.NotificationContent, overlayVisible = IsVisible && unifiedNotice != null }), ct));
         router.Register("information.history", "查阅最近 200 条本机信息，可按 level 过滤", (r, ct) => OnUi(r, () => CommandResult.Ok(r, "信息历史", information.History.Where(x => r.String("level") == null || x.Level == r.String("level")).Reverse().ToArray()), ct));
         router.Register("information.dismiss", "关闭指定重要信息", (r, ct) => OnUi(r, () =>
-        { information.Dismiss(r.String("id") ?? ""); RenderInformation(); QueueInformationSave(); return CommandResult.Ok(r, "信息已关闭。"); }, ct));
-        router.Register("information.settings", "设置同时显示数量与默认滞留秒数", (r, ct) => OnUi(r, () =>
+        { information.Dismiss(r.String("id") ?? ""); hudPresentation.Remove(r.String("id") ?? ""); hudDetail = false; RenderInformation(); QueueInformationSave(); return CommandResult.Ok(r, "信息已关闭。"); }, ct));
+        router.Register("information.settings", "设置默认滞留秒数；旧 visible 参数兼容，始终一个主 HUD", (r, ct) => OnUi(r, () =>
         {
             if (!TryNumber(r, "visible", out double visible) || visible != Math.Truncate(visible) || visible is < 1 or > 5 || !TryNumber(r, "seconds", out double seconds) || seconds is < 1 or > 120)
                 return CommandResult.Fail(r, "invalid_arguments", "visible 为整数 1–5，seconds 为 1–120。");
-            preferences.InformationVisible = (int)visible; preferences.InformationSeconds = seconds; preferences.Save(); UpdateInformationControls(); RenderInformation(); return CommandResult.Ok(r, "信息显示设置已保存。");
+            preferences.InformationVisible = 1; preferences.InformationSeconds = seconds; preferences.Save(); UpdateInformationControls(); RenderInformation(); return CommandResult.Ok(r, "滞留时长已保存；共享 HUD 始终使用一个容器。");
         }, ct));
         foreach (string command in new[] { "information.store", "information.content" })
             router.Register(command, "开关本机信息历史或系统通知正文读取", (r, ct) => OnUi(r, () =>
@@ -64,6 +64,6 @@ public partial class MainWindow
                 preferences.Save(); UpdateInformationControls(); return CommandResult.Ok(r, "信息偏好已保存。");
             }, ct));
         router.Register("information.clear", "清空本机信息历史与当前提示", (r, ct) => OnUi(r, () =>
-        { information.Clear(); RenderInformation(); SaveInformationHistory(); historyRenderKey = ""; RenderInformationHistory(); return CommandResult.Ok(r, "信息历史已清空。"); }, ct));
+        { information.Clear(); hudPresentation.Clear(); hudDetail = hudPinned = false; TickAmbient(); RenderInformation(); SaveInformationHistory(); historyRenderKey = ""; RenderInformationHistory(); return CommandResult.Ok(r, "信息历史已清空。"); }, ct));
     }
 }
