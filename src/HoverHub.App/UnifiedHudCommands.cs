@@ -58,7 +58,11 @@ public partial class MainWindow
             target = hudMorph?.Target, transitioning = hudMorph?.Running ?? false, generation = hudMorph?.Generation ?? 0,
             contentGeneration = unifiedContentGeneration, contentLayers = UnifiedHudHost.Children.Count,
             channels = hudPresentation.Items, detail = hudDetail, pinned = hudPinned, motion = HudMotion, lowPerformance = preferences.LowPerformanceHud,
-            notificationWindows = (notificationHud?.IsVisible == true ? 1 : 0) + (notificationEdge?.IsVisible == true ? 1 : 0), mini = miniHudActive
+            notificationWindows = (notificationHud?.IsVisible == true ? 1 : 0) + (notificationEdge?.IsVisible == true ? 1 : 0), mini = miniHudActive,
+            capsulePreview = CapsuleNoticeVisible,
+            progress = new { enabled=preferences.CapsuleProgressEnabled,source=preferences.CapsuleProgressSource,value=capsuleProgressValue,label=capsuleProgressLabel,color=preferences.CapsuleProgressColor,fillColor=preferences.CapsuleProgressFillColor,style=preferences.CapsuleProgressStyle },
+            notificationPulse = new { active=notificationPulseActive,remaining=notificationPulseRemaining,screenWindows=screenPulses.Count },
+            noticeReading = new { started=capsuleReadClock.Started,readingSeconds=capsuleReadClock.ReadingSeconds,readingUntil=capsuleReadClock.ReadingUntil,until=capsuleReadClock.Until }
         }), ct));
         router.Register("hud.preview", "在主 HUD 预览 music/message/volume/system-state，不控制真实播放器", (r, ct) => OnUi(r, () =>
         {

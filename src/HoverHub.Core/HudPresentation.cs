@@ -26,4 +26,9 @@ public sealed class HudPresentation
     public void Remove(string id)
     { foreach (string key in channels.Where(x => x.Value.Id == id).Select(x => x.Key).ToArray()) channels.Remove(key); }
     public void Clear() => channels.Clear();
+    public void ExtendUntil(string id, DateTimeOffset until)
+    {
+        foreach (var pair in channels.Where(x => x.Value.Id == id && x.Value.Until < until).ToArray())
+            channels[pair.Key] = pair.Value with { Until = until };
+    }
 }

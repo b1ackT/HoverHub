@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Use-HoverDotNet.ps1')
 $projectRoot = $PSScriptRoot
-$packageName = if ($FrameworkDependent) { 'HoverHub-v0.19.1-framework-dependent' } else { 'HoverHub-v0.19.1-win-x64' }
+$packageName = if ($FrameworkDependent) { 'HoverHub-v0.20.0-framework-dependent' } else { 'HoverHub-v0.20.0-win-x64' }
 $outputPath = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) $packageName
 $selfContained = -not $FrameworkDependent
 dotnet build (Join-Path $projectRoot 'HoverHub.sln') -c Release --nologo
@@ -12,7 +12,11 @@ if ($LASTEXITCODE -ne 0) { throw 'App publish failed.' }
 dotnet publish (Join-Path $projectRoot 'src\HoverHub.Cli\HoverHub.Cli.csproj') -c Release -r win-x64 --self-contained $selfContained -o $outputPath --nologo
 if ($LASTEXITCODE -ne 0) { throw 'CLI publish failed.' }
 @'
-HoverHub 0.19.1 紧凑胶囊、悬停微型 HUD 与独立通知
+HoverHub 0.20.0 胶囊通知、进度条与逐模块拖动编辑
+
+0.20：主胶囊与通知卡、边缘提示共同显示消息；长文字读完再倒计时，通知流光同步剩余进度。进度条支持横线、背景覆盖或同时显示，独立颜色。逐模块拖动宽度/字号，修复悬停缩窄、Minimap退出不隐藏，减少动画重复排版。新增Gmail/QQ/163本地邮箱验证码读取，授权码由用户在设置填写。
+
+包含战雷截图小地图红色候选附加源（默认关闭，需手动校准；并非隐藏敌人识别）、ThunderSkill公开存档战绩、手动绑定地图教学和连杀条件提示。连杀提示是启发式条件判断，不代表实际飞机或核弹生成；正式局阵营需要可靠标注。详见源码docs目录。真实对局与真实邮箱需要用户配置后验证。
 
 0.19.1：修复地面自身模式漏画队友。Ghost／Minimap共享蓝三角、源红色圆点与未分类灰点；出生点／据点等设施不计作单位。历史模式不补画接口未返回的敌人。
 

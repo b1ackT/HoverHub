@@ -18,7 +18,7 @@ public partial class MainWindow
     private bool widgetReady, renderingWidgets;
     private bool UseModularCapsule => widgetReady && preferences.CapsuleWidgets != null;
     private List<CapsuleWidget> Widgets => preferences.CapsuleWidgets ?? [];
-    private CapsuleWidgetLayout PlanWidgets(double width, double height) => CapsuleWidgets.Arrange(Widgets, width, miniHudActive ? 40 : height, preferences.CapsuleBaseFont, preferences.CapsuleScaleFont, preferences.CapsuleColumns, !miniHudActive && preferences.CapsuleAutoHeight, miniHudActive ? 1 : preferences.CapsuleRows);
+    private CapsuleWidgetLayout PlanWidgets(double width, double height) => CapsuleWidgets.Arrange(Widgets, widgetResizeEditing ? widgetResizeBaseSize.Width : miniHudActive ? capsuleMiniBaseSize.Width : width, widgetResizeEditing ? widgetResizeBaseSize.Height : miniHudActive ? capsuleMiniBaseSize.Height : height, preferences.CapsuleBaseFont, preferences.CapsuleScaleFont, preferences.CapsuleColumns, preferences.CapsuleAutoHeight, preferences.CapsuleRows);
     private void InitializeCapsuleWidgets()
     {
         if (preferences.CapsuleWidgets == null)
@@ -38,6 +38,7 @@ public partial class MainWindow
             if (widget.Id is not { Length: > 0 and <= 64 } || !ids.Add(widget.Id)) { widget.Id = Guid.NewGuid().ToString("N"); ids.Add(widget.Id); }
             if (!double.IsFinite(widget.FontScale)) widget.FontScale = 1;
             widget.FontScale = Math.Clamp(widget.FontScale, .75, 2); widget.Span = Math.Clamp(widget.Span, 1, 6);
+            widget.CustomWidth=double.IsFinite(widget.CustomWidth) ? Math.Clamp(widget.CustomWidth,0,1200) : 0;
         }
         if (!double.IsFinite(preferences.CapsuleBaseFont)) preferences.CapsuleBaseFont = 12;
         preferences.CapsuleBaseFont = Math.Clamp(preferences.CapsuleBaseFont, 10, 28); preferences.CapsuleColumns = Math.Clamp(preferences.CapsuleColumns, 0, 6);
@@ -68,6 +69,7 @@ public partial class MainWindow
             "artist" => song?.Artist is { Length: > 0 } artist ? artist : "—",
             "lyrics" => preferences.ShowLyrics && lyricSummary.Length > 0 ? lyricSummary : song?.Title ?? "等待歌词／播放",
             "clock" => DateTime.Now.ToString("HH:mm:ss"),
+            "mailCode" => MailCodeCaption,
             "unread" => information.History.Where(x => x.Unread && x.Level != "ignore" && x.Category != "music").Sum(x => x.Count) + " 条",
             _ => "—"
         };
@@ -87,6 +89,7 @@ public partial class MainWindow
     }
     private void RenderCapsuleWidgets(double? previewWidth = null, double? previewHeight = null)
     {
+        if(widgetResizingId!=null) return;
         UpdateMiniHud();
         if (preferences.Module == "warthunder") { StopWidgetMotion(); UpdateWarThunderCapsule(); return; }
         WarThunderCapsuleText.Visibility = Visibility.Collapsed;
@@ -100,24 +103,31 @@ public partial class MainWindow
             if (editingLayout && previewHeight != null) CompactHeader.Height = Math.Max(30, height - 2);
             var plan = PlanWidgets(width, height); widgetLayout = plan;
             string key = string.Join('|', plan.Columns, plan.Rows, plan.FontSize, plan.StackedLabels, plan.ContentWidth, plan.RowHeight,
-                string.Join(',', Widgets.Select(x => $"{x.Id}:{x.Span}:{x.ShowLabel}:{x.FontScale}")));
+                widgetResizeEditing,string.Join(',', Widgets.Select(x => $"{x.Id}:{x.Span}:{x.ShowLabel}:{x.FontScale}:{x.CustomWidth}")));
             if (key != widgetLayoutKey)
             {
-                bool fade = widgetLayoutKey.Length > 0 && !editingLayout && preferences.Compact && !unifiedActive;
+                bool fade = widgetLayoutKey.Length > 0 && !editingLayout && !widgetResizeEditing && preferences.Compact && !unifiedActive;
                 if (fade) CaptureBaseTransition(true);
                 widgetLayoutKey = key; widgetGrid.Children.Clear(); widgetGrid.ColumnDefinitions.Clear(); widgetGrid.RowDefinitions.Clear();
-                StopWidgetMotion(); widgetViews.Clear(); widgetScrollKeys.Clear();
+                StopWidgetMotion(); widgetViews.Clear(); widgetTiles.Clear(); widgetScrollKeys.Clear();
                 widgetGrid.Width = plan.ContentWidth; widgetGrid.Height = plan.ContentHeight;
                 for (int i = 0; i < plan.Columns; i++) widgetGrid.ColumnDefinitions.Add(new ColumnDefinition());
                 for (int i = 0; i < plan.Rows; i++) widgetGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(plan.RowHeight) });
                 foreach (var cell in plan.Cells)
                 {
-                    var item = Widgets.First(x => x.Id == cell.Id); double font = plan.FontSize * item.FontScale;
+                    var item = Widgets.First(x => x.Id == cell.Id); double font = Math.Min(plan.FontSize * item.FontScale,Math.Max(4,(plan.RowHeight-4)/1.4));
                     var label = new TextBlock { Text = item.Kind switch { "cpu" => "CPU", "memory" => "内存", "download" => "↓", "upload" => "↑", "node" => "节点", "delay" => "延迟", "lyrics" => "歌词", _ => CapsuleWidgets.Catalog.First(x => x.Kind == item.Kind).Label }, MaxWidth = Math.Max(16, plan.ContentWidth / plan.Columns * cell.Span * .38), FontSize = Math.Clamp(font * .7, 8, 18), Foreground = (Brush)FindResource("TextSecondary"), Visibility = item.ShowLabel ? Visibility.Visible : Visibility.Collapsed, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
                     var value = new TextBlock { FontSize = font, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextPrimary"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Typography = { NumeralAlignment = FontNumeralAlignment.Tabular } };
                     var transform = new TranslateTransform(); value.RenderTransform = transform;
                     var viewport = new Grid { ClipToBounds = true }; viewport.Children.Add(value);
-                    var tile = new Grid { Margin = new Thickness(5, 2, 7, 2), VerticalAlignment = VerticalAlignment.Center };
+                    var tile = new Grid { Margin = new Thickness(cell.Left+5,2,7,2),Width=Math.Max(1,cell.Width-12),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center };
+                    if (item.Kind == "mailCode")
+                    {
+                        tile.Background = Brushes.Transparent;
+                        tile.Cursor = System.Windows.Input.Cursors.Hand;
+                        tile.ToolTip = "点击复制最新验证码；请在设置中核对发件人";
+                        tile.PreviewMouseLeftButtonUp += (_, e) => { if(!widgetResizeEditing) { CopyLatestMailCode(); e.Handled = true; } };
+                    }
                     if (plan.StackedLabels)
                     {
                         tile.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); tile.RowDefinitions.Add(new RowDefinition { Height = new GridLength(font * 1.4) });
@@ -128,7 +138,9 @@ public partial class MainWindow
                         tile.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); tile.ColumnDefinitions.Add(new ColumnDefinition());
                         Grid.SetColumn(viewport, 1); label.Margin = new Thickness(0, 0, item.ShowLabel ? 6 : 0, 0);
                     }
-                    tile.Children.Add(label); tile.Children.Add(viewport); Grid.SetRow(tile, cell.Row); Grid.SetColumn(tile, cell.Column); Grid.SetColumnSpan(tile, cell.Span); widgetGrid.Children.Add(tile);
+                    label.MaxWidth=Math.Max(12,cell.Width*.38);
+                    tile.Children.Add(label); tile.Children.Add(viewport); Grid.SetRow(tile, cell.Row); Grid.SetColumn(tile,0); Grid.SetColumnSpan(tile,plan.Columns); widgetGrid.Children.Add(tile);
+                    widgetTiles[item.Id]=tile; DecorateWidgetResize(tile,item);
                     widgetViews[item.Id] = (label, value, viewport, transform);
                     viewport.SizeChanged += (_, _) => RefreshWidgetMotion();
                 }
@@ -158,6 +170,7 @@ public partial class MainWindow
     }
     private void RefreshWidgetMotion()
     {
+        if (CapsuleNoticeVisible || widgetResizeEditing) { StopWidgetMotion(); return; }
         if (!widgetReady || widgetLayout == null) return;
         if (!IsLoaded || !IsVisible || preferences.DisplayMode != "capsule" || preferences.Module == "warthunder" || !preferences.ScrollOverflow || !HudMotion || editingLayout) { StopWidgetMotion(); return; }
         void Scroll(TranslateTransform transform, double distance)
@@ -172,10 +185,10 @@ public partial class MainWindow
         }
         foreach (var (id, view) in widgetViews)
         {
-            double textWidth = new FormattedText(view.Value.Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(view.Value.FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), view.Value.FontSize, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
-            double distance = textWidth - view.Viewport.ActualWidth;
             string key = view.Value.Text + ":" + view.Viewport.ActualWidth;
             if (widgetScrollKeys.GetValueOrDefault(id) == key) continue;
+            double textWidth = new FormattedText(view.Value.Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(view.Value.FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), view.Value.FontSize, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
+            double distance = textWidth - view.Viewport.ActualWidth;
             widgetScrollKeys[id] = key; view.Transform.BeginAnimation(TranslateTransform.XProperty, null);
             bool scroll = distance > 1 && Widgets.First(x => x.Id == id).Kind == "lyrics";
             view.Value.Width = scroll ? textWidth : double.NaN; view.Value.TextTrimming = scroll ? TextTrimming.None : TextTrimming.CharacterEllipsis;

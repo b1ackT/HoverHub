@@ -18,6 +18,7 @@ public partial class MainWindow
         if (!double.IsFinite(preferences.MinimapSize) || preferences.MinimapSize is < 180 or > 800) preferences.MinimapSize=300;
         if (!double.IsFinite(preferences.MinimapLeft) || !double.IsFinite(preferences.MinimapTop)) preferences.MinimapPositionCustom=false;
         SyncMinimapControls();
+        InitializeMapGuides();
         IsVisibleChanged += (_,_) => UpdateMinimap();
     }
     private void EnsureMinimap()
@@ -27,6 +28,8 @@ public partial class MainWindow
         window.SourceInitialized += (_,_) => { tracked=new WindowInteropHelper(window).Handle; foreground?.Track(tracked); };
         window.Closed += (_,_) => foreground?.Untrack(tracked);
         window.Moved += SaveMinimapPosition; window.FinishEditing += () => SetMinimapEditing(false);
+        window.GuideModeChanged += active => { foreground?.AllowActivation(tracked,active); ApplyMinimapVisuals(); UpdateMinimap(); };
+        window.StudyPointPicked += (point,remove) => PickMapStudyPoint(point,remove);
         minimapWindow=window;
     }
     private void SyncMinimapControls()
@@ -38,22 +41,25 @@ public partial class MainWindow
     private void ApplyMinimapVisuals()
     {
         if(minimapWindow==null) return;
-        minimapWindow.Width=minimapWindow.Height=preferences.MinimapSize;
+        var work=SystemParameters.WorkArea;
+        minimapWindow.Width=minimapWindow.GuideMode ? Math.Min(work.Width,Math.Max(460,preferences.MinimapSize)) : preferences.MinimapSize;
+        minimapWindow.Height=minimapWindow.GuideMode ? Math.Min(work.Height,Math.Max(560,preferences.MinimapSize)) : preferences.MinimapSize;
         minimapWindow.Opacity=preferences.WindowOpacityPercent/100;
         minimapWindow.Surface.Corners=preferences.CornerPercent;
-        var work=SystemParameters.WorkArea;
         var bounds=preferences.MinimapPositionCustom ? new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight) : work;
-        minimapWindow.Left=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapLeft : work.Right-preferences.MinimapSize-20,bounds.Left,Math.Max(bounds.Left,bounds.Right-preferences.MinimapSize));
-        minimapWindow.Top=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapTop : work.Bottom-preferences.MinimapSize-20,bounds.Top,Math.Max(bounds.Top,bounds.Bottom-preferences.MinimapSize));
+        minimapWindow.Left=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapLeft : work.Right-minimapWindow.Width-20,bounds.Left,Math.Max(bounds.Left,bounds.Right-minimapWindow.Width));
+        minimapWindow.Top=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapTop : work.Bottom-minimapWindow.Height-20,bounds.Top,Math.Max(bounds.Top,bounds.Bottom-minimapWindow.Height));
     }
     private void UpdateMinimap()
     {
         if(MinimapStatusText==null) return;
-        if (!preferences.MinimapEnabled && !minimapEditing || !IsVisible || editingLayout)
+        if (preferences.Module != "warthunder" || (!warThunderEnabled && !minimapEditing && minimapWindow?.GuideMode != true)
+            || (!preferences.MinimapEnabled && !minimapEditing) || !IsVisible || editingLayout)
         { minimapWindow?.Hide(); return; }
         EnsureMinimap(); ApplyMinimapVisuals();
         var snapshot=warThunderEnabled ? warThunderSnapshot : null;
         minimapWindow!.Surface.Snapshot=snapshot;
+        RefreshMapGuidePins(snapshot);
         string key=snapshot?.MapValid==true ? snapshot.MapKey : "";
         if(key!=minimapMapKey)
         {
@@ -62,7 +68,7 @@ public partial class MainWindow
         }
         if(key.Length>0 && minimapWindow.Surface.MapImage==null && !minimapLoading && DateTimeOffset.UtcNow>=minimapRetry)
             _=LoadMinimapImage(key);
-        MinimapStatusText.Text=key.Length==0 ? "等待连接有效地图；可先连接 8111 数据。" : minimapWindow.Surface.MapImage==null ? "底图加载中或暂不可用；保留地图对象网格。" : "地图底图已加载 · 与 Ghost 独立显示";
+        MinimapStatusText.Text=minimapWindow.GuideMode ? "Minimap 教学模式 · 返回实时小地图恢复鼠标穿透" : key.Length==0 ? "等待连接有效地图；可先连接 8111 数据。" : minimapWindow.Surface.MapImage==null ? "底图加载中或暂不可用；保留地图对象网格。" : "地图底图已加载 · 与 Ghost 独立显示";
         if(!minimapWindow.IsVisible) minimapWindow.Show();
         minimapWindow.Surface.InvalidateVisual();
     }
@@ -91,8 +97,24 @@ public partial class MainWindow
         preferences.MinimapPositionCustom=true; preferences.MinimapLeft=minimapWindow.Left; preferences.MinimapTop=minimapWindow.Top;
         ApplyMinimapVisuals(); preferences.MinimapLeft=minimapWindow.Left; preferences.MinimapTop=minimapWindow.Top; preferences.Save();
     }
+    private void SuspendMinimap()
+    {
+        minimapImageCancellation?.Cancel();
+        minimapEditing=false;
+        if(minimapWindow!=null)
+        {
+            minimapWindow.Edit(false);
+            minimapWindow.EditStudy(false);
+            if(minimapWindow.GuideMode) minimapWindow.CloseGuide();
+            minimapWindow.Surface.Snapshot=null;
+            minimapWindow.Hide();
+        }
+        SyncMinimapControls();
+    }
     private void SetMinimapEditing(bool editing)
     {
+        if(minimapWindow?.GuideMode==true) minimapWindow.CloseGuide();
+        if(minimapWindow?.StudyEditing==true) minimapWindow.EditStudy(false);
         minimapEditing=editing;
         if(editing) { UpdateMinimap(); minimapWindow!.Edit(true); }
         else { SaveMinimapPosition(); minimapWindow?.Edit(false); UpdateMinimap(); }
@@ -102,6 +124,8 @@ public partial class MainWindow
     {
         if(syncingMinimap || !IsLoaded) return;
         preferences.MinimapEnabled=MinimapEnabledCheck.IsChecked==true;
+        if(!preferences.MinimapEnabled && minimapWindow?.GuideMode==true) minimapWindow.CloseGuide();
+        if(!preferences.MinimapEnabled && minimapWindow?.StudyEditing==true) minimapWindow.EditStudy(false);
         if(!preferences.MinimapEnabled && minimapEditing) SetMinimapEditing(false);
         preferences.Save(); UpdateMinimap();
     }
@@ -115,6 +139,7 @@ public partial class MainWindow
     private void CleanupMinimap() { minimapImageCancellation?.Cancel(); minimapWindow?.Close(); }
     private void RegisterMinimapCommands()
     {
+        RegisterMapGuideCommands();
         router.Register("minimap.status","独立小地图状态",(r,ct)=>OnUi(r,()=>CommandResult.Ok(r,"小地图状态",new { enabled=preferences.MinimapEnabled,visible=minimapWindow?.IsVisible==true,size=preferences.MinimapSize,mapKey=minimapMapKey,imageLoaded=minimapWindow?.Surface.MapImage!=null,editing=minimapEditing }),ct));
         router.Register("minimap.configure","独立小地图开关和尺寸",(r,ct)=>OnUi(r,()=>
         {

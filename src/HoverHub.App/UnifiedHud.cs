@@ -101,6 +101,7 @@ public partial class MainWindow
             bool active = kind != "Idle";
             int unread = information.History.Where(x => x.Unread && x.Category != "music" && x.Level != "ignore").Sum(x => x.Count);
             unifiedKind = kind; unifiedNotice = notice; unifiedActive = active;
+            RefreshCapsuleNotice(animate);
             var dpi = VisualTreeHelper.GetDpi(this); var area = Native.WorkArea(handle);
             var bounds = new Rect(area.Left / dpi.DpiScaleX, area.Top / dpi.DpiScaleY, area.Width / dpi.DpiScaleX, area.Height / dpi.DpiScaleY);
             bool motion = animate && IsLoaded && IsVisible && HudMotion;
@@ -155,16 +156,17 @@ public partial class MainWindow
                     preferences.WindowOpacityPercent / 100 * (!preferences.AmbientEnabled || ambient.Stage == AmbientStage.EdgePulse ? .85 : preferences.AmbientBrightness / 100), motion);
             }
             else notificationEdge?.Hide();
-            // Notifications never alter the data window's geometry, opacity, or content.
+            // Keep the data window's geometry stable; its compact header also previews the notice.
             var rest = hudRestBounds ?? new Rect(Left, Top, hudRestSize.Width, hudRestSize.Height);
             if (layoutChanged || hudMorph.Target == null || hudMorph.Target.Bounds.Size != hudRestSize)
             {
                 BaseHudContent.Width = hudRestSize.Width; BaseHudContent.Opacity = 1; BaseHudContent.IsHitTestVisible = true;
                 ContentScroll.MaxHeight = hudRestScrollHeight;
                 appearanceWidth = hudRestSize.Width; appearanceHeight = hudRestSize.Height; resizingAppearance = motion;
-                hudMorph.Redirect(new(new Rect(rest.X,rest.Y,hudRestSize.Width,hudRestSize.Height), RestCorner(hudRestSize.Height), ((SolidColorBrush)FindResource("Surface")).Color, Colors.Transparent, preferences.WindowOpacityPercent / 100), motion);
+                hudMorph.Redirect(new(new Rect(rest.X,rest.Y,hudRestSize.Width,hudRestSize.Height), RestCorner(hudRestSize.Height), ((SolidColorBrush)FindResource("Surface")).Color, Colors.Transparent, preferences.WindowOpacityPercent / 100), motion,expanding:!miniHudActive);
             }
             RefreshWidgetMotion();
+            SyncNotificationPulse();
         }
         finally { updatingUnified = false; }
     }

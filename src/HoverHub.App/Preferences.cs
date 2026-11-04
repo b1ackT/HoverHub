@@ -25,6 +25,14 @@ internal sealed class Preferences
     public double CapsuleBaseFont { get; set; } = 12;
     public int CapsuleColumns { get; set; }
     public int CapsuleRows { get; set; }
+    public bool CapsuleProgressEnabled { get; set; } = true;
+    public string CapsuleProgressSource { get; set; } = "auto";
+    public string CapsuleProgressColor { get; set; } = "#89B4FA";
+    public string CapsuleProgressFillColor { get; set; } = "#71D7BE";
+    public double CapsuleProgressFillOpacity { get; set; } = .28;
+    public string CapsuleProgressStyle { get; set; } = "line";
+    public double CapsuleProgressThickness { get; set; } = 3;
+    public double CapsuleNoticeScrollSpeed { get; set; } = 38;
     public bool CapsuleAutoHeight { get; set; } = true;
     public string PreferredMediaApp { get; set; } = "";
     public bool ShowLyrics { get; set; }

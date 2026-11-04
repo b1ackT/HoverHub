@@ -24,6 +24,9 @@ internal sealed class MorphChecks : Application
     private static bool companionOnly;
     private static bool heightsOnly;
     private static bool interactionOnly;
+    private static bool capsuleNoticeOnly;
+    private static bool capsuleProgressOnly;
+    private static bool widgetResizeOnly;
     private static bool warThunderOnly;
     private static bool radarPositionOnly;
     private static bool radarMotionOnly;
@@ -41,6 +44,9 @@ internal sealed class MorphChecks : Application
         companionOnly = args.Contains("--companion");
         heightsOnly = args.Contains("--height-presets");
         interactionOnly = args.Contains("--interaction");
+        capsuleNoticeOnly = args.Contains("--capsule-notice");
+        capsuleProgressOnly = args.Contains("--capsule-progress");
+        widgetResizeOnly = args.Contains("--widget-resize");
         warThunderOnly = args.Contains("--war-thunder");
         radarPositionOnly = args.Contains("--radar-position");
         radarMotionOnly = args.Contains("--radar-motion");
@@ -83,6 +89,154 @@ internal sealed class MorphChecks : Application
             async Task Snapshot(string name)
             {
                 await Call("ui.snapshot", new { path = Path.Combine(images, name + ".png"), scale = "1" });
+            }
+            if(widgetResizeOnly)
+            {
+                IEnumerable<T> Descendants<T>(DependencyObject root) where T:DependencyObject
+                { for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++) { var child=VisualTreeHelper.GetChild(root,i); if(child is T typed) yield return typed; foreach(var nested in Descendants<T>(child)) yield return nested; } }
+                var widgets=new List<CapsuleWidget> { new() { Kind="cpu" },new() { Kind="memory" },new() { Kind="lyrics" } };
+                Preference("CapsuleWidgets",widgets); Preference("CapsuleWidth",680d); Preference("CapsuleHeight",40d); Preference("CapsuleRows",1); Preference("CapsuleBaseFont",12d); Preference("CapsuleScaleFont",false);
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                await Call("ui.mode",new { value="capsule" }); await Task.Delay(300);
+                var savedSize=new Size(window.Width,window.Height);
+                await Call("hud.widgets.resize",new { value="on" }); await Task.Delay(280);
+                Check(Get<bool>("widgetResizeEditing") && Get<StackPanel>("WidgetResizeToolbar").Visibility==Visibility.Visible,"Module resize editor did not open.");
+                Check(!Get<bool>("miniHudActive"),"Module editor left hover expansion active.");
+                var tileGrid=Get<Grid>("widgetGrid");
+                var grip=Descendants<System.Windows.Controls.Primitives.Thumb>(tileGrid).First(x=>x.Name=="WidgetSizeGrip" && x.Tag?.ToString()==widgets[0].Id);
+                var views=Get<Dictionary<string,(TextBlock Label,TextBlock Value,Grid Viewport,TranslateTransform Transform)>>("widgetViews");
+                double otherFont=views[widgets[1].Id].Value.FontSize;
+                double initialWidth=Get<CapsuleWidgetLayout>("widgetLayout").Cells[0].Width;
+                grip.RaiseEvent(new System.Windows.Controls.Primitives.DragStartedEventArgs(0,0) { RoutedEvent=System.Windows.Controls.Primitives.Thumb.DragStartedEvent });
+                grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(60,20) { RoutedEvent=System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+                Check(widgets[0].CustomWidth>initialWidth+59 && widgets[0].FontScale>1,"Grip did not change selected module width/scale.");
+                Check(ReferenceEquals(grip,Descendants<System.Windows.Controls.Primitives.Thumb>(tileGrid).First(x=>x.Name=="WidgetSizeGrip" && x.Tag?.ToString()==widgets[0].Id)),"Drag rebuilt the captured handle.");
+                Check(Math.Abs(views[widgets[1].Id].Value.FontSize-otherFont)<.01,"Resizing one module changed another module font.");
+                Get<Border>("ShellBorder").RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount) { RoutedEvent=System.Windows.Input.Mouse.MouseEnterEvent });
+                await Task.Delay(240); Check(!Get<bool>("miniHudActive"),"Hover disrupted module dragging.");
+                grip.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(60,20,false) { RoutedEvent=System.Windows.Controls.Primitives.Thumb.DragCompletedEvent });
+                await Snapshot("module-resize-editor");
+                await Call("hud.widgets.resize",new { value="off" }); await Task.Delay(300);
+                Check(Math.Abs(window.Width-savedSize.Width)<1 && Math.Abs(window.Height-savedSize.Height)<1,"Module editing changed saved capsule geometry.");
+                Check(!Descendants<System.Windows.Controls.Primitives.Thumb>(tileGrid).Any(),"Resize handles remained after editing.");
+                Check(File.ReadAllText(Path.Combine(data,"layout.json")).Contains("CustomWidth"),"Module width was not persisted.");
+                foreach(var row in Get<CapsuleWidgetLayout>("widgetLayout").Cells.GroupBy(x=>x.Row))
+                { var cells=row.OrderBy(x=>x.Left).ToArray(); for(int i=1;i<cells.Length;i++) Check(cells[i].Left>=cells[i-1].Left+cells[i-1].Width-.01,"Resized modules overlap."); }
+                widgets[0].CustomWidth=10000;
+                var tiny=CapsuleWidgets.Arrange(widgets,88,40,preferredRows:1);
+                Check(tiny.Cells.All(x=>double.IsFinite(x.Width) && x.Width>=0 && x.Left+x.Width<=tiny.ContentWidth+.01),"Tiny capsule custom widths overflowed.");
+                widgets[0].CustomWidth=initialWidth+60;
+                await Snapshot("resized-data-modules");
+                Console.WriteLine("PASS per-module native Thumb drag, live width/font change, stable captured handle, unchanged sibling typography, hover suppression, no overlap, saved width and unchanged capsule dimensions. Snapshots: "+images); return;
+            }
+            if(capsuleProgressOnly)
+            {
+                var clock=new CapsuleNoticeClock(); var epoch=DateTimeOffset.UtcNow;
+                clock.Configure("one",epoch,380,38,6);
+                Check(Math.Abs(clock.ReadingSeconds-11.4)<.001 && clock.Remaining(epoch.AddSeconds(10))==1,"Reading consumed dwell time.");
+                Check(Math.Abs(clock.Remaining(epoch.AddSeconds(14.4))-.5)<.001,"Remaining fraction not based on post-reading dwell.");
+                clock.Configure("one",epoch.AddSeconds(2),100,38,6); Check(clock.Started==epoch && Math.Abs(clock.ReadingSeconds-11.4)<.001,"Reflow restarted or shortened reading.");
+                clock.Configure("two",epoch.AddSeconds(3),0,38,1); Check(clock.Started==epoch.AddSeconds(3) && clock.ReadingSeconds==0,"New notice did not reset clock.");
+                var model=new HudPresentation(); var n=model.Submit("n","system","test","title","body",false,1,epoch); model.ExtendUntil(n.Id,epoch.AddSeconds(20));
+                Check(model.Current(epoch.AddSeconds(2))?.Until==epoch.AddSeconds(20),"Presentation expired before extended reading.");
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                await Call("hud.height.preset",new { value="one" }); await Call("ui.mode",new { value="capsule" }); await Task.Delay(280);
+                await Call("hud.progress.configure",new { source="notice",color="#F4A261",thickness="5",speed="100" });
+                var bounds=new Rect(window.Left,window.Top,window.Width,window.Height);
+                await Call("information.publish",new { category="system",source="测试",title="长通知",body=new string('测',35),level="basic",seconds="1" });
+                var read=Get<CapsuleNoticeClock>("capsuleReadClock"); Check(read.ReadingSeconds>1,"Long text did not reserve a full scroll pass.");
+                await Task.Delay(1100);
+                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Visible,"Notification expired during reading.");
+                Check(Get<TextBlock>("CapsuleNoticeTitle").RenderTransform is TranslateTransform scroll && scroll.X<0,"Long notification did not scroll.");
+                typeof(MainWindow).GetMethod("UpdateCapsuleProgress",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);
+                Check(Get<double?>("capsuleProgressValue")==1,"Countdown advanced while text was scrolling.");
+                Check(Get<bool>("notificationPulseActive") && Math.Abs(Get<double>("notificationPulseRemaining")-1)<.001,"Notification glow did not share the reading hold.");
+                Check(((SolidColorBrush)Get<Border>("CapsuleProgressFill").Background).Color==(Color)ColorConverter.ConvertFromString("#F4A261"),"Custom bar color missing.");
+                await Snapshot("notification-reading-bar");
+                await Task.Delay(Math.Max(0,(int)(read.ReadingUntil-DateTimeOffset.UtcNow).TotalMilliseconds)+250);
+                typeof(MainWindow).GetMethod("UpdateCapsuleProgress",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);
+                Check(Get<double?>("capsuleProgressValue") is >0 and <1,"Post-reading countdown did not decrease.");
+                Check(Get<double>("notificationPulseRemaining") is >0 and <1 && Math.Abs(Get<double>("notificationPulseRemaining")-Get<double?>("capsuleProgressValue")!.Value)<.15,"Glow did not follow post-reading countdown.");
+                await Task.Delay(1100);
+                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Collapsed,"Read notification never expired.");
+                Check(!Get<bool>("notificationPulseActive") && !Get<System.Windows.Threading.DispatcherTimer>("notificationPulseTimer").IsEnabled,"Glow continued repainting after notification expiry.");
+                var screenType=typeof(MainWindow).Assembly.GetType("HoverHub.App.ScreenPulseWindow")!;
+                var followStyle=PulseStyle.Default with { Laps=1 };
+                var screenFrame=(Window)Activator.CreateInstance(screenType,BindingFlags.NonPublic|BindingFlags.Instance,null,
+                    [new System.Drawing.Rectangle(-20000,-20000,220,180),followStyle,"orbit",500d,100d,100d,true],null)!;
+                try
+                {
+                    screenFrame.Show(); await Task.Delay(60);
+                    screenType.GetMethod("NoticeProgress",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(screenFrame,[followStyle,"orbit",500d,100d,.2,.5,true]);
+                    await Task.Delay(650);
+                    Check(screenFrame.IsVisible,"Following screen glow still closed after its old fixed lap count.");
+                    var track=(System.Windows.Shapes.Path)screenType.GetField("track",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(screenFrame)!;
+                    Check(Math.Abs(track.StrokeDashArray[0]/track.StrokeDashArray.Sum()-.5)<.001,"Screen glow did not render the same remaining fraction.");
+                    Check((ClipNative.GetWindowLongPtrW(new System.Windows.Interop.WindowInteropHelper(screenFrame).Handle,-20).ToInt64()&0x08000020)==0x08000020,"Following screen glow lost noactivate/click-through.");
+                }
+                finally { screenFrame.Close(); }
+                Check(new Rect(window.Left,window.Top,window.Width,window.Height)==bounds,"Bar changed capsule geometry.");
+                object sampler=Get<object>("systemPerformance"); var snapshotType=typeof(MainWindow).Assembly.GetType("HoverHub.App.SystemPerformanceSnapshot")!;
+                sampler.GetType().GetProperty("Current",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(sampler,Activator.CreateInstance(snapshotType,42d,75d,3072UL,4096UL));
+                await Call("hud.progress.configure",new { source="cpu",style="fill" });
+                Check(Math.Abs(Get<double?>("capsuleProgressValue")!.Value-.42)<.001 && Get<Grid>("CapsuleProgressBackground").Visibility==Visibility.Visible && Get<Grid>("CapsuleProgressTrack").Visibility==Visibility.Collapsed,"CPU background fill incorrect.");
+                Check(Panel.GetZIndex(Get<Grid>("CapsuleProgressBackground"))<Panel.GetZIndex(Get<StackPanel>("BaseHudContent")),"Background coverage is above the data text/icons.");
+                await Call("hud.progress.configure",new { style="both",color="#F4A261",fillColor="#71D7BE" });
+                Check(Get<Grid>("CapsuleProgressTrack").Visibility==Visibility.Visible && Get<Grid>("CapsuleProgressBackground").Visibility==Visibility.Visible,"Combined progress style did not render both layers.");
+                Check(((SolidColorBrush)Get<Border>("CapsuleProgressFill").Background).Color!=((SolidColorBrush)Get<Border>("CapsuleProgressBackgroundFill").Background).Color,"Combined layers lost distinct colors.");
+                Check(Math.Abs(Get<Border>("CapsuleProgressFill").Width-Get<Border>("CapsuleProgressBackgroundFill").Width)<.1,"Combined layers show different progress fractions.");
+                await Snapshot("combined-progress-behind-data");
+                await Call("hud.progress.configure",new { source="memory",style="line" });
+                Check(Get<double?>("capsuleProgressValue")==.75 && Get<Grid>("CapsuleProgressTrack").Height==5,"Memory percentage or thickness incorrect.");
+                var mediaType=typeof(MainWindow).Assembly.GetType("HoverHub.App.MediaState")!; var sessions=Array.CreateInstance(mediaType,1);
+                sessions.SetValue(Activator.CreateInstance(mediaType,"fixture","test.player","song","artist","Paused",true,true,true,true,true,"album",100d),0); Field("mediaStates").SetValue(window,sessions);
+                Field("capsuleTimelineId").SetValue(window,"fixture"); Field("nextCapsuleTimelineRead").SetValue(window,DateTimeOffset.UtcNow.AddMinutes(1));
+                Field("capsuleProgressTimeline").SetValue(window,new HoverHub.Core.MediaTimeline(25,100,false,1,DateTimeOffset.UtcNow));
+                await Call("hud.progress.configure",new { source="music" }); Check(Get<double?>("capsuleProgressValue")==.25,"Music progress did not use selected timeline.");
+                await Call("hud.progress.configure",new { source="gpu" }); Check(Get<double?>("capsuleProgressValue")==null,"Unavailable GPU was reported as zero.");
+                await Call("hud.progress.configure",new { enabled="off" }); Check(Get<Grid>("CapsuleProgressTrack").Visibility==Visibility.Collapsed,"Bar off switch failed.");
+                Console.WriteLine("PASS read-then-dwell clock, reflow/latest identity, actual marquee movement beyond original expiry, full bar until read, countdown/restore, CPU/memory/music percentages, missing GPU, color/style/thickness and disable. Snapshots: "+images); return;
+            }
+            if(capsuleNoticeOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                Preference("CapsuleWidgets",new List<CapsuleWidget> { new() { Kind="lyrics" },new() { Kind="cpu" },new() { Kind="memory" } });
+                Get<Button>("CapsuleOneRowButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Call("ui.mode",new { value="capsule" }); await Task.Delay(300);
+                var bounds=new Rect(window.Left,window.Top,window.Width,window.Height);
+                await Call("information.publish",new { category="system",source="ChatGPT",title="通知标题",body="正文也要在主胶囊中显示",level="basic",seconds="3" });
+                await Task.Delay(220);
+                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Visible,"Main capsule did not preview basic notification.");
+                Check(Get<TextBlock>("CapsuleNoticeTitle").Text.Contains("通知标题") && Get<TextBlock>("CapsuleNoticeTitle").Text.Contains("正文也要"),"One-line capsule lost title/body.");
+                Check(new Rect(window.Left,window.Top,window.Width,window.Height)==bounds,"Preview moved/resized main capsule.");
+                var detached=Get<Window>("notificationHud"); var edge=Get<Window>("notificationEdge");
+                Check(detached.IsVisible && edge.IsVisible,"Capsule preview removed existing card or edge reminder.");
+                for(int i=0;i<5;i++) await Call("information.publish",new { category="system",source="ChatGPT",title="最新通知 "+i,body="连续更新正文 "+i,level="basic",seconds="3" });
+                Check(Get<TextBlock>("CapsuleNoticeTitle").Text.Contains("最新通知 4") && ReferenceEquals(detached,Get<Window>("notificationHud")),"Burst retained stale content or replaced card window.");
+                await Call("hud.mini",new { value="on" }); await Task.Delay(250);
+                Check(Get<TextBlock>("MiniHudMetrics").Text.Contains("连续更新正文 4"),"Hover mini HUD did not show notification body.");
+                Get<StackPanel>("MiniHudContent").RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount,System.Windows.Input.MouseButton.Left) { RoutedEvent=UIElement.MouseLeftButtonUpEvent });
+                await Task.Delay(280); Check((await Call("hud.presentation.status")).GetProperty("detail").GetBoolean(),"Mini HUD click did not open notification details.");
+                await Call("hud.detail",new { value="off" }); await Call("hud.mini",new { value="off" });
+                await Call("information.clear");
+                Get<Button>("CapsuleTwoRowsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(280);
+                await Call("information.publish",new { category="system",source="ChatGPT",title="两行通知",body="第二行显示正文",level="important",seconds="1" }); await Task.Delay(200);
+                Check(Get<TextBlock>("CapsuleNoticeBody").Visibility==Visibility.Visible && Get<TextBlock>("CapsuleNoticeBody").Text=="第二行显示正文","Two-line capsule failed to show body separately.");
+                await Snapshot("capsule-notice-two-rows");
+                await Task.Delay(1000);
+                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Collapsed,"Expired notification did not restore widgets.");
+                Check(((List<CapsuleWidget>)preferences.GetType().GetProperty("CapsuleWidgets")!.GetValue(preferences)!).Select(x=>x.Kind).SequenceEqual(new[] { "lyrics","cpu","memory" }),"Preview changed configured data modules.");
+                await Call("ambient.configure",new { enabled="on",privacy="off",defer="off",pointer="off" });
+                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Collapsed,"Old unread afterglow occupied main capsule.");
+                await Call("information.publish",new { category="system",source="ChatGPT",title="环境通知",body="环境模式也显示新正文",level="basic",seconds="1" }); await Task.Delay(180);
+                Check(Get<TextBlock>("CapsuleNoticeBody").Text=="环境模式也显示新正文" && Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Visible,"Ambient glow suppressed fresh capsule preview.");
+                await Task.Delay(1150);
+                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Collapsed,"Ambient afterglow permanently replaced data modules.");
+                await Call("ambient.configure",new { privacy="on" });
+                await Call("information.publish",new { category="system",source="ChatGPT",title="隐私标题",body="不得泄露的正文",level="basic",seconds="2" }); await Task.Delay(180);
+                Check(!Get<TextBlock>("CapsuleNoticeTitle").Text.Contains("隐私标题") && !Get<TextBlock>("CapsuleNoticeBody").Text.Contains("不得泄露"),"Capsule bypassed ambient privacy.");
+                Console.WriteLine("PASS main capsule + existing card/edge coexistence, title/body, stable bounds, latest of five, hover body, detail click, two rows and expiry restore. Snapshots: "+images); return;
             }
             if(mapMarkersOnly)
             {
@@ -439,13 +593,29 @@ internal sealed class MorphChecks : Application
                 Check(Math.Abs(window.ActualWidth - 280) < 2 && Math.Abs(window.ActualHeight - 40) < 2, "Preset inherited large automatic width.");
                 await Snapshot("compact-capsule");
                 var baseContent = Get<StackPanel>("BaseHudContent");
-                void Pointer(bool enter) => baseContent.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = enter ? System.Windows.Input.Mouse.MouseEnterEvent : System.Windows.Input.Mouse.MouseLeaveEvent });
+                void Pointer(bool enter) => Get<Border>("ShellBorder").RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = enter ? System.Windows.Input.Mouse.MouseEnterEvent : System.Windows.Input.Mouse.MouseLeaveEvent });
                 Pointer(true); await Task.Delay(450);
                 Check(Get<bool>("miniHudActive") && window.Height > 100 && window.Width >= 320, "Hover did not expand to micro HUD.");
                 var pref = await Call("hud.widgets.status");
                 Check(pref.GetProperty("height").GetDouble() == 40, "Hover overwrote the saved capsule size."); await Snapshot("hover-mini-hud");
                 Pointer(false); await Task.Delay(650);
                 Check(!Get<bool>("miniHudActive") && Math.Abs(window.Width - 280) < 2 && Math.Abs(window.Height - 40) < 2, "Leave did not smoothly restore capsule.");
+                Preference("CapsuleWidth",680d); Preference("CapsuleHeight",56d); Preference("CapsuleRows",2);
+                await Call("ui.mode",new { value="capsule" }); await Task.Delay(300);
+                var wideBounds=new Rect(window.Left,window.Top,window.Width,window.Height);
+                double wideFont=Get<CapsuleWidgetLayout>("widgetLayout").FontSize;
+                Pointer(true); await Task.Delay(190);
+                for(int sample=0;sample<9;sample++)
+                {
+                    Check(window.Width>=wideBounds.Width-.5,"Hover shrank a wide capsule instead of unfolding.");
+                    Check(Math.Abs(Get<CapsuleWidgetLayout>("widgetLayout").FontSize-wideFont)<.01,"Hover scaled existing data typography.");
+                    await Task.Delay(35);
+                }
+                Check(Get<bool>("miniHudActive") && window.Height>wideBounds.Height && Math.Abs(window.Top-wideBounds.Top)<1,"Wide capsule failed to expand from its existing top anchor.");
+                Check(Math.Abs(Get<Grid>("CompactHeader").Height-54)<.1 && baseContent.Opacity>.99,"Hover collapsed header rows or faded/scaled the data strip.");
+                Pointer(false); await Task.Delay(650);
+                Check(Math.Abs(window.Width-680)<1 && Math.Abs(window.Height-56)<1,"Wide capsule did not return to saved dimensions.");
+                await Call("hud.height.preset",new { value="one" }); await Task.Delay(300);
                 Pointer(true); await Task.Delay(450);
                 Get<StackPanel>("MiniHudContent").RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
                 await Task.Delay(330); Check(!Get<bool>("miniHudActive") && !(bool)preferences.GetType().GetProperty("Compact")!.GetValue(preferences)!, "Mini HUD click did not open the full panel.");

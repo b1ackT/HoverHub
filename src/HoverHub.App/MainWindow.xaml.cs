@@ -51,6 +51,9 @@ public partial class MainWindow : Window
         InitializeAmbient();
         InitializeRadar();
         InitializeCopilot();
+        InitializeTeamStreaks(); InitializePlayerStats(); InitializeVisualGhost();
+        InitializeMailCodes();
+        InitializeCapsuleProgress();
         RegisterCommands();
         router.Completed += ActivityCompleted;
         SourceInitialized += InitializeNative;
@@ -130,6 +133,7 @@ public partial class MainWindow : Window
         RegisterAmbientCommands();
         RegisterRadarCommands();
         RegisterCopilotCommands();
+        RegisterTeamStreakCommands(); RegisterPlayerStatsCommands();
         RegisterPulseCommands();
         RegisterLayoutCommands();
         RegisterLyricsCommands();
@@ -313,7 +317,7 @@ public partial class MainWindow : Window
             }
             StatusText.Text = entry.Message;
             StatusDot.Fill = entry.Code == "ok" ? (Brush)FindResource("Accent") : new SolidColorBrush(Color.FromRgb(233, 177, 94));
-            if (!entry.Command.StartsWith("overlay.", StringComparison.Ordinal) && !entry.Command.StartsWith("ui.", StringComparison.Ordinal) && !entry.Command.StartsWith("notifications.", StringComparison.Ordinal) && !entry.Command.StartsWith("information.", StringComparison.Ordinal) && !entry.Command.StartsWith("process.", StringComparison.Ordinal) && !entry.Command.StartsWith("ambient.", StringComparison.Ordinal) && !entry.Command.StartsWith("copilot.", StringComparison.Ordinal) && !entry.Command.StartsWith("minimap.", StringComparison.Ordinal) && !entry.Command.StartsWith("dogtags.", StringComparison.Ordinal) && !entry.Command.StartsWith("radar.", StringComparison.Ordinal) && !entry.Command.StartsWith("hud.", StringComparison.Ordinal) && !entry.Command.StartsWith("media.", StringComparison.Ordinal) && entry.Command != "video.volume" && entry.Command != "app.exit")
+            if (!entry.Command.StartsWith("overlay.", StringComparison.Ordinal) && !entry.Command.StartsWith("ui.", StringComparison.Ordinal) && !entry.Command.StartsWith("notifications.", StringComparison.Ordinal) && !entry.Command.StartsWith("information.", StringComparison.Ordinal) && !entry.Command.StartsWith("process.", StringComparison.Ordinal) && !entry.Command.StartsWith("ambient.", StringComparison.Ordinal) && !entry.Command.StartsWith("teamstreaks.", StringComparison.Ordinal) && !entry.Command.StartsWith("playerstats.", StringComparison.Ordinal) && !entry.Command.StartsWith("guides.", StringComparison.Ordinal) && !entry.Command.StartsWith("copilot.", StringComparison.Ordinal) && !entry.Command.StartsWith("minimap.", StringComparison.Ordinal) && !entry.Command.StartsWith("dogtags.", StringComparison.Ordinal) && !entry.Command.StartsWith("radar.", StringComparison.Ordinal) && !entry.Command.StartsWith("hud.", StringComparison.Ordinal) && !entry.Command.StartsWith("media.", StringComparison.Ordinal) && entry.Command != "video.volume" && entry.Command != "app.exit")
             {
                 PublishInformation("operation", "operation:" + entry.Command, entry.Code == "ok" ? "操作完成" : "需要留意", entry.Message);
             }
@@ -345,11 +349,11 @@ public partial class MainWindow : Window
         double visibleHeight = IsLoaded ? Math.Max(80, ActualHeight) : 80;
         Top = Math.Clamp(top, SystemParameters.VirtualScreenTop, Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - visibleHeight));
     }
-    private void SavePosition() { if (editingLayout || miniHudActive || UnifiedOwnsShell || resizingAppearance) return; preferences.Left = Left; preferences.Top = Top; preferences.Save(); }
+    private void SavePosition() { if (editingLayout || widgetResizeEditing || miniHudActive || UnifiedOwnsShell || resizingAppearance) return; preferences.Left = Left; preferences.Top = Top; preferences.Save(); }
     private void Cleanup()
     {
         if (lifetime.IsCancellationRequested) return;
-        artworkRequest?.Cancel(); hudMorph?.Finish(); ambientTimer.Stop(); CleanupCopilot(); CleanupRadar(); CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
+        artworkRequest?.Cancel(); hudMorph?.Finish(); ambientTimer.Stop(); CleanupCapsuleProgress(); CleanupMailCodes(); CleanupTeamStreaks(); CleanupPlayerStats(); CleanupCopilot(); CleanupRadar(); CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
         router.Completed -= ActivityCompleted; media.Changed -= MediaChanged;
         media.Dispose(); Video.Close(); foreground?.Dispose();
         Native.UnregisterHotKey(handle, 1); Native.UnregisterHotKey(handle, 2); Native.UnregisterHotKey(handle, 3); process.Dispose();

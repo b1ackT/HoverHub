@@ -30,7 +30,8 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
         informationTimer.Tick += (_, _) => RenderInformation();
         informationSaveTimer.Tick += (_, _) => { informationSaveTimer.Stop(); preferences.Save(); SaveInformationHistory(); };
-        LocationChanged += (_, _) => RenderInformation(); SizeChanged += (_, _) => RenderInformation();
+        LocationChanged += (_, _) => { if(hudMorph?.Running!=true) RenderInformation(); };
+        SizeChanged += (_, _) => { if(hudMorph?.Running!=true) RenderInformation(); };
         IsVisibleChanged += (_, _) => RenderInformation();
         informationReady = true; UpdateInformationControls();
         informationTimer.Start();
@@ -44,7 +45,7 @@ public partial class MainWindow
             foreach (var old in information.History.Where(x => x.Category == category)) { old.Unread = false; old.Dismissed = true; }
         var entry = information.Publish(category, source, title, body, rule, DateTimeOffset.UtcNow);
         if (category is "music" or "volume" or "system-state") entry.Expires = DateTimeOffset.UtcNow.AddSeconds(rule.Seconds);
-        if (rule.Level == "basic" && !preferences.AmbientEnabled && !preferences.InformationQuiet) { if (IsVisible) PulseEdge(); else pendingNotificationPulse = true; }
+        if (rule.Level == "basic" && !preferences.AmbientEnabled && !preferences.InformationQuiet && !IsVisible) pendingNotificationPulse = true;
         if (rule.Level != "ignore") unreadActivity = preferences.Module != "activity" || preferences.Compact;
         informationSaveTimer.Stop(); informationSaveTimer.Start();
         if (rule.Level != "ignore") hudPresentation.Submit(entry.Id, entry.Category, entry.Source, entry.Title, entry.Body, rule.Level == "important", rule.Seconds, DateTimeOffset.UtcNow);

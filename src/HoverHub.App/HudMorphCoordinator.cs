@@ -17,6 +17,13 @@ internal sealed class HudMorphCoordinator(Window window, SolidColorBrush backgro
     internal void Redirect(HudMorphTarget target, bool animate, double milliseconds = 220, double delay = 0, bool expanding = true)
     {
         long version = ++Generation; Target = target; Running = animate;
+        // The WPF clip follows the animated shell. Rebuilding a native region on
+        // every WM_SIZE stalls transparent windows; restore the region on settle.
+        if(animate)
+        {
+            nint hwnd=new WindowInteropHelper(window).Handle;
+            if(hwnd!=0) Native.SetWindowRgn(hwnd,0,true);
+        }
         // Sample effective animated values BEFORE replacing any clock. Never reset to logical defaults.
         double width = window.Width, height = window.Height, left = window.Left, top = window.Top;
         double radius = (double)window.GetValue(CornerProperty), opacity = window.Opacity;

@@ -13,6 +13,7 @@ internal sealed class CopilotSettingsWindow : Window
     internal CopilotSettingsWindow(Preferences p,ICopilotSecrets secrets,Action<bool> saved,Func<string,Task> ask)
     {
         Title="HoverHub · Copilot 设置与问答"; Width=480; Height=720; MinWidth=360; MinHeight=360; ShowInTaskbar=true;
+        SetResourceReference(BackgroundProperty,"Surface"); SetResourceReference(ForegroundProperty,"TextPrimary");
         var panel=new StackPanel { Margin=new Thickness(18) }; Content=new ScrollViewer { Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto };
         void Label(string text)=>panel.Children.Add(new TextBlock { Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,9,0,4) });
         TextBox Input(string label,string value) { Label(label); var box=new TextBox { Text=value,Padding=new Thickness(5) }; panel.Children.Add(box); return box; }

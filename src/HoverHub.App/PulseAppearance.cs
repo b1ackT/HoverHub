@@ -20,6 +20,7 @@ public partial class MainWindow
 
     private void InitializePulse()
     {
+        notificationPulseTimer.Tick+=(_,_)=>RenderNotificationPulse();
         if (preferences.NotificationPulse?.IsValid != true) preferences.NotificationPulse = PulseStyle.Default;
         if (preferences.PulsePattern is not ("orbit" or "top-down" or "bottom-up")) preferences.PulsePattern = "orbit";
         if (!double.IsFinite(preferences.PulseSecondsPerLap) || preferences.PulseSecondsPerLap is < .5 or > 8) preferences.PulseSecondsPerLap = 1.2;
@@ -146,7 +147,7 @@ public partial class MainWindow
         if (!MotionEnabled || !IsVisible || !preview && (!CurrentPulseStyle.Enabled || editingLayout)) return;
         long now = Environment.TickCount64;
         if (!preview && (PulsePath.Visibility == Visibility.Visible || screenPulses.Count > 0 || now - lastPulse < 300)) return;
-        StopPulse(); lastPulse = now;
+        StopPulse(); pulsePreviewing=preview; lastPulse = now;
         var style = CurrentPulseStyle;
         UpdateWindowShape();
         PulseLayer.Visibility = Visibility.Visible; PulsePath.Visibility = Visibility.Visible;
@@ -162,11 +163,13 @@ public partial class MainWindow
     }
     private void StopPulse()
     {
+        notificationPulseTimer.Stop(); notificationPulseActive=false; notificationPulseNotice=null; notificationPulseRemaining=0;
         CompleteMainPulse();
         foreach (var window in screenPulses.ToArray()) window.Close();
     }
     private void CompleteMainPulse()
     {
+        pulsePreviewing=false;
         PulseHalo.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
         PulsePath.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
         PulsePath.Visibility = Visibility.Collapsed; PulseLayer.Visibility = Visibility.Collapsed;

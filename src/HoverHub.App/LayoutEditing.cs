@@ -60,7 +60,8 @@ public partial class MainWindow
 
     private Size PreferredLayout(double contentHeight)
     {
-        if (miniHudActive && preferences.DisplayMode == "capsule") return new Size(340, 148);
+        if(widgetResizeEditing) return new Size(Math.Max(340,widgetResizeBaseSize.Width),Math.Min(MaxHeight,widgetResizeBaseSize.Height+86));
+        if (miniHudActive && preferences.DisplayMode == "capsule") return new Size(Math.Max(340,capsuleMiniBaseSize.Width),Math.Min(MaxHeight,Math.Max(148,capsuleMiniBaseSize.Height+110)));
         var limits = LayoutLimits();
         var (width, height) = preferences.DisplayMode switch
         {
@@ -80,6 +81,7 @@ public partial class MainWindow
     private void BeginLayoutEdit()
     {
         if (editingLayout) return;
+        if(widgetResizeEditing) SetWidgetResizeEditing(false);
         SetMiniHud(false);
         hudLayoutSuspended = true; hudDetail = hudPinned = false; RefreshUnifiedHud(false, true);
         StopMotion(); UpdateLayout();

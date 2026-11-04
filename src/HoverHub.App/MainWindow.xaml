@@ -5,6 +5,9 @@
   <Grid x:Name="Shell">
     <Border x:Name="ShellBorder" Background="{StaticResource Surface}" BorderThickness="0" CornerRadius="20">
       <Grid ClipToBounds="True">
+      <Grid x:Name="CapsuleProgressBackground" Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="-1" ClipToBounds="True">
+        <Border x:Name="CapsuleProgressBackgroundFill" HorizontalAlignment="Left"/>
+      </Grid>
       <StackPanel x:Name="BaseHudContent">
         <Grid x:Name="CompactHeader" Height="38" Margin="3,0">
           <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
@@ -18,6 +21,12 @@
               <TextBlock x:Name="SummaryText" Text="随时待命" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular">
                 <TextBlock.RenderTransform><TranslateTransform x:Name="SummaryTranslate"/></TextBlock.RenderTransform>
               </TextBlock>
+              <Border x:Name="CapsuleNoticeOverlay" Visibility="Collapsed" Panel.ZIndex="10" Background="Transparent" Padding="2,0" VerticalAlignment="Stretch">
+                <StackPanel VerticalAlignment="Center">
+                  <Grid x:Name="CapsuleNoticeTitleViewport" ClipToBounds="True"><TextBlock x:Name="CapsuleNoticeTitle" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/></Grid>
+                  <Grid x:Name="CapsuleNoticeBodyViewport" ClipToBounds="True"><TextBlock x:Name="CapsuleNoticeBody" Visibility="Collapsed" TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondary}"/></Grid>
+                </StackPanel>
+              </Border>
             </Grid>
           </Grid>
           <Ellipse x:Name="UnreadDot" Grid.Column="1" Width="5" Height="5" Fill="{StaticResource Accent}" HorizontalAlignment="Center" Visibility="Collapsed"/>
@@ -28,6 +37,10 @@
             <Path x:Name="CapsuleExpandGlyph" Data="M 3,5 L 8,10 L 13,5" Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" Width="16" Height="16" Stretch="None"/>
           </Button>
         </Grid>
+        <StackPanel x:Name="WidgetResizeToolbar" Visibility="Collapsed" Margin="12,4,12,8">
+          <TextBlock Text="拖右边缘调宽度 · 拖右下角调整大小" FontSize="10" Foreground="{StaticResource Accent}"/>
+          <WrapPanel Margin="0,5,0,0"><Button Content="完成编辑" Click="FinishWidgetResizeClick" Padding="8,4"/><Button Content="恢复模块自动大小" Click="ResetWidgetSizesClick" Padding="8,4"/></WrapPanel>
+        </StackPanel>
         <StackPanel x:Name="MiniHudContent" Visibility="Collapsed" Margin="16,0,16,10" MouseLeftButtonUp="MiniHudClick" Background="Transparent" Cursor="Hand">
           <TextBlock x:Name="MiniMediaTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
           <TextBlock x:Name="MiniMediaArtist" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,3,0,7" TextTrimming="CharacterEllipsis"/>
@@ -275,6 +288,7 @@
                     <TextBlock Text="数据胶囊始终保留；通知通过独立信息卡和屏幕边缘提示。悬停胶囊打开微型 HUD，点击再打开完整面板。窄时一行，宽度达到 480 后最多两行；按顺序显示能容纳的模块，歌词独立滚动。" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8"/>
                     <ComboBox x:Name="CapsuleWidgetPicker" DisplayMemberPath="Label" Focusable="False" Margin="0,0,0,6"/>
                     <Button x:Name="CapsuleWidgetAddButton" Content="＋ 添加这个模块" Click="CapsuleWidgetAddClick" Margin="0,0,0,8"/>
+                    <Button Content="直接拖动调整胶囊模块大小" Click="BeginWidgetResizeClick" Margin="0,0,0,8"/>
                     <ListBox x:Name="CapsuleWidgetList" Background="{StaticResource SurfaceSecondary}" Foreground="{StaticResource TextPrimary}" BorderThickness="0" DisplayMemberPath="Label" SelectedValuePath="Id" Height="160" SelectionChanged="CapsuleWidgetSelected"/>
                     <WrapPanel Margin="0,6,0,8"><Button Content="移除" Tag="remove" Click="CapsuleWidgetActionClick"/><Button Content="上移" Tag="up" Click="CapsuleWidgetActionClick"/><Button Content="下移" Tag="down" Click="CapsuleWidgetActionClick"/></WrapPanel>
                     <TextBlock x:Name="CapsuleWidgetDetailLabel" FontSize="11" TextWrapping="Wrap"/>
@@ -410,6 +424,9 @@
         </StackPanel>
       </StackPanel>
       <Grid x:Name="BaseTransitionLayer" IsHitTestVisible="False" ClipToBounds="True"/>
+      <Grid x:Name="CapsuleProgressTrack" Visibility="Collapsed" IsHitTestVisible="False" VerticalAlignment="Bottom" Height="3" Background="#20303C4F" Panel.ZIndex="20" ClipToBounds="True">
+        <Border x:Name="CapsuleProgressFill" HorizontalAlignment="Left" Background="{StaticResource Accent}"/>
+      </Grid>
       <Grid x:Name="UnifiedHudHost" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center" ClipToBounds="True"/>
       </Grid>
     </Border>

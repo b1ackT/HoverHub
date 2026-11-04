@@ -82,6 +82,7 @@ public partial class MainWindow
 
     private void SetView(string mode, bool animate = true)
     {
+        if(widgetResizeEditing && mode!="capsule") SetWidgetResizeEditing(false);
         if (editingLayout) return;
         CaptureBaseTransition(animate);
         miniHudActive = false; capsuleHoverTimer.Stop(); capsuleLeaveTimer.Stop(); MiniHudContent.Visibility = Visibility.Collapsed;
@@ -106,6 +107,8 @@ public partial class MainWindow
         if (editingLayout) return;
         CaptureBaseTransition(animate);
         preferences.Module = module;
+        if (module != "warthunder") SuspendMinimap();
+        else UpdateMinimap();
         foreach (var (name, panel, tab) in new (string, FrameworkElement, Button)[]
         {
             ("media", MediaPanel, MediaTab), ("video", VideoPanel, VideoTab),
@@ -141,7 +144,7 @@ public partial class MainWindow
         automaticExpandedHeight = expandedHeight;
         var preferred = PreferredLayout(preferences.DisplayMode switch { "micro" => 32, "capsule" => 40, _ => expandedHeight });
         double targetHeight = preferred.Height;
-        if (preferences.Compact) CompactHeader.Height = miniHudActive ? 38 : targetHeight - 2;
+        if (preferences.Compact) CompactHeader.Height = widgetResizeEditing ? Math.Max(30,widgetResizeBaseSize.Height-2) : miniHudActive ? Math.Max(30,capsuleMiniBaseSize.Height-2) : targetHeight - 2;
         else ContentScroll.MaxHeight = Math.Max(32, targetHeight - (expandedHeight - Math.Min(ContentScroll.MaxHeight, activePanel.DesiredSize.Height)));
         hudRestScrollHeight = ContentScroll.MaxHeight;
         RedirectRestLayout(targetWidth, targetHeight, animate);
@@ -154,8 +157,10 @@ public partial class MainWindow
         if (handle == 0 || ActualWidth <= 0 || ActualHeight <= 0) return;
         var dpi = VisualTreeHelper.GetDpi(this);
         double radius = CurrentCornerRadius;
-        Shell.Clip = new RectangleGeometry(new Rect(0, 0, ActualWidth, ActualHeight), radius, radius);
+        if(Shell.Clip is not RectangleGeometry clip) { clip=new RectangleGeometry(); Shell.Clip=clip; }
+        clip.Rect=new Rect(0,0,ActualWidth,ActualHeight); clip.RadiusX=clip.RadiusY=radius;
         ShellBorder.CornerRadius = new CornerRadius(radius);
+        if(hudMorph?.Running==true) return;
         nint region = Native.CreateRoundRectRgn(0, 0, (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX) + 1,
             (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY) + 1, (int)(radius * 2 * dpi.DpiScaleX), (int)(radius * 2 * dpi.DpiScaleY));
         if (region != 0 && Native.SetWindowRgn(handle, region, true) == 0) Native.DeleteObject(region);
@@ -196,6 +201,7 @@ public partial class MainWindow
         QuickGlyph.Data = Geometry.Parse(playing ? "M 3,2 L 6,2 L 6,12 L 3,12 Z M 9,2 L 12,2 L 12,12 L 9,12 Z" : "M 4,2 L 12,7 L 4,12 Z");
         if (preferences.AutoCapsuleWidth && preferences.DisplayMode == "capsule" && !editingLayout) ResizeAppearance(true);
         RenderCapsuleWidgets(); RefreshSummaryPresentation();
+        RefreshCapsuleNotice();
     }
     private static string PlaybackLabel(string status) => status switch
     { "Playing" => "播放中", "Paused" => "已暂停", "Stopped" => "已停止", "Closed" => "已关闭", _ => "已连接" };
@@ -208,7 +214,7 @@ public partial class MainWindow
         UpdatePulseButtons();
     }
 
-    private void ExpandSummary(object sender, MouseButtonEventArgs e) { if (miniHudActive) SetView("expanded"); else SetMiniHud(true); e.Handled = true; }
+    private void ExpandSummary(object sender, MouseButtonEventArgs e) { if(!widgetResizeEditing) { if (miniHudActive) SetView("expanded"); else SetMiniHud(true); } e.Handled = true; }
     private async void ModuleClick(object sender, RoutedEventArgs e)
     { if (sender is Button { Tag: string module }) await ExecuteAsync("ui.module", new { value = module }); }
     private async void ShapeClick(object sender, RoutedEventArgs e)

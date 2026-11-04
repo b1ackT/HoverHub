@@ -42,8 +42,9 @@ public partial class MainWindow
         WarThunderCapsuleText.Text = v == null ? "WT · " + (warThunderEnabled ? "等待载具数据" : "点击连接")
             : "WT · " + WtNumber(v.Rpm) + "转 · " + WtNumber(v.ReadyAmmo) + "发" + (two ? "\n乘员 " + WtCrew + " · 击毁 " + WtKills : " · " + WtCrew);
         if (WtAir) WarThunderCapsuleText.Text = WtAirSummary(two);
+        if(PlayerStatsCapsuleCaption.Length>0) WarThunderCapsuleText.Text=PlayerStatsCapsuleCaption;
         if(copilotCaption.Length>0 && DateTimeOffset.UtcNow<copilotCaptionUntil) WarThunderCapsuleText.Text=copilotCaption.Split(['。','！','？'])[0];
-        WarThunderCapsuleText.ToolTip = copilotCaption.Length>0 && DateTimeOffset.UtcNow<copilotCaptionUntil ? copilotCaption : WtConnection + "\n" + WtVehicle;
+        WarThunderCapsuleText.ToolTip = copilotCaption.Length>0 && DateTimeOffset.UtcNow<copilotCaptionUntil ? copilotCaption : PlayerStatsCapsuleCaption.Length>0 ? PlayerStatsCapsuleToolTip : WtConnection + "\n" + WtVehicle;
         QuickAction.IsEnabled = true; QuickAction.ToolTip = warThunderEnabled ? "停止 War Thunder 数据" : "连接 War Thunder 自身数据";
         QuickGlyph.Data = Geometry.Parse(warThunderEnabled ? "M 3,2 L 6,2 L 6,12 L 3,12 Z M 9,2 L 12,2 L 12,12 L 9,12 Z" : "M 4,2 L 12,7 L 4,12 Z");
     }

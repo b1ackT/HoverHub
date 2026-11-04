@@ -43,6 +43,7 @@ public partial class MainWindow
     private async Task StartWarThunder(bool testDrive = false, long? baselineDamageId = null)
     {
         StopRadarReplay(); radar.Clear(); warThunderSampleTimes.Clear(); warThunderLastReadMs = 0; warThunder.ResetSession(); warThunderKillPrimed = baselineDamageId.HasValue; warThunderRecoveryBaseline = baselineDamageId; warThunderDisconnectedSince = null; warThunderPendingHud.Clear(); warThunderSeenHud.Clear(); warThunderSnapshot = null; EnsureRadarWindow();
+        ResetTeamStreakSession(); ResetPlayerStatsSession();
         ResetCopilotSession();
         ResetDogtagSession();
         warThunderUiRecords.Clear(); warThunderUiMapKey = "";
@@ -57,6 +58,7 @@ public partial class MainWindow
     {
         CancelCopilotWork();
         ++warThunderEpoch; warThunderEnabled = false; warThunderTestDrive = false; warThunderTimer.Stop(); warThunderAnimation.Stop(); warThunderCancellation?.Cancel(); warThunderCancellation?.Dispose(); warThunderCancellation = null;
+        SuspendMinimap();
         if (radarWindow != null) radarWindow.Surface.LiveMode = false;
         if (WarThunderLiveButton != null) WarThunderLiveButton.Content = "连接 8111 · 实时自身数据";
         UpdateWarThunderPanel();
@@ -83,6 +85,7 @@ public partial class MainWindow
         var previous = warThunderSnapshot; warThunderSnapshot = snapshot;
         ProcessDogtags(snapshot);
         ProcessCopilot(snapshot);
+        ProcessTeamStreaks(snapshot); ProcessPlayerStats(snapshot);
             if (warThunderTestDrive)
             {
                 bool valid = snapshot.Connected && snapshot.OwnPositionAvailable && snapshot.Vehicle.Valid && snapshot.MissionStatus == "running" && snapshot.Vehicle.Army == "tank";
@@ -162,7 +165,7 @@ public partial class MainWindow
         radarWindow.Surface.TestDriveTargets = warThunderTestDrive; radarWindow.Surface.Model = radar; radarWindow.Surface.Options = RadarOptions;
         radarWindow.Surface.Now = radar.Connected ? DateTimeOffset.UtcNow : radarFrameTime; radarWindow.Surface.Animate = HudMotion;
         if (radarPositionEditing) { warThunderAnimation.Stop(); return; }
-        if (!IsVisible || editingLayout || preferences.Module == "warthunder" && !warThunderTestDrive && !preferences.RadarOwnOverlay) { warThunderAnimation.Stop(); radarWindow.Hide(); return; }
+        if (!IsVisible || editingLayout || preferences.Module == "warthunder" && !warThunderTestDrive && !preferences.RadarOwnOverlay && !visualGhostSettings.Enabled) { warThunderAnimation.Stop(); radarWindow.Hide(); return; }
         if (!radarWindow.IsVisible) radarWindow.Show();
         bool animate = warThunderTestDrive && radar.Connected && HudMotion && (radarWindow.Surface.Motion.Active(DateTimeOffset.UtcNow) || radar.Contacts.Any(x => x.Lost != null || DateTimeOffset.UtcNow - x.FirstSeen < TimeSpan.FromMilliseconds(450)));
         if (animate) warThunderAnimation.Start(); else warThunderAnimation.Stop();

@@ -31,7 +31,7 @@ public partial class MainWindow
         if (item == null) { CapsuleWidgetDetailLabel.Text = "添加一个模块后可单独调整"; return; }
         CapsuleWidgetFontSlider.Value = item.FontScale; CapsuleWidgetSpanSlider.Value = item.Span;
         CapsuleWidgetLabelButton.Content = item.ShowLabel ? "此模块名称：显示" : "此模块名称：隐藏";
-        CapsuleWidgetDetailLabel.Text = $"当前模块字号 ×{item.FontScale:F2}，占 {item.Span} 列";
+        CapsuleWidgetDetailLabel.Text = $"当前模块字号 ×{item.FontScale:F2}，"+(item.CustomWidth>0 ? $"手动宽度 {item.CustomWidth:F0}" : $"占 {item.Span} 列");
     }
     private void EnsureWidgetProvider(string kind)
     {
@@ -46,6 +46,12 @@ public partial class MainWindow
     }
     private void RegisterCapsuleWidgetCommands()
     {
+        router.Register("hud.widgets.resize","进入或退出逐模块拖动缩放",(r,ct)=>OnUi(r,()=>
+        {
+            if(r.String("value") is not ("on" or "off")) return CommandResult.Fail(r,"invalid_arguments","value 为 on/off。");
+            SetWidgetResizeEditing(r.String("value")=="on");
+            return CommandResult.Ok(r,"模块拖动模式已更新。",new { editing=widgetResizeEditing });
+        },ct));
         router.Register("hud.widgets.open", "打开逐项模块编辑器", (r, ct) => OnUi(r, () =>
         {
             if (editingLayout) return EditInProgress(r);
@@ -59,7 +65,7 @@ public partial class MainWindow
             return CommandResult.Ok(r, "已打开胶囊模块编辑器。");
         }, ct));
         router.Register("hud.widgets.status", "读取逐项模块配置、布局与当前值", (r, ct) => OnUi(r, () => CommandResult.Ok(r, "模块状态", new
-        { items = Widgets.Select(x => new { x.Id, x.Kind, x.FontScale, x.Span, x.ShowLabel, value = WidgetValue(x.Kind) }), catalog = CapsuleWidgets.Catalog, layout = widgetLayout,
+        { items = Widgets.Select(x => new { x.Id, x.Kind, x.FontScale, x.Span, x.ShowLabel,x.CustomWidth, value = x.Kind=="mailCode" ? "验证码仅在HUD显示" : WidgetValue(x.Kind) }), catalog = CapsuleWidgets.Catalog, layout = widgetLayout,resizeEditing=widgetResizeEditing,
             scale = preferences.CapsuleScaleFont, font = preferences.CapsuleBaseFont, columns = preferences.CapsuleColumns, autoHeight = preferences.CapsuleAutoHeight, rows = preferences.CapsuleRows, height = preferences.CapsuleHeight }), ct));
         router.Register("hud.widget.add", "添加一个数据模块，独立配置与排序", (r, ct) => OnUi(r, () =>
         {

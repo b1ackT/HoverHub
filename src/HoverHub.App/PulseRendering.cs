@@ -10,6 +10,37 @@ namespace HoverHub.App;
 
 internal static class PulseRendering
 {
+    internal static void Progress(Path track,Path halo,Path head,double width,double height,double radius,PulseStyle style,string pattern,double cycleMs,double elapsed,double remaining,bool motion)
+    {
+        remaining=Math.Clamp(remaining,0,1);
+        string key=string.Join('|',width,height,radius,style,pattern);
+        double inset=(style.Width+4)/2+1;
+        double length=pattern=="orbit" ? 2*(Math.Max(1,width-2*inset)+Math.Max(1,height-2*inset))-(8-2*Math.PI)*Math.Max(0,radius-inset) : Math.Max(1,height-2*inset);
+        if(!Equals(track.Tag,key))
+        {
+            track.Tag=key;
+            var geometry=Geometry(width,height,radius,inset,pattern);
+            var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(style.Color)); brush.Freeze();
+            foreach(var path in new[] { track,halo,head })
+            {
+                path.BeginAnimation(Shape.StrokeDashOffsetProperty,null);
+                path.Data=geometry; path.Stroke=brush; path.StrokeThickness=path==halo ? style.Width+4 : style.Width;
+                path.StrokeStartLineCap=path.StrokeEndLineCap=PenLineCap.Round;
+                path.StrokeDashArray=new DoubleCollection { 1,1 };
+            }
+        }
+        double opacity=style.Brightness/100*Math.Min(1,remaining*10);
+        double phase=motion ? elapsed/Math.Max(.1,cycleMs/1000)%1 : 1;
+        foreach(var path in new[] { track,halo,head })
+        {
+            double units=length/path.StrokeThickness;
+            double available=units*remaining;
+            double span=path==track ? available : Math.Min(available,units*style.TrailPercent/100);
+            path.StrokeDashArray[0]=Math.Max(.0001,span); path.StrokeDashArray[1]=Math.Max(0,units-span);
+            path.StrokeDashOffset=path==track ? 0 : -phase*Math.Max(0,available-span);
+            path.Opacity=opacity*(path==track ? .25 : path==halo ? .24 : 1);
+        }
+    }
     internal static Geometry Geometry(double width, double height, double radius, double inset, string pattern)
     {
         if (pattern == "orbit") return new RectangleGeometry(new Rect(inset, inset, Math.Max(1, width - 2 * inset), Math.Max(1, height - 2 * inset)), Math.Max(0, radius - inset), Math.Max(0, radius - inset));
@@ -25,6 +56,7 @@ internal static class PulseRendering
     }
     internal static void Start(Path track, Path halo, Path head, double width, double height, double radius, PulseStyle style, string pattern, double cycleMs, Action done)
     {
+        track.Tag=null; track.StrokeDashArray=[]; track.StrokeDashOffset=0;
         double inset = (style.Width + 4) / 2 + 1;
         var geometry = Geometry(width, height, radius, inset, pattern);
         var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(style.Color)); brush.Freeze();
@@ -49,7 +81,7 @@ internal static class PulseRendering
 internal sealed class ScreenPulseWindow : Window
 {
     private readonly Path track = new(), halo = new(), head = new();
-    internal ScreenPulseWindow(System.Drawing.Rectangle bounds, PulseStyle style, string pattern, double cycleMs, double cornerPercent, double opacity)
+    internal ScreenPulseWindow(System.Drawing.Rectangle bounds, PulseStyle style, string pattern, double cycleMs, double cornerPercent, double opacity,bool followsNotice=false)
     {
         WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowActivated = false; ShowInTaskbar = false; Focusable = false; IsHitTestVisible = false; Opacity = opacity / 100;
@@ -68,8 +100,10 @@ internal sealed class ScreenPulseWindow : Window
             nint hwnd = new WindowInteropHelper(this).Handle;
             Native.SetWindowPos(hwnd, -1, bounds.Left, bounds.Top, bounds.Width, bounds.Height, 0x10);
             UpdateLayout(); var dpi = VisualTreeHelper.GetDpi(this);
-            PulseRendering.Start(track, halo, head, bounds.Width / dpi.DpiScaleX, bounds.Height / dpi.DpiScaleY, 18 * cornerPercent / 100, style, pattern, cycleMs, Close);
+            if(!followsNotice) PulseRendering.Start(track, halo, head, bounds.Width / dpi.DpiScaleX, bounds.Height / dpi.DpiScaleY, 18 * cornerPercent / 100, style, pattern, cycleMs, Close);
         });
         Closed += (_, _) => { halo.BeginAnimation(Shape.StrokeDashOffsetProperty, null); head.BeginAnimation(Shape.StrokeDashOffsetProperty, null); };
     }
+    internal void NoticeProgress(PulseStyle style,string pattern,double cycleMs,double cornerPercent,double elapsed,double remaining,bool motion)
+    { if(IsVisible) PulseRendering.Progress(track,halo,head,ActualWidth,ActualHeight,18*cornerPercent/100,style,pattern,cycleMs,elapsed,remaining,motion); }
 }

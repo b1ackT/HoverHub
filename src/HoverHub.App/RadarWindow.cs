@@ -9,6 +9,8 @@ namespace HoverHub.App;
 
 internal sealed class RadarSurface : FrameworkElement
 {
+    internal bool ShowVisual { get; set; }
+    internal VisualGhostPresentation? Visual { get; set; }
     internal bool PositionEditing { get; set; }
     internal long DrawCount { get; private set; }
     internal RadarMotion Motion { get; } = new();
@@ -28,7 +30,16 @@ internal sealed class RadarSurface : FrameworkElement
         double scale = Math.Min(ActualWidth, ActualHeight) / 220;
         if (scale <= 0) return;
         dc.PushTransform(new ScaleTransform(scale, scale));
-        try { DrawRadar(dc); } finally { dc.Pop(); }
+        try
+        {
+            DrawRadar(dc);
+            if(ShowVisual)
+            {
+                dc.PushTransform(new TranslateTransform(220,0));
+                try { DrawVisualMap(dc); } finally { dc.Pop(); }
+            }
+        }
+        finally { dc.Pop(); }
     }
     private void DrawRadar(DrawingContext dc)
     {
@@ -40,7 +51,7 @@ internal sealed class RadarSurface : FrameworkElement
         { dc.DrawText(new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), font, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, y)); }
         if (PositionEditing)
         { Text("拖动定位 · 右键完成", 12, size / 2 - 8, 12, mint); return; }
-        if (LiveMode && !TestDriveTargets) { DrawLive(dc, size, mint, grid, Text); return; }
+        if ((LiveMode || ShowVisual) && !TestDriveTargets) { DrawLive(dc, size, mint, grid, Text); return; }
         Text(LiveMode ? "WAR THUNDER · TEST DRIVE" : "GHOST RADAR · SIMULATED", 12, 9, 9, mint);
         foreach (double factor in new[] { 1d / 3, 2d / 3, 1d }) dc.DrawEllipse(null, grid, new Point(cx, cy), radius * factor, radius * factor);
         dc.DrawLine(grid, new Point(cx - radius, cy), new Point(cx + radius, cy)); dc.DrawLine(grid, new Point(cx, cy - radius), new Point(cx, cy + radius));
@@ -68,6 +79,32 @@ internal sealed class RadarSurface : FrameworkElement
             if (contact.Near && contact.Lost == null) dc.DrawEllipse(null, new Pen(Brush(212, 172, 99, .7), .8) { DashStyle = DashStyles.Dash }, new Point(x, y), 8, 8);
         }
         Text(LiveMode && !Model.Connected ? "SOURCE PAUSED · FROZEN" : LiveMode ? $"REL · KILL {Model.Kills.Count} · STREAK {(Model.StreakConfirmed ? "" : "?")}{Model.Streak}" : Model.Connected ? $"RELATIVE · KILL {Model.Kills.Count} · STREAK {(Model.StreakConfirmed ? "" : "?")}{Model.Streak}" : "SOURCE PAUSED · FROZEN", 12, size - 22, 9, mint);
+    }
+    private void DrawVisualMap(DrawingContext dc)
+    {
+        var mint=new SolidColorBrush(Color.FromRgb(113,215,190));
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(240,9,20,28)),new Pen(Brushes.SlateGray,.6),new Rect(0,0,220,220),16*Corners/100,16*Corners/100);
+        void Text(string value,double y,double font)=>dc.DrawText(new FormattedText(value,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font,mint,VisualTreeHelper.GetDpi(this).PixelsPerDip),new Point(9,y));
+        Text("SCREEN MAP · LOCAL PIXELS",7,9);
+        var frame=Visual; Rect imageRect=new(10,27,200,174);
+        if(frame?.Image is { } source)
+        {
+            double scale=Math.Min(200/source.Width,174/source.Height);
+            imageRect=new(110-source.Width*scale/2,114-source.Height*scale/2,source.Width*scale,source.Height*scale);
+            dc.PushOpacity(frame.Live?1:.35);dc.DrawImage(source,imageRect);dc.Pop();
+            dc.PushClip(new RectangleGeometry(imageRect));
+            foreach(var contact in frame.Contacts)
+            {
+                double opacity=contact.Lost is { } lost ? .6*Math.Clamp(1-(frame.Time-lost).TotalSeconds/Math.Max(.01,frame.GhostSeconds),0,1) : 1;
+                if(!frame.Live)opacity*=.3;
+                Brush color=contact.Lost==null ? Brushes.OrangeRed : Brushes.LightSlateGray;
+                var pen=new Pen(color,1.2) { DashStyle=contact.Lost==null?DashStyles.Solid:DashStyles.Dash };
+                dc.PushOpacity(opacity);dc.DrawEllipse(null,pen,new Point(imageRect.X+contact.X*imageRect.Width,imageRect.Y+contact.Y*imageRect.Height),5,5);dc.Pop();
+            }
+            dc.Pop();
+        }
+        else Text("框选游戏小地图后开始采集",95,10);
+        Text(frame?.Live==true ? "红色候选 · 灰色最后观测（非实时）" : "采集暂停／等待游戏前台",204,8);
     }
     private void DrawLive(DrawingContext dc, double size, Brush mint, Pen grid, Action<string,double,double,double,Brush> text)
     {

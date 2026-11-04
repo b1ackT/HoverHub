@@ -58,14 +58,15 @@ public partial class MainWindow
     private void ApplyRadarVisuals()
     {
         if (radarWindow == null) return;
-        radarWindow.Width = radarWindow.Height = preferences.RadarSize;
+        radarWindow.Width = preferences.RadarSize*(visualGhostSettings.Enabled ? 2 : 1); radarWindow.Height=preferences.RadarSize;
+        radarWindow.Surface.ShowVisual=visualGhostSettings.Enabled;
         radarWindow.Opacity = preferences.WindowOpacityPercent / 100 * preferences.RadarOpacity / 100;
         radarWindow.Surface.MapRadius = preferences.RadarMapRadius;
         radarWindow.Surface.Corners = preferences.CornerPercent;
         var work = preferences.RadarPositionCustom
             ? new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)
             : SystemParameters.WorkArea;
-        radarWindow.Left = Math.Clamp(preferences.RadarPositionCustom ? preferences.RadarLeft : work.Left + 20, work.Left, Math.Max(work.Left, work.Right - preferences.RadarSize));
+        radarWindow.Left = Math.Clamp(preferences.RadarPositionCustom ? preferences.RadarLeft : work.Left + 20, work.Left, Math.Max(work.Left, work.Right - radarWindow.Width));
         radarWindow.Top = Math.Clamp(preferences.RadarPositionCustom ? preferences.RadarTop : work.Bottom - preferences.RadarSize - 20, work.Top, Math.Max(work.Top, work.Bottom - preferences.RadarSize));
         radarWindow.Surface.InvalidateVisual();
     }
@@ -101,10 +102,11 @@ public partial class MainWindow
         }
     }
     private void StopRadarReplay() { StopWarThunder(); radarPlaying = false; radarTimer.Stop(); radarWindow?.Hide(); radarAudio.Stop(); }
-    private void CleanupRadar() { StopRadarReplay(); CleanupMinimap(); radarWheel?.Dispose(); radarWindow?.Close(); radarAudio.Close(); warThunder.Dispose(); }
+    private void CleanupRadar() { StopRadarReplay(); CleanupVisualGhost(); CleanupMinimap(); radarWheel?.Dispose(); radarWindow?.Close(); radarAudio.Close(); warThunder.Dispose(); }
     private void RegisterRadarCommands()
     {
         RegisterWarThunderCommands();
+        RegisterVisualGhostCommands();
         RegisterMinimapCommands();
         RegisterDogtagCommands();
         router.Register("radar.status", "读取模拟雷达、相对坐标与诊断", (r, ct) => OnUi(r, () => CommandResult.Ok(r, "雷达状态", new
