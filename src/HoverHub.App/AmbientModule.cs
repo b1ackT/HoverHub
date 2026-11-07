@@ -58,7 +58,7 @@ public partial class MainWindow
         bool inBand = Math.Abs(cursor.Y - middle) < 100 && cursor.X >= screen.Left && cursor.X < screen.Right && cursor.Y >= screen.Top && cursor.Y < screen.Bottom;
         bool clipped = !GetClipCursor(out var clip) || clip.Width < System.Windows.Forms.SystemInformation.VirtualScreen.Width || clip.Height < System.Windows.Forms.SystemInformation.VirtualScreen.Height;
         ambientPointerFree = preferences.AmbientFreePointer && !clipped;
-        bool over = notificationHud?.ContainsPoint(cursor.X, cursor.Y) == true;
+        bool over = capsulePointerInside;
         var input = new InputStamp { Size = (uint)Marshal.SizeOf<InputStamp>() };
         if (GetLastInputInfo(ref input) && input.Time != lastInputStamp) { inputSamples.Enqueue((now, input.Time)); lastInputStamp = input.Time; }
         while (inputSamples.TryPeek(out var sample) && now - sample.Time > TimeSpan.FromMilliseconds(850)) inputSamples.Dequeue();
@@ -128,12 +128,15 @@ public partial class MainWindow
             {
                 switch (r.Command)
                 {
-                    case "ambient.open": if (!preferences.AmbientEnabled) return CommandResult.Fail(r, "disabled", "请先开启环境交互。"); ambient.Open(); break;
-                    case "ambient.retreat": ambient.Retreat(DateTimeOffset.UtcNow); break;
-                    case "ambient.pin": if (r.String("value") is not ("on" or "off")) return CommandResult.Fail(r, "invalid_arguments", "value 为 on/off。"); ambient.Pin(r.String("value") == "on"); break;
-                    case "ambient.read": information.MarkRead(r.String("source")); QueueInformationSave(); break;
+                    case "ambient.open":
+                        var latest=AmbientPending.LastOrDefault();
+                        if(latest!=null)hudPresentation.Submit(latest.Id,latest.Category,latest.Source,latest.Title,latest.Body,true,Math.Max(3,latest.Seconds),DateTimeOffset.UtcNow);
+                        hudDetail=true;ambient.Open();break;
+                    case "ambient.retreat": ambient.Retreat(DateTimeOffset.UtcNow);hudPresentation.Clear();unifiedNotice=null;hudHoverHoldUntil=default;hudDetail=hudPinned=false;break;
+                    case "ambient.pin": if (r.String("value") is not ("on" or "off")) return CommandResult.Fail(r, "invalid_arguments", "value 为 on/off。"); hudPinned=r.String("value")=="on";ambient.Pin(hudPinned);break;
+                    case "ambient.read": information.MarkRead(r.String("source"));hudPresentation.Clear();unifiedNotice=null;hudHoverHoldUntil=default;hudDetail=hudPinned=false;QueueInformationSave();break;
                 }
-                TickAmbient(); return CommandResult.Ok(r, "环境信息已更新。");
+                TickAmbient();RefreshUnifiedHud();return CommandResult.Ok(r, "环境信息已更新。");
             }, ct));
     }
     private async void AmbientToggleClick(object sender, RoutedEventArgs e)

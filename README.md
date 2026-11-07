@@ -1,5 +1,9 @@
 ﻿0.19.1：修复地面自身地图漏画队友；Ghost与Minimap统一蓝色三角队友、返回的源红色圆点、未分类灰点。设施不当载具；历史模式不补画接口没有返回的敌方位置。
 
+2026-11-07 更新：Soft UI × Fluent Minimal 统一胶囊、内容测量驱动的连续形变、独立 GSMTC 媒体适配与播放器切换；修正歌词滚动裁剪和音乐展开时的空白尺寸。8111 组件支持中文解释、原始字段搜索与条件字段保留；维修剩余时间已通过本机实测确认，字段暂缺时显示“暂无数据”，不删除组件或伪造倒计时。
+
+实现依据、窗口 A/B 实验和验证范围见 [渲染与形变交付](docs/RENDER_MORPH_DELIVERY.md)、[媒体会话](docs/MEDIA_SESSION_ADAPTER.md)、[8111 字段含义与维修实测](docs/WAR_THUNDER_FIELD_MEANINGS.md)。本轮检查见 [提交验证记录](docs/UPDATE_20261107.md)。以下保留历史版本说明。
+
 当前版本 0.20.0：主胶囊通知、读完再倒计时、同步通知流光、音乐与性能进度条、独立颜色的横线/背景覆盖、逐模块拖动编辑，以及悬停和动画优化。新增本机邮箱验证码（Gmail/QQ/163）、截图小地图红色候选附加源、ThunderSkill公开存档、地图教学与连杀条件提示。
 
 使用说明：[胶囊交互](docs/CAPSULE_INTERACTION.md)、[进度条](docs/CAPSULE_PROGRESS.md)、[邮箱验证码](docs/MAIL_CODES.md)、[玩家战绩](docs/PLAYER_STATS.md)、[地图教学](docs/MAP_GUIDES.md)、[连杀提示](docs/TEAM_STREAKS.md)。截图源默认关闭，需要手动框选小地图；公开战绩可能是旧存档，连杀预警不是实际载具生成确认。真实邮箱与对局仍需要配置后核验。

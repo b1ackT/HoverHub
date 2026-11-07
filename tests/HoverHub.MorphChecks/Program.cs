@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -15,6 +15,8 @@ using HoverHub.Core;
 internal sealed class MorphChecks : Application
 {
     private static bool mapMarkersOnly;
+    private static bool tileGalleryOnly;
+    private static bool islandOnly,ambientKitOnly,motionStabilityOnly,contentSizingOnly,lyricScrollOnly;
     private static bool copilotOnly;
     private static bool isolated;
     private static bool dogtagsOnly;
@@ -31,10 +33,16 @@ internal sealed class MorphChecks : Application
     private static bool radarPositionOnly;
     private static bool radarMotionOnly;
     private static bool warThunderPanelOnly;
+    private static IEnumerable<T> FindVisual<T>(DependencyObject root) where T:DependencyObject
+    {for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);if(child is T typed)yield return typed;foreach(var nested in FindVisual<T>(child))yield return nested;}}
     [STAThread]
     public static void Main(string[] args)
     {
         mapMarkersOnly = args.Contains("--map-markers");
+        tileGalleryOnly = args.Contains("--tile-gallery");
+        islandOnly = args.Contains("--island");ambientKitOnly=args.Contains("--ambient-kit");motionStabilityOnly=args.Contains("--motion-stability");
+        lyricScrollOnly=args.Contains("--lyrics-scroll");
+        contentSizingOnly=args.Contains("--content-sizing");
         copilotOnly = args.Contains("--copilot");
         isolated = args.Contains("--isolated");
         dogtagsOnly = args.Contains("--dogtags");
@@ -90,6 +98,311 @@ internal sealed class MorphChecks : Application
             {
                 await Call("ui.snapshot", new { path = Path.Combine(images, name + ".png"), scale = "1" });
             }
+            if(lyricScrollOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                Preference("CapsuleWidgets",new List<CapsuleWidget>{new(){Id="lyric",Kind="lyrics"},new(){Id="cpu",Kind="cpu"}});
+                Preference("CapsuleWidth",420d);Preference("CapsuleHeight",56d);Preference("CapsuleRows",1);Preference("ScrollOverflow",true);Preference("ShowLyrics",true);
+                string lineText="这是一行非常长的歌词，用来验证移动后的字符仍能完整绘制，最后几个字也不能被提前裁掉——尾巴必须完整";
+                Field("lyricSummary").SetValue(window,lineText);
+                await Call("ui.mode",new{value="capsule"});await Task.Delay(450);
+                var views=Get<Dictionary<string,(TextBlock Label,TextBlock Value,Grid Viewport,TranslateTransform Transform)>>("widgetViews");var line=views["lyric"];
+                Check(line.Value.Text==lineText && line.Value.Parent is Canvas,"Lyrics were not hosted in an unconstrained line canvas.");
+                Check(line.Value.ActualWidth>line.Viewport.ActualWidth,"Lyrics did not retain their full measured width.");
+                var layoutClip=System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(line.Value);
+                Check(layoutClip==null || layoutClip.Bounds.Width>=line.Value.ActualWidth-.8,"Moving text retained a narrow internal layout clip.");
+                line.Transform.BeginAnimation(TranslateTransform.XProperty,null);line.Transform.X=-(line.Value.ActualWidth-line.Viewport.ActualWidth);
+                var last=line.Value.TransformToAncestor(line.Viewport).TransformBounds(line.Value.Inlines.LastInline.ContentEnd.GetCharacterRect(System.Windows.Documents.LogicalDirection.Backward));
+                Check(last.Left>=0 && last.Right<=line.Viewport.ActualWidth+.8 && last.Bottom<=line.Viewport.ActualHeight+.8,"Last lyric glyph is outside the fixed viewport.");
+                Check(views["cpu"].Transform.X==0,"Lyric motion moved a neighbouring telemetry module.");
+                await Snapshot("lyrics-tail-unclipped");
+                await Call("hud.preview",new{type="message",title="暂停隐藏歌词动画",body="只保留可见层的动画",seconds="2"});await Task.Delay(340);
+                Check(!line.Transform.HasAnimatedProperties,"Hidden lyric loop continued during a HUD notification.");
+                Console.WriteLine("PASS full-width lyric canvas, no internal text clip, final glyph visible inside the stationary viewport, unchanged neighbour, hidden lyric animation stopped.");return;
+            }
+            if(contentSizingOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                Preference("AmbientPrivacy",false);Preference("AmbientEnabled",false);
+                await Call("hud.preview",new{type="message",title="五字短消息",body="已完成",seconds="60"});await Task.Delay(380);
+                var shortState=await Call("hud.presentation.status");double shortWidth=window.Width,shortHeight=window.Height;
+                string longText=string.Concat(Enumerable.Repeat("这是一条超过一百字的通知，验证自然换行、完整详情、边缘裁剪与连续形变。",80));
+                await Call("hud.preview",new{type="message",title="自然换行的长通知",body=longText,seconds="60"});await Task.Delay(380);
+                Check(window.Width>=shortWidth && window.Height>=shortHeight,"Long notice did not grow from measured content.");
+                foreach(var action in FindVisual<Button>(Get<Grid>("UnifiedHudHost")))
+                {
+                    var point=action.TransformToAncestor(window).Transform(new Point(0,0));
+                    Check(point.X>=0 && point.X+action.ActualWidth<=window.Width+.8,"Notification action escaped the measured shell width.");
+                }
+                await Snapshot("measured-long-preview");
+                await Call("hud.detail",new{value="on"});await Task.Delay(430);
+                var host=Get<Grid>("UnifiedHudHost");
+                var scroll=FindVisual<ScrollViewer>(host).Single();
+                Check(scroll.ExtentHeight>scroll.ViewportHeight && window.Height<=640.8,"Long detail lacked bounded scrolling.");
+                Check(FindVisual<TextBlock>(host).Any(x=>x.Text==longText),"Current notice body missing from full detail.");
+                var state=await Call("hud.presentation.status");long measures=state.GetProperty("layoutMeasures").GetInt64(),generation=state.GetProperty("generation").GetInt64();
+                for(int i=0;i<80;i++)typeof(MainWindow).GetMethod("RefreshUnifiedHud",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[true,false]);
+                state=await Call("hud.presentation.status");
+                Check(state.GetProperty("layoutMeasures").GetInt64()==measures && state.GetProperty("generation").GetInt64()==generation,"Unchanged high-rate refresh remeasured/restarted morph.");
+                string id=state.GetProperty("current").GetProperty("id").GetString()!;
+                var art=new DrawingImage(new GeometryDrawing(Brushes.SteelBlue,null,new RectangleGeometry(new Rect(0,0,180,100))));art.Freeze();
+                typeof(MainWindow).GetMethod("SetHudArtwork",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[id,art]);await Task.Delay(400);
+                Check(FindVisual<Image>(host).Any(x=>ReferenceEquals(x.Source,art)),"Image notification was not measured/rendered.");
+                await Snapshot("measured-image-detail");
+                await Call("hud.detail",new{value="off"});await Call("ui.opacity",new{value="75"});
+                long alpha=(await Call("hud.presentation.status")).GetProperty("opacityApplications").GetInt64();
+                await Call("hud.preview",new{type="message",title="透明度保持",body="正文不跟随形变淡出",seconds="60"});await Task.Delay(100);
+                Check(Math.Abs(window.Opacity-.75)<.001,"Morph faded the whole window.");await Task.Delay(330);
+                Check((await Call("hud.presentation.status")).GetProperty("opacityApplications").GetInt64()==alpha,"Morph repeatedly assigned global opacity.");
+                await Call("ui.opacity.reset");await Call("hud.detail",new{value="on"});await Task.Delay(400);
+                await Snapshot("measured-short-detail");
+                foreach(double scale in new[]{1d,1.25,1.5,2,3})
+                {
+                    var content=new TextBlock{Text=longText,FontSize=12,TextWrapping=TextWrapping.Wrap};
+                    var resolved=HudSizeResolver.Resolve(content,new(HudSizePolicy.AdaptiveContent,new Size(310,210),280,260,640,48,640,scale));
+                    Check(resolved.Size.Width<=310 && resolved.Size.Height<=210 && resolved.ScrollRequired,"Small work area overflowed.");
+                    Check(Math.Abs(resolved.Size.Width*scale-Math.Round(resolved.Size.Width*scale))<.01 || resolved.Size.Width==310,"DPI pixel rounding failed.");
+                    foreach(var rest in new[]{new Rect(-1600,20,200,40),new Rect(-1600,950,200,40),new Rect(-220,950,200,40)})
+                    {
+                        var work=new Rect(-1600,0,1600,1000);var anchored=HudSizeResolver.Anchor(rest,resolved.Size,work);
+                        Check(work.Contains(anchored),"Secondary/negative monitor anchor escaped work area.");
+                        if(rest.Y==20)Check(anchored.Top==20,"Top dock moved while growing.");
+                    }
+                }
+                var invalid=HudSizeResolver.Resolve(new TextBlock{Text=""},new(HudSizePolicy.StableTemplate,new Size(300,200),double.NaN,double.NaN,double.PositiveInfinity));
+                Check(double.IsFinite(invalid.Size.Width) && invalid.Size.Height>0,"Empty/invalid sizing produced nonfinite geometry.");
+                foreach(bool spring in new[]{false,true})
+                {
+                    var start=HudMotionCurve.Sample(10,200,127,.24,0,spring);var end=HudMotionCurve.Sample(10,200,127,.24,1,spring);
+                    Check(start.Value==10 && Math.Abs(start.Velocity-127)<.001 && Math.Abs(end.Value-200)<.001 && Math.Abs(end.Velocity)<.001,"Motion endpoint/velocity continuity failed.");
+                    var mid=HudMotionCurve.Sample(10,200,127,.24,.4,spring);
+                    var reverse=HudMotionCurve.Sample(mid.Value,5,mid.Velocity,.23,0,spring);
+                    Check(Math.Abs(reverse.Value-mid.Value)<.001 && Math.Abs(reverse.Velocity-mid.Velocity)<.001,"Reverse animation lost current velocity.");
+                }
+                await Call("information.clear");await Call("hud.performance",new{value="on"});
+                await Call("hud.preview",new{type="message",title="",body="",seconds="60"});
+                Check(!(await Call("hud.presentation.status")).GetProperty("transitioning").GetBoolean() && window.Height>=48,"Reduced-motion/empty content failed.");
+                await Call("hud.preview",new{type="message",title=string.Concat(Enumerable.Repeat("极端长度🙂",600)),body="第一行\n第二行\n第三行",seconds="60"});
+                Check(window.Width<=640.8 && window.Height<=180.8,"Extreme title escaped preview limits.");
+                await Call("hud.performance",new{value="off"});
+                Console.WriteLine("PASS measured short/long/multiline/image details, bounded scrolling, cached 80 refreshes, alpha preference, five simulated DPI/work-area policies, negative monitor coordinates, empty/invalid data and continuous motion velocity.");return;
+            }
+            if(motionStabilityOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                var hwnd=new System.Windows.Interop.WindowInteropHelper(window).Handle;var dpi=VisualTreeHelper.GetDpi(window);
+                ClipNative.SetWindowPos(hwnd,0,(int)(window.Left*dpi.DpiScaleX),(int)(window.Top*dpi.DpiScaleY),(int)(400*dpi.DpiScaleX),(int)(100*dpi.DpiScaleY),0x214);
+                await Task.Delay(80);Console.WriteLine($"Native probe Width={window.Width} Height={window.Height} Actual={window.ActualWidth}x{window.ActualHeight}");
+                Preference("CapsuleWidth",520d);Preference("CapsuleHeight",56d);Preference("CapsuleRows",2);Preference("ExpandedWidth",492d);Preference("ExpandedHeight",600d);
+                await Call("ui.mode",new{value="capsule"});await Task.Delay(400);
+                var before=new Rect(window.Left,window.Top,window.Width,window.Height);
+                for(int i=0;i<20;i++){await Call("ui.mode",new{value="expanded"});await Task.Delay(45);await Call("ui.mode",new{value="capsule"});await Task.Delay(45);}
+                await Task.Delay(450);var after=new Rect(window.Left,window.Top,window.Width,window.Height);
+                Console.WriteLine($"Collapse cycles before={before} after={after}");
+                Check(Math.Abs(before.Left-after.Left)<1 && Math.Abs(before.Top-after.Top)<1,"Repeated interrupted open/collapse drifted from the idle anchor.");
+                // A tall expanded panel may touch/overrun the work-area bottom. It must
+                // not silently change a top-anchored capsule into a bottom-anchored one.
+                window.Top=SystemParameters.WorkArea.Bottom-100;await Task.Delay(350);
+                double edgeTop=window.Top,edgeLeft=window.Left;
+                await Call("ui.mode",new{value="expanded"});await Task.Delay(380);
+                await Call("ui.mode",new{value="capsule"});await Task.Delay(380);
+                Check(Math.Abs(window.Top-edgeTop)<1 && Math.Abs(window.Left-edgeLeft)<1,"Expanded bounds incorrectly reclassified the capsule dock edge.");
+                Field("hudUserDragging").SetValue(window,true);
+                long duringDrag=(await Call("hud.presentation.status")).GetProperty("generation").GetInt64();
+                typeof(MainWindow).GetMethod("RefreshUnifiedHud",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[true,true]);
+                Check((await Call("hud.presentation.status")).GetProperty("generation").GetInt64()==duringDrag,"Background refresh fought a user drag.");
+                Field("hudUserDragging").SetValue(window,false);
+                Field("collapsePointerOrigin").SetValue(window,new Point(100,100));
+                var canHover=typeof(MainWindow).GetMethod("CanAutoExpandAt",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                Check(!(bool)canHover.Invoke(window,[new Point(100,100)])! && !(bool)canHover.Invoke(window,[new Point(102,101)])!,"Stationary/rounding-only pointer re-expanded a manually collapsed HUD.");
+                Check((bool)canHover.Invoke(window,[new Point(110,100)])!,"Actual pointer movement failed to rearm hover.");
+                var stats=await Call("hud.presentation.status");
+                Check(stats.GetProperty("nativeBoundsUpdates").GetInt64()<=stats.GetProperty("geometryFrames").GetInt64()+100,"Multiple native bounds commits per animation frame.");
+                var idleGeneration=(await Call("hud.presentation.status")).GetProperty("generation").GetInt64();
+                for(int i=0;i<12;i++){typeof(MainWindow).GetMethod("RefreshUnifiedHud",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[true,false]);await Task.Delay(40);}
+                Check((await Call("hud.presentation.status")).GetProperty("generation").GetInt64()==idleGeneration,"Idle refresh restarted geometry animations.");
+                await Snapshot("stable-idle-after-20-cycles");
+                Console.WriteLine("PASS 20 interrupted cycles, stable dock at work-area edge, stationary-pointer collapse guard, real-move rearm, drag refresh suppression, atomic frame bounds and no idle animation restart.");return;
+            }
+            if(islandOnly || capsuleNoticeOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                await Call("hud.height.preset",new{value="one"});await Call("ui.mode",new{value="capsule"});await Task.Delay(320);
+                var idleBounds=new Rect(window.Left,window.Top,window.Width,window.Height);int count=Windows.Count;
+                for(int i=0;i<10;i++){await Call("hud.preview",new{type="music",title="歌曲 "+i,body="歌手",seconds="1"});await Task.Delay(35);}
+                await Task.Delay(300);var s=await Call("hud.presentation.status");
+                Check(s.GetProperty("current").GetProperty("title").GetString()=="歌曲 9" && Windows.Count==count && s.GetProperty("notificationWindows").GetInt32()==0,"Music burst created a window or queued stale tracks.");
+                Check(window.Height>idleBounds.Height && Math.Abs(window.Top-idleBounds.Top)<.1,"Summary did not morph the original top-anchored capsule.");
+                Check(Get<Grid>("UnifiedHudHost").Parent!=null && Get<Grid>("UnifiedHudHost").IsVisible,"Summary host was detached or hidden.");
+                await Snapshot("island-music");
+                for(int i=0;i<5;i++){await Call("hud.preview",new{type="message",title="消息 "+i,body="正文内容",seconds="1"});await Task.Delay(30);}
+                await Call("hud.detail",new{value="on"});await Task.Delay(90);double mid=window.Height;
+                await Call("hud.detail",new{value="off"});Check(Math.Abs(window.Height-mid)<3,"Interrupted detail animation reset visual state.");
+                await Task.Delay(320);await Call("hud.detail",new{value="on"});await Task.Delay(320);
+                Check(window.Height>idleBounds.Height && window.Height<=640.8 && Math.Abs(window.Top-idleBounds.Top)<.1 && Windows.Count==count,"Details used a new window or moved the top anchor.");
+                await Snapshot("island-detail");
+                await Call("hud.preview",new{type="message",title="悬停保持",body="正文",seconds="3"});
+                Field("capsulePointerInside").SetValue(window,true);Get<HudPresentation>("hudPresentation").Clear();
+                typeof(MainWindow).GetMethod("RefreshUnifiedHud",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[false,false]);
+                Check((await Call("hud.presentation.status")).GetProperty("current").ValueKind!=JsonValueKind.Null,"Hover did not retain the notice.");
+                Field("capsulePointerInside").SetValue(window,false);Field("hudHoverHoldUntil").SetValue(window,DateTimeOffset.MinValue);
+                typeof(MainWindow).GetMethod("RefreshUnifiedHud",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[true,false]);await Task.Delay(100);
+                await Call("hud.preview",new{type="message",title="回缩中到达",body="新正文",seconds="1"});await Task.Delay(330);
+                Check(Get<Grid>("UnifiedHudHost").Opacity>.9 && window.Height>idleBounds.Height,"Arrival during collapse left a hidden host or snapped to idle.");
+                await Call("ambient.context",new{value="focus"});await Task.Delay(300);
+                Check(window.Height<=84 && !(await Call("hud.presentation.status")).GetProperty("detail").GetBoolean(),"Game preview unexpectedly opened large details.");
+                await Call("information.clear");await Task.Delay(400);
+                Check(Math.Abs(window.Width-idleBounds.Width)<1 && Math.Abs(window.Height-idleBounds.Height)<1 && Math.Abs(window.Top-idleBounds.Top)<.1,"Automatic collapse did not restore the capsule.");
+                await Call("hud.mini",new{value="on"});await Task.Delay(300);
+                await Call("hud.preview",new{type="message",title="悬停时到达",body="正文",seconds="1"});await Task.Delay(300);
+                await Call("information.clear");await Task.Delay(400);
+                Check(Math.Abs(window.Width-idleBounds.Width)<1 && Math.Abs(window.Height-idleBounds.Height)<1,"Notification during mini HUD left an oversized idle capsule.");
+                await Call("ui.module",new{value="warthunder"});Field("warThunderEnabled").SetValue(window,true);
+                typeof(MainWindow).GetMethod("EnsureRadarWindow",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);
+                Check(!(await Call("radar.status")).GetProperty("ownOverlay").GetBoolean(),"Ghost did not default off.");
+                await Call("ui.module",new{value="media"});
+                typeof(MainWindow).GetMethod("RenderWarThunder",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);
+                Check(!Get<Window>("radarWindow").IsVisible,"Ghost reopened outside WT after being disabled.");
+                Preference("WarThunderPlayerName","FixturePilot");Preference("DogtagsEnabled",false);
+                var baseline=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(false,"","",null,null,null,null,null),null,[],"fixture",false,false,"running",0,0,[new("hudmsg","available",[])],[]);
+                var feedback=typeof(MainWindow).GetMethod("ProcessHudKillFeedback",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                feedback.Invoke(window,[baseline]);var combat=baseline with{HudRecords=[new("damage",12,20,"FixturePilot (Tank) 击毁了 TargetPlayer (TargetTank)")]};
+                feedback.Invoke(window,[combat]);var kill=Get<HudPresentation>("hudPresentation").Items.Single(x=>x.Category=="kill");
+                feedback.Invoke(window,[combat]);Check(Get<HudPresentation>("hudPresentation").Items.Single(x=>x.Category=="kill").Sequence==kill.Sequence && kill.Body.Contains("TargetPlayer"),"Confirmed kill feedback was missing or duplicated with dogtags disabled.");
+                Check(WarThunderPlayerIdentity.StatSharkUrl("12345")=="https://statshark.net/player/12345" && WarThunderPlayerIdentity.StatSharkUrl("../bad")=="https://statshark.net/","StatShark URL validation failed.");
+                Check((await Call("system.status")).GetProperty("focus").GetProperty("overlayActivations").GetInt64()==0,"Notification morph activated the HUD.");
+                await Call("information.clear");await Call("ui.mode",new{value="capsule"});await Task.Delay(380);
+                var mediaType=typeof(MainWindow).Assembly.GetType("HoverHub.App.MediaState")!;
+                Array MediaFixture(string title,string playback)
+                {
+                    var array=Array.CreateInstance(mediaType,1);
+                    array.SetValue(Activator.CreateInstance(mediaType,["fixture-session","cloudmusic.exe",title,"测试歌手",playback,true,true,true,true,true,"测试专辑",120d]),0);return array;
+                }
+                void ObserveFixture(Array states)
+                {
+                    Field("mediaStates").SetValue(window,states);Field("musicPrimed").SetValue(window,true);
+                    typeof(MainWindow).GetMethod("ObserveMusicInformation",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[states]);
+                    typeof(MainWindow).GetMethod("UpdateMediaChoices",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,null);
+                    typeof(MainWindow).GetMethod("RefreshUnifiedHud",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[true,false]);
+                }
+                ObserveFixture(MediaFixture("元数据歌曲一","Playing"));await Task.Delay(300);
+                IEnumerable<T> MediaDescendants<T>(DependencyObject root) where T:DependencyObject
+                {for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);if(child is T t)yield return t;foreach(var nested in MediaDescendants<T>(child))yield return nested;}}
+                var musicHost=Get<Grid>("UnifiedHudHost");
+                Check(MediaDescendants<TextBlock>(musicHost).Any(x=>x.Text=="元数据歌曲一") && !MediaDescendants<TextBlock>(musicHost).Any(x=>x.Text.Contains("cloudmusic.exe")),"Music metadata/source presentation leaked raw IDs.");
+                await Call("hud.detail",new{value="on"});await Task.Delay(360);
+                Check(MediaDescendants<Button>(musicHost).Any(x=>x.ToolTip?.ToString()=="暂停" && x.Content is System.Windows.Shapes.Path) && !MediaDescendants<TextBlock>(musicHost).Any(x=>x.Text.Contains("击毁")),"Music detail lacked explicit controls or mixed in game notification history.");
+                Check(MediaDescendants<ProgressBar>(musicHost).All(x=>x.Visibility==Visibility.Collapsed),"Missing timeline rendered a fabricated progress bar.");
+                var fittedCard=musicHost.Children.OfType<MusicCardView>().Single();
+                fittedCard.Measure(new Size(fittedCard.Width,double.PositiveInfinity));
+                Console.WriteLine($"Music fit window={window.Height} card={fittedCard.DesiredSize} decision={Get<HudSizeDecision>("measuredHudSize")}");
+                Check(Math.Abs(window.Height-Math.Ceiling(fittedCard.DesiredSize.Height)-2)<2,"Music detail retained empty fixed-height space.");
+                await Snapshot("island-music-detail");
+                long beforePause=Get<long>("unifiedContentGeneration");
+                ObserveFixture(MediaFixture("元数据歌曲一","Paused"));await Task.Delay(200);
+                Check(MediaDescendants<Button>(musicHost).Any(x=>x.ToolTip?.ToString()=="播放" && x.Content is System.Windows.Shapes.Path) && Get<long>("unifiedContentGeneration")==beforePause,"Pause failed to update the icon in place, or rebuilt the card.");
+                ObserveFixture(MediaFixture("元数据歌曲二","Playing"));await Task.Delay(300);
+                Check((await Call("hud.presentation.status")).GetProperty("current").GetProperty("title").GetString()=="元数据歌曲二" && Get<bool>("hudDetail"),"Track change retained obsolete metadata or collapsed an expanded music card.");
+                double stableMusicWidth=window.Width;
+                ObserveFixture(MediaFixture(string.Concat(Enumerable.Repeat("超长歌曲名称",50)),"Playing"));await Task.Delay(380);
+                Check(Math.Abs(window.Width-stableMusicWidth)<1,"Long music title changed stable template width.");
+                var original=MediaFixture("原媒体","Playing");var two=Array.CreateInstance(mediaType,2);two.SetValue(original.GetValue(0),0);
+                two.SetValue(new HoverHub.App.MediaState("fixture-second","spotify.exe","另一个播放器","另一歌手","Playing",false,true,true,true,true,"",120),1);
+                ObserveFixture(two);await Task.Delay(380);
+                var pickerCard=musicHost.Children.OfType<MusicCardView>().Single();
+                Check(((ComboBox)pickerCard.FindName("SessionPicker")).IsVisible && pickerCard.SelectSessionCommand?.CanExecute("fixture-second")==true,"Expanded music did not expose session switching.");
+                pickerCard.SelectSessionCommand!.Execute("fixture-second");await Task.Delay(430);
+                var chosen=musicHost.Children.OfType<MusicCardView>().Single();
+                Check(((MediaSessionViewModel)chosen.DataContext).SessionId=="fixture-second" && chosen.SelectedSessionId=="fixture-second","Picker did not switch the displayed session.");
+                double firstTarget=(await Call("hud.presentation.status")).GetProperty("target").GetProperty("bounds").GetProperty("height").GetDouble();
+                await Task.Delay(600);
+                Check(Math.Abs((await Call("hud.presentation.status")).GetProperty("target").GetProperty("bounds").GetProperty("height").GetDouble()-firstTarget)<1,"First media layout shrank after deferred metadata/bindings.");
+                var mainEntry=MediaDescendants<Button>(musicHost).Single(x=>x.ToolTip?.ToString()=="主界面");
+                Check(mainEntry.IsVisible && mainEntry.IsEnabled,"Playing music hid/disabled the main HUD entry.");
+                mainEntry.Command.Execute(null);await Task.Delay(380);
+                Check((await Call("system.status")).GetProperty("appearance").GetProperty("mode").GetString()=="expanded" && Get<System.Windows.Controls.Primitives.UniformGrid>("ModuleTabs").IsVisible,"Music entry opened only a music detail instead of the main tabs.");
+                ObserveFixture(Array.CreateInstance(mediaType,0));await Task.Delay(400);
+                Check((await Call("hud.presentation.status")).GetProperty("current").ValueKind==JsonValueKind.Null,"Exited player left a stale music card.");
+                Console.WriteLine("PASS music metadata/explicit controls/pause/track change/session exit/progress guards, single HWND, 10 tracks/5 messages, top anchor, native expand/interrupt/reverse, hover hold, return to idle, game preview, Ghost off outside WT, exact/dedup kill feedback, StatShark links, noactivation.");return;
+            }
+            if(ambientKitOnly)
+            {
+                using var kitStream=typeof(MainWindow).Assembly.GetManifestResourceStream("HoverHub.App.Assets.Ambient.tokens.json")!;
+                using var kit=JsonDocument.Parse(kitStream);
+                foreach(var (resource,key) in new[]{("Surface","surface"),("SurfaceSecondary","surfaceRaised"),("TextPrimary","textPrimary"),("TextSecondary","textSecondary"),("Muted","textMuted"),("Outline","border"),("Accent","accent")})
+                    Check(((SolidColorBrush)window.FindResource(resource)).Color==(Color)ColorConverter.ConvertFromString(kit.RootElement.GetProperty("colors").GetProperty(key).GetString()!),"Design token mismatch: "+resource);
+                Check(Get<Image>("CapsuleDragGlyph").Source is DrawingImage image && image.IsFrozen,"SVG asset did not become a cached native vector.");
+                await Call("hud.preview",new{type="message",title="设计包事件",body="单次柔光，保持轮廓连续",seconds="1"});await Task.Delay(100);
+                var stroke=Get<System.Windows.Shapes.Path>("PulseTrack");
+                Check(Get<bool>("notificationPulseActive") && stroke.StrokeDashArray==null && stroke.Opacity<=.45 && Get<System.Windows.Shapes.Path>("PulsePath").Visibility==Visibility.Collapsed,"Accent feedback became a moving/segmented border.");
+                await Task.Delay(550);
+                Check(!Get<bool>("notificationPulseActive") && !Get<System.Windows.Threading.DispatcherTimer>("notificationPulseTimer").IsEnabled,"480ms flash kept repainting.");
+                await Call("hud.detail",new{value="on"});await Task.Delay(1300);
+                Check(Get<bool>("hudDetail") && Get<bool>("hudPinned"),"Explicit detail lost its user-held lifetime.");
+                await Call("hud.preview",new{type="message",title="待处理消息",body="等待读完当前详情",seconds="2"});
+                Check((await Call("hud.presentation.status")).GetProperty("current").GetProperty("title").GetString()=="设计包事件","New event replaced user-opened details.");
+                await Call("hud.detail",new{value="off"});await Task.Delay(340);
+                Check((await Call("hud.presentation.status")).GetProperty("current").GetProperty("title").GetString()=="待处理消息","Deferred latest event was lost.");
+                await Snapshot("ambient-notice");await Call("information.clear");await Task.Delay(400);
+                await Snapshot("ambient-idle");
+                Console.WriteLine("PASS kit tokens, embedded cached SVG, nonmoving 480ms flash/timer stop, explicit detail hold/deferred latest event, original HWND/theme templates. Snapshots: "+images);return;
+            }
+            if(tileGalleryOnly)
+            {
+                IEnumerable<T> Descendants<T>(DependencyObject root) where T:DependencyObject
+                {for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);if(child is T t)yield return t;foreach(var nested in Descendants<T>(child))yield return nested;}}
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                await Call("ui.module",new{value="warthunder"});Field("warThunderEnabled").SetValue(window,true);
+                var sample=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(true,"fixture","tank",900,12,3,4,10),null,[],"map",true,true,"running",0,0,[new("indicators","available",[])],[],new Dictionary<string,string>{{"rpm","900"}},null,new Dictionary<string,string>{{"custom, %","42"}});
+                Field("warThunderSnapshot").SetValue(window,sample);
+                typeof(MainWindow).GetMethod("UpdateWarThunderPanel",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,null);
+                await Call("hud.widgets.open");await Task.Delay(300);
+                Check(Get<StackPanel>("MainTileEditorHost").Visibility==Visibility.Visible && Get<StackPanel>("WarThunderPanel").Visibility==Visibility.Collapsed,"Editor did not merge into the main HUD content.");
+                var editor=Get<FrameworkElement>("mainTileEditor");
+                void Click(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Click(Descendants<Button>(editor).First(x=>x.Content?.ToString()=="＋ 添加组件"));await Task.Delay(200);
+                Check(Descendants<Button>(editor).Any(x=>x.Content?.ToString()=="发动机转速\n仪表原始字段" && x.ToolTip?.ToString()?.Contains("indicator/rpm")==true),"Gallery lacked translated raw field/original-key help.");
+                Click(Descendants<Button>(editor).First(x=>x.Content?.ToString()=="custom, %\nstate · 接口标注单位"));await Task.Delay(150);
+                var state=await Call("radar.widgets.status");var added=state.GetProperty("ground").EnumerateArray().Last();string addedId=added.GetProperty("id").GetString()!;
+                Check(added.GetProperty("key").GetString()=="state:custom, %" && !Get<TextBlock>("WarThunderCapsuleText").Text.Contains("42") && Get<Dictionary<string,TextBlock>>("wtMetricViews")[addedId].Text=="42","Raw field was lost from details or leaked into capsule.");
+                string first=state.GetProperty("ground")[0].GetProperty("id").GetString()!;
+                editor.GetType().GetMethod("DropTile",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(editor,[addedId,first,false]);
+                Check((await Call("radar.widgets.status")).GetProperty("ground")[0].GetProperty("id").GetString()==addedId,"Drag reorder did not persist order.");
+                var tiles=(WrapPanel)editor.GetType().GetField("tiles",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(editor)!;
+                ((Border)tiles.Children[0]).RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount,System.Windows.Input.MouseButton.Left){RoutedEvent=System.Windows.Input.Mouse.MouseUpEvent});
+                var capsuleCheck=Descendants<CheckBox>(editor).First(x=>x.Content?.ToString()=="显示在详情");
+                capsuleCheck.IsChecked=false;capsuleCheck.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Check(!Get<Dictionary<string,TextBlock>>("wtMetricViews").ContainsKey(addedId) && !Get<TextBlock>("WarThunderCapsuleText").Text.Contains("42"),"Inline detail toggle failed or raw value leaked.");
+                capsuleCheck.IsChecked=true;capsuleCheck.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Descendants<Slider>(editor).First().Value=1.4;
+                Check((await Call("radar.widgets.status")).GetProperty("ground")[0].GetProperty("fontScale").GetDouble()==1.4,"Inline font change was not applied.");
+                Check(File.ReadAllText(Path.Combine(data,"layout.json")).Contains(addedId),"Gallery edits were not persisted.");
+                Check((await Call("radar.widgets.status")).GetProperty("air").GetArrayLength()==4,"Ground edits changed air configuration.");
+                var refresh=typeof(MainWindow).GetMethod("UpdateWarThunderPanel",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                var safeFields=(System.Collections.IEnumerable)typeof(MainWindow).GetMethod("WtCapsuleFields",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null)!;
+                Check(safeFields.Cast<object>().Count()<=3 && safeFields.Cast<object>().All(x=>!x.GetType().GetProperty("Key")!.GetValue(x)!.ToString()!.Contains(':')),"Capsule did not cap/filter telemetry fields.");
+                Field("warThunderSnapshot").SetValue(window,sample with{Vehicle=sample.Vehicle with{Rpm=-1}});refresh.Invoke(window,null);
+                Check(!Get<TextBlock>("WarThunderCapsuleText").Text.Contains("-1"),"Unavailable engine reading leaked as a negative debug value.");
+                Field("warThunderSnapshot").SetValue(window,sample with{StateValid=false});refresh.Invoke(window,null);
+                Check(!Get<TextBlock>("WarThunderCapsuleText").Text.Contains("42"),"Invalid state retained a stale selected value.");
+                Field("warThunderSnapshot").SetValue(window,sample with{StateValid=false,StateValues=new Dictionary<string,string>()});refresh.Invoke(window,null);
+                var retained=(GalleryChoice[])typeof(MainWindow).GetMethod("WtChoices",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null)!;
+                Check(retained.Any(x=>x.Key=="state:custom, %"),"Conditional/unknown field disappeared when absent from the next response.");
+                Check((string)typeof(MainWindow).GetMethod("WtFieldValue",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,["state:custom, %"])! =="暂无数据","Absent conditional field did not show a no-data placeholder.");
+                Check(File.ReadAllText(Path.Combine(data,"layout.json")).Contains("state:custom, %"),"Observed field names were not saved across restart.");
+                Field("warThunderSnapshot").SetValue(window,sample);refresh.Invoke(window,null);
+                Check((string)typeof(MainWindow).GetMethod("WtFieldValue",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,["state:custom, %"])! =="42","Returning conditional data did not recover without re-adding.");
+                var picker=Get<StackPanel>("WarThunderPanel").Children.OfType<Expander>().Last();
+                Check(picker.Header.ToString()!.Contains("默认关闭") && !picker.IsExpanded && !(await Call("radar.visual.status")).GetProperty("enabled").GetBoolean(),"Screenshot mode was not collapsed/default-off at the bottom.");
+                await Snapshot("main-hud-component-gallery");
+                await Call("ui.module",new{value="media"});await Call("hud.widgets.open");
+                editor=Get<FrameworkElement>("mainTileEditor");Click(Descendants<Button>(editor).First(x=>x.Content?.ToString()=="＋ 添加组件"));await Task.Delay(100);
+                int before=(await Call("hud.widgets.status")).GetProperty("items").GetArrayLength();
+                Click(Descendants<Button>(editor).First(x=>x.Content?.ToString()=="整机 CPU\nHUD 组件"));
+                Check((await Call("hud.widgets.status")).GetProperty("items").GetArrayLength()==before+1,"Shared gallery did not add a normal widget.");
+                await Snapshot("main-hud-normal-gallery");
+                Console.WriteLine("PASS main HUD gallery/click-add/raw telemetry/capsule/reorder/persistence/independent aircraft profile/invalid values/default-off screenshot/normal widgets.");return;
+            }
             if(widgetResizeOnly)
             {
                 IEnumerable<T> Descendants<T>(DependencyObject root) where T:DependencyObject
@@ -143,6 +456,7 @@ internal sealed class MorphChecks : Application
                 await Call("hud.height.preset",new { value="one" }); await Call("ui.mode",new { value="capsule" }); await Task.Delay(280);
                 await Call("hud.progress.configure",new { source="notice",color="#F4A261",thickness="5",speed="100" });
                 var bounds=new Rect(window.Left,window.Top,window.Width,window.Height);
+                await Call("ui.pulse.style",new{duration="600",laps="1",timing="duration"});await Task.Delay(700);
                 await Call("information.publish",new { category="system",source="测试",title="长通知",body=new string('测',35),level="basic",seconds="1" });
                 var read=Get<CapsuleNoticeClock>("capsuleReadClock"); Check(read.ReadingSeconds>1,"Long text did not reserve a full scroll pass.");
                 await Task.Delay(1100);
@@ -150,13 +464,13 @@ internal sealed class MorphChecks : Application
                 Check(Get<TextBlock>("CapsuleNoticeTitle").RenderTransform is TranslateTransform scroll && scroll.X<0,"Long notification did not scroll.");
                 typeof(MainWindow).GetMethod("UpdateCapsuleProgress",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);
                 Check(Get<double?>("capsuleProgressValue")==1,"Countdown advanced while text was scrolling.");
-                Check(Get<bool>("notificationPulseActive") && Math.Abs(Get<double>("notificationPulseRemaining")-1)<.001,"Notification glow did not share the reading hold.");
+                Check(!Get<bool>("notificationPulseActive") && !Get<System.Windows.Threading.DispatcherTimer>("notificationPulseTimer").IsEnabled,"One-shot event feedback kept animating during reading.");
                 Check(((SolidColorBrush)Get<Border>("CapsuleProgressFill").Background).Color==(Color)ColorConverter.ConvertFromString("#F4A261"),"Custom bar color missing.");
                 await Snapshot("notification-reading-bar");
                 await Task.Delay(Math.Max(0,(int)(read.ReadingUntil-DateTimeOffset.UtcNow).TotalMilliseconds)+250);
                 typeof(MainWindow).GetMethod("UpdateCapsuleProgress",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);
                 Check(Get<double?>("capsuleProgressValue") is >0 and <1,"Post-reading countdown did not decrease.");
-                Check(Get<double>("notificationPulseRemaining") is >0 and <1 && Math.Abs(Get<double>("notificationPulseRemaining")-Get<double?>("capsuleProgressValue")!.Value)<.15,"Glow did not follow post-reading countdown.");
+                Check(!Get<bool>("notificationPulseActive"),"Expired event glow replayed as a progress indicator.");
                 await Task.Delay(1100);
                 Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Collapsed,"Read notification never expired.");
                 Check(!Get<bool>("notificationPulseActive") && !Get<System.Windows.Threading.DispatcherTimer>("notificationPulseTimer").IsEnabled,"Glow continued repainting after notification expiry.");
@@ -190,53 +504,12 @@ internal sealed class MorphChecks : Application
                 Check(Get<double?>("capsuleProgressValue")==.75 && Get<Grid>("CapsuleProgressTrack").Height==5,"Memory percentage or thickness incorrect.");
                 var mediaType=typeof(MainWindow).Assembly.GetType("HoverHub.App.MediaState")!; var sessions=Array.CreateInstance(mediaType,1);
                 sessions.SetValue(Activator.CreateInstance(mediaType,"fixture","test.player","song","artist","Paused",true,true,true,true,true,"album",100d),0); Field("mediaStates").SetValue(window,sessions);
-                Field("capsuleTimelineId").SetValue(window,"fixture"); Field("nextCapsuleTimelineRead").SetValue(window,DateTimeOffset.UtcNow.AddMinutes(1));
+                Field("capsuleTimelineId").SetValue(window,"fixture|song|Paused"); Field("nextCapsuleTimelineRead").SetValue(window,DateTimeOffset.UtcNow.AddMinutes(1));
                 Field("capsuleProgressTimeline").SetValue(window,new HoverHub.Core.MediaTimeline(25,100,false,1,DateTimeOffset.UtcNow));
-                await Call("hud.progress.configure",new { source="music" }); Check(Get<double?>("capsuleProgressValue")==.25,"Music progress did not use selected timeline.");
+                await Call("hud.progress.configure",new { source="music" }); Check(Get<double?>("capsuleProgressValue")==.25 && Get<Grid>("CapsuleProgressTrack").Visibility==Visibility.Collapsed && Get<Grid>("CompactMusicProgress").Visibility==Visibility.Visible,"Music timeline was missing or painted along the outer capsule edge.");
                 await Call("hud.progress.configure",new { source="gpu" }); Check(Get<double?>("capsuleProgressValue")==null,"Unavailable GPU was reported as zero.");
                 await Call("hud.progress.configure",new { enabled="off" }); Check(Get<Grid>("CapsuleProgressTrack").Visibility==Visibility.Collapsed,"Bar off switch failed.");
                 Console.WriteLine("PASS read-then-dwell clock, reflow/latest identity, actual marquee movement beyond original expiry, full bar until read, countdown/restore, CPU/memory/music percentages, missing GPU, color/style/thickness and disable. Snapshots: "+images); return;
-            }
-            if(capsuleNoticeOnly)
-            {
-                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
-                Preference("CapsuleWidgets",new List<CapsuleWidget> { new() { Kind="lyrics" },new() { Kind="cpu" },new() { Kind="memory" } });
-                Get<Button>("CapsuleOneRowButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Call("ui.mode",new { value="capsule" }); await Task.Delay(300);
-                var bounds=new Rect(window.Left,window.Top,window.Width,window.Height);
-                await Call("information.publish",new { category="system",source="ChatGPT",title="通知标题",body="正文也要在主胶囊中显示",level="basic",seconds="3" });
-                await Task.Delay(220);
-                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Visible,"Main capsule did not preview basic notification.");
-                Check(Get<TextBlock>("CapsuleNoticeTitle").Text.Contains("通知标题") && Get<TextBlock>("CapsuleNoticeTitle").Text.Contains("正文也要"),"One-line capsule lost title/body.");
-                Check(new Rect(window.Left,window.Top,window.Width,window.Height)==bounds,"Preview moved/resized main capsule.");
-                var detached=Get<Window>("notificationHud"); var edge=Get<Window>("notificationEdge");
-                Check(detached.IsVisible && edge.IsVisible,"Capsule preview removed existing card or edge reminder.");
-                for(int i=0;i<5;i++) await Call("information.publish",new { category="system",source="ChatGPT",title="最新通知 "+i,body="连续更新正文 "+i,level="basic",seconds="3" });
-                Check(Get<TextBlock>("CapsuleNoticeTitle").Text.Contains("最新通知 4") && ReferenceEquals(detached,Get<Window>("notificationHud")),"Burst retained stale content or replaced card window.");
-                await Call("hud.mini",new { value="on" }); await Task.Delay(250);
-                Check(Get<TextBlock>("MiniHudMetrics").Text.Contains("连续更新正文 4"),"Hover mini HUD did not show notification body.");
-                Get<StackPanel>("MiniHudContent").RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount,System.Windows.Input.MouseButton.Left) { RoutedEvent=UIElement.MouseLeftButtonUpEvent });
-                await Task.Delay(280); Check((await Call("hud.presentation.status")).GetProperty("detail").GetBoolean(),"Mini HUD click did not open notification details.");
-                await Call("hud.detail",new { value="off" }); await Call("hud.mini",new { value="off" });
-                await Call("information.clear");
-                Get<Button>("CapsuleTwoRowsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await Task.Delay(280);
-                await Call("information.publish",new { category="system",source="ChatGPT",title="两行通知",body="第二行显示正文",level="important",seconds="1" }); await Task.Delay(200);
-                Check(Get<TextBlock>("CapsuleNoticeBody").Visibility==Visibility.Visible && Get<TextBlock>("CapsuleNoticeBody").Text=="第二行显示正文","Two-line capsule failed to show body separately.");
-                await Snapshot("capsule-notice-two-rows");
-                await Task.Delay(1000);
-                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Collapsed,"Expired notification did not restore widgets.");
-                Check(((List<CapsuleWidget>)preferences.GetType().GetProperty("CapsuleWidgets")!.GetValue(preferences)!).Select(x=>x.Kind).SequenceEqual(new[] { "lyrics","cpu","memory" }),"Preview changed configured data modules.");
-                await Call("ambient.configure",new { enabled="on",privacy="off",defer="off",pointer="off" });
-                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Collapsed,"Old unread afterglow occupied main capsule.");
-                await Call("information.publish",new { category="system",source="ChatGPT",title="环境通知",body="环境模式也显示新正文",level="basic",seconds="1" }); await Task.Delay(180);
-                Check(Get<TextBlock>("CapsuleNoticeBody").Text=="环境模式也显示新正文" && Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Visible,"Ambient glow suppressed fresh capsule preview.");
-                await Task.Delay(1150);
-                Check(Get<Border>("CapsuleNoticeOverlay").Visibility==Visibility.Collapsed,"Ambient afterglow permanently replaced data modules.");
-                await Call("ambient.configure",new { privacy="on" });
-                await Call("information.publish",new { category="system",source="ChatGPT",title="隐私标题",body="不得泄露的正文",level="basic",seconds="2" }); await Task.Delay(180);
-                Check(!Get<TextBlock>("CapsuleNoticeTitle").Text.Contains("隐私标题") && !Get<TextBlock>("CapsuleNoticeBody").Text.Contains("不得泄露"),"Capsule bypassed ambient privacy.");
-                Console.WriteLine("PASS main capsule + existing card/edge coexistence, title/body, stable bounds, latest of five, hover body, detail click, two rows and expiry restore. Snapshots: "+images); return;
             }
             if(mapMarkersOnly)
             {
@@ -368,6 +641,7 @@ internal sealed class MorphChecks : Application
             }
             if (minimapOnly)
             {
+                await Call("ui.module",new { value="warthunder" });
                 Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
                 Get<WarThunderClient>("warThunder").Dispose();
                 var maps = new MinimapImageHandler(); Field("warThunder").SetValue(window,new WarThunderClient(maps));
@@ -386,10 +660,15 @@ internal sealed class MorphChecks : Application
                 await Call("radar.configure",new { mapRadius="0.5",size="220" });
                 double originalRange=(await Call("radar.status")).GetProperty("mapRadius").GetDouble(), ghostSize=ghost.Width;
                 var wheel=Get<object>("radarWheel"); var wheelType=wheel.GetType();
+                await Task.Delay(80);
                 Check((bool)wheelType.GetProperty("Installed",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(wheel)!,"Native wheel hook failed to install.");
                 ClipNative.GetWindowRect(new System.Windows.Interop.WindowInteropHelper(ghost).Handle,out var rectangle);
                 var handleWheel=wheelType.GetMethod("HandleWheel",BindingFlags.NonPublic|BindingFlags.Instance)!;
                 bool Wheel(int delta,bool ctrl,int x,int y)=>(bool)handleWheel.Invoke(wheel,[delta,ctrl,x,y])!;
+                var backgroundWheel=Task.Run(()=>Wheel(120,true,rectangle.Left+5,rectangle.Top+5));
+                Check(backgroundWheel.Wait(300) && backgroundWheel.Result,"Mouse callback blocked on or accessed the busy WPF thread.");
+                await Task.Delay(50);
+                await Call("radar.configure",new { mapRadius="0.5" });
                 Check(!Wheel(120,false,rectangle.Left+5,rectangle.Top+5) && !Wheel(120,true,rectangle.Right+5,rectangle.Bottom+5),"Wheel consumed input outside Ctrl+Ghost.");
                 Check(Wheel(120,true,rectangle.Left+5,rectangle.Top+5),"Ctrl+wheel inside Ghost was ignored."); await Task.Delay(50);
                 Check((await Call("radar.status")).GetProperty("mapRadius").GetDouble()<originalRange && ghost.Width==ghostSize,$"Ctrl+wheel mismatch: before={originalRange}, after={(await Call("radar.status")).GetProperty("mapRadius")}, oldSize={ghostSize}, newSize={ghost.Width}.");
@@ -410,6 +689,19 @@ internal sealed class MorphChecks : Application
                 Check(ghost.Left==ghostX && (Style(mapWindow)&0x20)!=0,"Minimap positioning moved Ghost or lost click-through.");
                 var stored=preferences.GetType().GetMethod("Load",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,null)!;
                 Check((bool)stored.GetType().GetProperty("MinimapPositionCustom")!.GetValue(stored)!,"Minimap position did not persist.");
+                var mapType=mapWindow.GetType();var mapFlags=BindingFlags.Instance|BindingFlags.NonPublic;
+                mapType.GetProperty("Tactical3D",mapFlags)!.SetValue(mapWindow,true);
+                var cameraInteraction=mapType.GetMethod("SetTacticalInteraction",mapFlags)!;
+                cameraInteraction.Invoke(mapWindow,[true]);
+                Check((Style(mapWindow)&0x20)==0 && (Style(mapWindow)&0x08000000)!=0,"3D interaction could activate the map or remained click-through.");
+                var tactical=(FrameworkElement)mapType.GetField("tactical",mapFlags)!.GetValue(mapWindow)!;
+                var settings=Get<object>("airRadarSettings");double zoom=(double)settings.GetType().GetProperty("ViewZoom")!.GetValue(settings)!;
+                tactical.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount,120){RoutedEvent=UIElement.MouseWheelEvent});
+                Check((double)settings.GetType().GetProperty("ViewZoom")!.GetValue(settings)!>zoom,"3D wheel did not update the shared camera.");
+                cameraInteraction.Invoke(mapWindow,[false]);double disabledZoom=(double)settings.GetType().GetProperty("ViewZoom")!.GetValue(settings)!;
+                tactical.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount,120){RoutedEvent=UIElement.MouseWheelEvent});
+                Check((Style(mapWindow)&0x08000020)==0x08000020 && (double)settings.GetType().GetProperty("ViewZoom")!.GetValue(settings)! == disabledZoom,"3D off mode retained mouse interception.");
+                mapType.GetProperty("Tactical3D",mapFlags)!.SetValue(mapWindow,false);
                 await Call("minimap.configure",new { value="off" }); Check(!mapWindow.IsVisible && ghost.IsVisible,"Turning off Minimap also hid Ghost.");
                 window.Hide(); Check(!(bool)wheelType.GetProperty("Installed",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(wheel)!,"Hidden Ghost retained wheel hook.");
                 Check((await Call("system.status")).GetProperty("focus").GetProperty("overlayActivations").GetInt64()==0,"Minimap or zoom activated an overlay.");
@@ -473,7 +765,7 @@ internal sealed class MorphChecks : Application
                 var aircraft = panelSample with { Vehicle = new(true,"su_30sm2","air",13662,null,null,null,206), StateValid = true,
                     StateValues = new Dictionary<string,string> { ["IAS, km/h"]="743", ["TAS, km/h"]="1475",["H, m"]="12350",["M"]="1.41",["Ny"]="1.14",["Vy, m/s"]="9.6",["Mfuel, kg"]="4798",["gear, %"]="0",["throttle 1, %"]="100",["throttle 2, %"]="100" } };
                 apply.Invoke(window,[aircraft]);
-                Check(Get<System.Windows.Controls.Primitives.UniformGrid>("WarThunderAirMetrics").Visibility == Visibility.Visible && Get<System.Windows.Controls.Primitives.UniformGrid>("WarThunderGroundMetrics").Visibility == Visibility.Collapsed,"Aircraft retained tank-specific metrics.");
+                Check(Get<System.Windows.Controls.Primitives.UniformGrid>("WarThunderCustomMetrics").Children.Count==4 && Get<System.Windows.Controls.Primitives.UniformGrid>("WarThunderGroundMetrics").Visibility == Visibility.Collapsed,"Aircraft retained tank-specific metrics.");
                 Check(Get<TextBlock>("WarThunderIasText").Text == "743 km/h" && Get<TextBlock>("WarThunderAltitudeText").Text == "12350 m","Flight values used cockpit needle values or wrong units.");
                 Check(Get<TextBlock>("MiniHudMetrics").Text.Contains("IAS") && !Get<TextBlock>("MiniHudMetrics").Text.Contains("乘员"),"Aircraft mini HUD kept tank metrics.");
                 await Call("hud.mini",new { value = "off" }); await Task.Delay(250);
@@ -624,32 +916,13 @@ internal sealed class MorphChecks : Application
                 await Call("ambient.configure", new { enabled = "on", pointer = "off", glow = "on", privacy = "on", quiet = "off" });
                 await Call("ambient.context", new { value = "focus" });
                 await Call("information.publish", new { category = "system", source = "system:fixture", title = "独立通知", body = "完整正文独立显示，不占用数据胶囊。", level = "important" }); await Task.Delay(350);
-                Window floating(string name) => Get<Window>(name);
-                Check(floating("notificationHud").IsVisible && floating("notificationEdge").IsVisible, "Independent notice and edge must coexist.");
-                Check(new Rect(window.Left,window.Top,window.Width,window.Height) == idleBounds && baseContent.Opacity == 1, "Notification modified the data capsule.");
-                Check(Get<Grid>("UnifiedHudHost").Parent is Border, "Notification host is still inside the data window.");
-                var card = floating("notificationHud"); var edgeWindow = floating("notificationEdge");
-                long Style(Window w) => ClipNative.GetWindowLongPtrW(new System.Windows.Interop.WindowInteropHelper(w).Handle, -20).ToInt64();
-                Check((Style(card) & 0x08000000) != 0 && (Style(edgeWindow) & 0x08000000) != 0, "Notification surfaces can activate on arrival.");
-                await Call("ambient.open"); await Task.Delay(350);
-                await Call("information.snapshot", new { path = Path.Combine(images, "independent-notice-detail.png") });
-                Check(card.Height >= 300 && new Rect(window.Left,window.Top,window.Width,window.Height) == idleBounds, "Details grew the data capsule.");
-                for (int i = 0; i < 5; i++)
-                {
-                    await Call("information.publish", new { source = "fixture", title = "连续更新 " + i, body = "独立卡片复用", level = "important" });
-                    await Task.Delay(70);
-                }
-                await Task.Delay(300); Check(ReferenceEquals(card, floating("notificationHud")), "Continuous messages replaced the notification window.");
-                await Call("ambient.retreat"); await Task.Delay(75); await Call("ambient.open"); await Task.Delay(330);
-                Check(ReferenceEquals(card, floating("notificationHud")) && card.Height >= 300 && new Rect(window.Left,window.Top,window.Width,window.Height) == idleBounds, "Interrupted retreat reset the data capsule or replaced the notice.");
-                var dp = VisualTreeHelper.GetDpi(card); ClipNative.GetWindowRect(new System.Windows.Interop.WindowInteropHelper(card).Handle, out var nativeCard);
-                Check(Math.Abs((nativeCard.Right-nativeCard.Left) - card.ActualWidth*dp.DpiScaleX) < 3 && Math.Abs((nativeCard.Bottom-nativeCard.Top) - card.ActualHeight*dp.DpiScaleY) < 3, "Detached card native geometry remained clipped.");
-                await Call("ui.motion", new { value = "off" }); await Call("ambient.retreat"); await Call("ambient.open"); await Task.Delay(80);
-                Check(card.Height >= 300 && new Rect(window.Left,window.Top,window.Width,window.Height) == idleBounds, "Reduced motion failed to commit the detached layout.");
-                window.Hide(); await Task.Delay(120); Check(!card.IsVisible && !edgeWindow.IsVisible, "Hide left notification surfaces on screen.");
-                window.Show(); await Task.Delay(160); await Call("ambient.read"); await Task.Delay(300);
-                Check(!card.IsVisible && !edgeWindow.IsVisible, "Read left stale notification windows.");
-                Console.WriteLine("PASS compact preset, real hover enter/leave, temporary geometry, click to full panel, separate notice+edge, stable data bounds, noactivate styles, interrupted reuse, native geometry, hide/read lifecycle.");
+                Check((await Call("hud.presentation.status")).GetProperty("notificationWindows").GetInt32()==0,"Notification created a detached window.");
+                Check(Get<Grid>("UnifiedHudHost").Parent is Grid,"Notification did not remain in the main shell.");
+                await Call("hud.detail",new{value="on"});await Task.Delay(320);
+                Check(window.Height>=300,"Details did not expand the same HUD.");
+                await Call("ambient.read");await Task.Delay(400);
+                Check(Get<Grid>("UnifiedHudHost").Visibility==Visibility.Collapsed,"Read left notification content visible.");
+                Console.WriteLine("PASS real hover geometry and click, unified HUD details/read lifecycle.");
                 Console.WriteLine("Snapshots: " + images); return;
             }
             if (heightsOnly)
@@ -793,7 +1066,7 @@ internal sealed class MorphChecks : Application
                     nint region = ClipNative.CreateRectRgn(0, 0, 0, 0);
                     try
                     {
-                        Check(ClipNative.GetWindowRgn(hwnd, region) > 0, "Missing native clip"); ClipNative.GetRgnBox(region, out var cut);
+                        Check(ClipNative.GetWindowRgn(hwnd, region) == 0, "Integer native region competes with the WPF alpha clip");
                         var clip = Get<Grid>("Shell").Clip.Bounds;
                         var dpi = VisualTreeHelper.GetDpi(window);
                         var morph = Get<object>("hudMorph");
@@ -803,9 +1076,10 @@ internal sealed class MorphChecks : Application
                             $"{phase}: layout remained {window.ActualWidth}x{window.ActualHeight}, target {currentTarget.Width}x{currentTarget.Height}");
                         Check(Math.Abs((native.Right - native.Left) - currentTarget.Width * dpi.DpiScaleX) <= 3 && Math.Abs((native.Bottom - native.Top) - currentTarget.Height * dpi.DpiScaleY) <= 3,
                             $"{phase}: native size differs from target at DPI {dpi.DpiScaleX}");
-                        Check(Math.Abs((cut.Right - cut.Left) - (native.Right - native.Left)) <= 2 && Math.Abs((cut.Bottom - cut.Top) - (native.Bottom - native.Top)) <= 2,
-                            $"{phase}: stale native clip {cut.Right - cut.Left}x{cut.Bottom - cut.Top}, window {native.Right - native.Left}x{native.Bottom - native.Top}");
                         Check(Math.Abs(clip.Width - window.ActualWidth) < 2 && Math.Abs(clip.Height - window.ActualHeight) < 2, $"{phase}: stale WPF clip {clip}, actual {window.ActualWidth}x{window.ActualHeight}");
+                        var bitmap=new RenderTargetBitmap((int)Math.Ceiling(window.ActualWidth),(int)Math.Ceiling(window.ActualHeight),96,96,PixelFormats.Pbgra32);
+                        bitmap.Render(Get<Grid>("Shell"));var corner=new byte[4];bitmap.CopyPixels(new Int32Rect(0,0,1,1),corner,4,0);
+                        Check(corner[3]==0,$"{phase}: opaque/white rectangle at rounded transparent corner");
                     }
                     finally { ClipNative.DeleteObject(region); }
                 }
@@ -817,7 +1091,7 @@ internal sealed class MorphChecks : Application
                     await Task.Delay(260); await Call("ambient.open"); await Task.Delay(i % 2 == 0 ? 75 : 130);
                     await Call("hud.detail", new { value = "on" });
                     await Task.Delay(320); CheckClipping("expanded-" + i);
-                    await Call("ambient.retreat"); await Task.Delay(190); CheckClipping("retreat-" + i);
+                    await Call("ambient.retreat"); await Task.Delay(380); CheckClipping("retreat-" + i);
                 }
                 await Call("ambient.configure", new { enabled = "off" }); await Call("information.clear");
                 foreach (var size in new[] { (160d, 40d), (680d, 40d), (200d, 200d), (1000d, 120d) })
@@ -842,7 +1116,7 @@ internal sealed class MorphChecks : Application
                 for (int i = 0; i < 5; i++) { await Task.Delay(55); Summary(i % 2 == 0 ? "CPU 1%" : new string('W', 100)); }
                 await Task.Delay(320); CheckClipping("automatic-width-redirection");
                 await Call("hud.performance", new { value = "on" }); await Task.Delay(50); CheckClipping("no-animation-native-commit");
-                Console.WriteLine("PASS targeted native/WPF clipping after edge expansion, redirection and retreat, with periodic status refresh stopped");
+                Console.WriteLine("PASS single WPF alpha clip/no integer native region, transparent corner pixels, HWND/layout size agreement after edge expansion, redirection and retreat, periodic refresh stopped");
                 return;
             }
             string Cover(string name, Color color)
@@ -932,6 +1206,7 @@ internal sealed class MorphChecks : Application
 
 internal static class ClipNative
 {
+    [DllImport("user32.dll")] internal static extern bool SetWindowPos(nint hwnd,nint after,int x,int y,int width,int height,uint flags);
     [DllImport("user32.dll")] internal static extern nint GetWindowLongPtrW(nint hwnd, int index);
     [StructLayout(LayoutKind.Sequential)] internal struct Rect { internal int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] internal static extern bool GetWindowRect(nint hwnd, out Rect rectangle);

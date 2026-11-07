@@ -10,23 +10,11 @@ namespace HoverHub.App;
 
 public partial class MainWindow
 {
-    private CancellationTokenSource? artworkRequest;
-    private async Task UpdateHudArtworkAsync(MediaState state, string entryId)
+    private async Task UpdateHudArtworkAsync(MediaState state,string entryId)
     {
-        artworkRequest?.Cancel(); artworkRequest?.Dispose();
-        using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        artworkRequest = request; request.CancelAfter(TimeSpan.FromSeconds(3));
-        try
-        {
-            byte[]? bytes = await media.ReadArtworkAsync(state.Id, state.Title, state.Artist, request.Token);
-            if (bytes == null || request.IsCancellationRequested || !hudPresentation.Items.Any(x => x.Id == entryId)) return;
-            using var stream = new MemoryStream(bytes); var image = new BitmapImage();
-            image.BeginInit(); image.CacheOption = BitmapCacheOption.OnLoad; image.DecodePixelWidth = 96; image.StreamSource = stream; image.EndInit(); image.Freeze();
-            SetHudArtwork(entryId, image);
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or IOException or ArgumentException or System.Runtime.InteropServices.COMException or NotSupportedException)
-        { if (ex is not OperationCanceledException) FileLog.Write("media.artwork", ex.GetType().Name); }
-        finally { if (ReferenceEquals(artworkRequest, request)) artworkRequest = null; }
+        var model=GetMusicViewModel(state);await model.ArtworkReady;
+        if(closing || SummaryMedia() is not {} selected || selected.Id!=state.Id || selected.Title!=state.Title || selected.Artist!=state.Artist || !hudPresentation.Items.Any(x=>x.Id==entryId))return;
+        if(model.Artwork is {} image)SetHudArtwork(entryId,image);
     }
     private void SetHudArtwork(string entryId, ImageSource image)
     {
@@ -57,8 +45,11 @@ public partial class MainWindow
             visual = new { width = Width, height = Height, left = Left, top = Top, radius = VisualCorner, opacity = Opacity },
             target = hudMorph?.Target, transitioning = hudMorph?.Running ?? false, generation = hudMorph?.Generation ?? 0,
             contentGeneration = unifiedContentGeneration, contentLayers = UnifiedHudHost.Children.Count,
+            layoutMeasures=hudMeasureCount,sizeDecision=measuredHudSize,shapeUpdates=hudMorph?.ShapeUpdates??0,opacityApplications=hudMorph?.OpacityApplications??0,
+            geometryFrames=hudMorph?.GeometryFrames??0,nativeBoundsUpdates=hudMorph?.NativeBoundsUpdates??0,
+            logicalBounds=hudLogicalBounds,anchorBounds=hudAnchorBounds,hoverSuppressed=collapsePointerOrigin!=null,
             channels = hudPresentation.Items, detail = hudDetail, pinned = hudPinned, motion = HudMotion, lowPerformance = preferences.LowPerformanceHud,
-            notificationWindows = (notificationHud?.IsVisible == true ? 1 : 0) + (notificationEdge?.IsVisible == true ? 1 : 0), mini = miniHudActive,
+            notificationWindows = 0, mini = miniHudActive,
             capsulePreview = CapsuleNoticeVisible,
             progress = new { enabled=preferences.CapsuleProgressEnabled,source=preferences.CapsuleProgressSource,value=capsuleProgressValue,label=capsuleProgressLabel,color=preferences.CapsuleProgressColor,fillColor=preferences.CapsuleProgressFillColor,style=preferences.CapsuleProgressStyle },
             notificationPulse = new { active=notificationPulseActive,remaining=notificationPulseRemaining,screenWindows=screenPulses.Count },
@@ -83,8 +74,7 @@ public partial class MainWindow
         router.Register("hud.detail", "在同一 HUD 展开或返回摘要", (r, ct) => OnUi(r, () =>
         {
             if (r.String("value") is not ("on" or "off")) return CommandResult.Fail(r, "invalid_arguments", "value 为 on/off。");
-            if (preferences.AmbientEnabled) { if (r.String("value") == "on") ambient.Open(); else ambient.Retreat(DateTimeOffset.UtcNow); TickAmbient(); }
-            else { hudDetail = r.String("value") == "on"; RefreshUnifiedHud(); }
+            hudDetail = r.String("value") == "on";hudPinned=hudDetail; RefreshUnifiedHud();
             return CommandResult.Ok(r, "HUD 详情状态已更新。");
         }, ct));
         router.Register("hud.performance", "低性能模式关闭形变与交叉混合；仍保留单容器", (r, ct) => OnUi(r, () =>

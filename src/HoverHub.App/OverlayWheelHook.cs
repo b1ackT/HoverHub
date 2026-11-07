@@ -13,25 +13,48 @@ internal sealed class OverlayWheelHook : IDisposable
     private readonly Window window;
     private readonly Action<int> zoom;
     private nint hook;
+    private nint hwnd;
+    private uint threadId;
+    private volatile bool enabled, disposed;
+    private readonly Thread inputThread;
     internal OverlayWheelHook(Window window, Action<int> zoom)
     {
         this.window = window; this.zoom = zoom; callback = OnMouse;
         window.IsVisibleChanged += VisibilityChanged;
         window.Closed += Closed;
+        inputThread = new Thread(InputLoop) { IsBackground = true, Name = "Ghost mouse input" };
+        inputThread.Start();
         Update();
     }
     private void VisibilityChanged(object sender, DependencyPropertyChangedEventArgs e) => Update();
     private void Closed(object? sender, EventArgs e) => Dispose();
     private void Update()
     {
-        if (window.IsVisible && hook == 0) hook = SetWindowsHookExW(14, callback, GetModuleHandleW(null), 0);
-        if (!window.IsVisible && hook != 0) { UnhookWindowsHookEx(hook); hook = 0; }
+        hwnd = new WindowInteropHelper(window).Handle;
+        enabled = window.IsVisible && !disposed;
+        if (threadId != 0) PostThreadMessageW(threadId, 0x8001, 0, 0);
     }
-    internal bool Installed => hook != 0;
+    private void InputLoop()
+    {
+        // WH_MOUSE_LL is dispatched to its installing thread. Never install it on
+        // the WPF dispatcher: a slow render would stall every system mouse event.
+        PeekMessageW(out _, 0, 0, 0, 0);
+        threadId = GetCurrentThreadId();
+        try
+        {
+            while (!disposed)
+            {
+                if (enabled && hook == 0) hook = SetWindowsHookExW(14, callback, GetModuleHandleW(null), 0);
+                if (!enabled && hook != 0) { UnhookWindowsHookEx(hook); hook = 0; }
+                if (GetMessageW(out var message, 0, 0, 0) <= 0) break;
+            }
+        }
+        finally { if (hook != 0) UnhookWindowsHookEx(hook); hook = 0; threadId = 0; }
+    }
+    internal bool Installed => enabled && hook != 0;
     internal bool HandleWheel(int delta, bool control, int x, int y)
     {
-        if (!control || delta == 0 || !window.IsVisible) return false;
-        nint hwnd = new WindowInteropHelper(window).Handle;
+        if (!control || delta == 0 || !enabled || disposed || hwnd == 0) return false;
         if (!Native.GetWindowRect(hwnd, out var bounds) || x < bounds.Left || x >= bounds.Right || y < bounds.Top || y >= bounds.Bottom) return false;
         // Coalesce persistence in the owner; never do disk/network work inside the hook.
         window.Dispatcher.BeginInvoke(() => { if (window.IsVisible) zoom(delta); });
@@ -48,9 +71,9 @@ internal sealed class OverlayWheelHook : IDisposable
     }
     public void Dispose()
     {
-        if (hook != 0) UnhookWindowsHookEx(hook);
-        hook = 0; window.IsVisibleChanged -= VisibilityChanged; window.Closed -= Closed;
-        GC.KeepAlive(callback);
+        disposed = true; enabled = false;
+        if (threadId != 0) PostThreadMessageW(threadId, 0x0012, 0, 0);
+        window.IsVisibleChanged -= VisibilityChanged; window.Closed -= Closed;
     }
     [StructLayout(LayoutKind.Sequential)] private struct MouseData { public int X, Y; public uint Data, Flags, Time; public nuint Extra; }
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] private static extern nint GetModuleHandleW(string? name);
@@ -58,4 +81,9 @@ internal sealed class OverlayWheelHook : IDisposable
     [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(nint hook);
     [DllImport("user32.dll")] private static extern nint CallNextHookEx(nint hook, int code, nint message, nint data);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    [StructLayout(LayoutKind.Sequential)] private struct Message { public nint Hwnd; public uint Id; public nuint WParam; public nint LParam; public uint Time; public int X,Y; public uint Private; }
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern int GetMessageW(out Message message,nint hwnd,uint min,uint max);
+    [DllImport("user32.dll")] private static extern bool PeekMessageW(out Message message,nint hwnd,uint min,uint max,uint remove);
+    [DllImport("user32.dll")] private static extern bool PostThreadMessageW(uint thread,uint message,nuint w,nint l);
 }

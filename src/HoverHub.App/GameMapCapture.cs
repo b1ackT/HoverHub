@@ -57,13 +57,13 @@ internal static class GameMapCapture
 // Explicit calibration only: no screenshot is taken here; user drags over the visible map.
 internal sealed class GameMapRegionPicker : Window
 {
-    internal GameMapRegionPicker(Native.Rect game,Action<NormalizedArea> selected)
+    internal GameMapRegionPicker(Native.Rect game,Action<NormalizedArea> selected,string instruction="拖动框选右下角小地图 · 右键取消（只采集选中区域）")
     {
         WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;AllowsTransparency=true;Background=new SolidColorBrush(Color.FromArgb(2,0,0,0));
         ShowActivated=false;ShowInTaskbar=false;Topmost=true;Focusable=false;Cursor=System.Windows.Input.Cursors.Cross;
         Width=game.Width;Height=game.Height;
         var canvas=new System.Windows.Controls.Canvas(); Content=canvas;
-        var hint=new System.Windows.Controls.TextBlock { Text="拖动框选右下角小地图 · 右键取消（只采集选中区域）",Background=Brushes.Black,Foreground=Brushes.White,FontSize=16,Padding=new Thickness(12) };
+        var hint=new System.Windows.Controls.TextBlock { Text=instruction,Background=Brushes.Black,Foreground=Brushes.White,FontSize=16,Padding=new Thickness(12) };
         System.Windows.Controls.Canvas.SetTop(hint,24);System.Windows.Controls.Canvas.SetLeft(hint,24);canvas.Children.Add(hint);
         var box=new System.Windows.Shapes.Rectangle { Stroke=Brushes.OrangeRed,StrokeThickness=2,Fill=new SolidColorBrush(Color.FromArgb(25,255,70,40)) };canvas.Children.Add(box);
         Point start=default;bool dragging=false;
@@ -73,11 +73,12 @@ internal sealed class GameMapRegionPicker : Window
         {
             if(!dragging)return;dragging=false;ReleaseMouseCapture();var p=e.GetPosition(canvas);
             var area=new NormalizedArea(Math.Min(start.X,p.X)/ActualWidth,Math.Min(start.Y,p.Y)/ActualHeight,Math.Abs(start.X-p.X)/ActualWidth,Math.Abs(start.Y-p.Y)/ActualHeight);
-            if(area.Valid && area.Width*game.Width>=80 && area.Height*game.Height>=80) { selected(area);Close(); }
+            if(area.Valid && area.Width*game.Width>=80 && area.Height*game.Height>=80) { Close();selected(area); }
             else hint.Text="区域过大或过小，请只框选小地图（至少80×80，最多画面30%）；右键取消。";
             e.Handled=true;
         };
         MouseRightButtonDown+=(_,e)=> { e.Handled=true;Close(); };
+        Closed+=(_,_)=> { dragging=false;if(IsMouseCaptured)ReleaseMouseCapture(); };
         SourceInitialized+=(_,_)=>
         {
             nint handle=new WindowInteropHelper(this).Handle;

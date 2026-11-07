@@ -12,6 +12,27 @@ public partial class MainWindow
     private readonly HashSet<string> dogtagSeen=[];
     private bool dogtagPrimed, syncingDogtags;
     private string dogtagSession="", dogtagMap="";
+    private readonly HashSet<string> killFeedbackSeen=[];
+    private bool killFeedbackPrimed;
+    private string killFeedbackMap="",killFeedbackPlayer="";
+    private void ResetHudKillFeedback(){killFeedbackSeen.Clear();killFeedbackPrimed=false;killFeedbackMap=killFeedbackPlayer="";}
+    private void ProcessHudKillFeedback(WarThunderSnapshot snapshot)
+    {
+        if(!snapshot.Endpoints.Any(x=>x.Name=="hudmsg" && x.State=="available"))return;
+        if(killFeedbackPlayer!=preferences.WarThunderPlayerName || snapshot.MapKey.Length>0 && killFeedbackMap.Length>0 && snapshot.MapKey!=killFeedbackMap)ResetHudKillFeedback();
+        killFeedbackPlayer=preferences.WarThunderPlayerName;if(snapshot.MapKey.Length>0)killFeedbackMap=snapshot.MapKey;
+        foreach(var record in snapshot.HudRecords.Where(x=>x.Channel=="damage"))
+        {
+            string key=$"{record.Id}:{record.ServerTime}:{record.Message}";
+            if(!killFeedbackSeen.Add(key) || !killFeedbackPrimed)continue;
+            var tag=WarThunderDogtagParser.Parse(record,preferences.WarThunderPlayerName,dogtagSession,DateTimeOffset.Now);
+            var trial=warThunderTestDrive?WarThunderClient.ParseConfirmedChinesePlayerKill(record,preferences.WarThunderPlayerName):null;
+            if(tag==null && trial==null)continue;
+            PublishInformation("kill","warthunder:kill",tag!=null?tag.Kind+"确认":"击毁确认",tag!=null?tag.Victim+" · "+tag.VictimVehicle:trial!.Target,new("important",3));
+        }
+        killFeedbackPrimed=true;
+        if(killFeedbackSeen.Count>10000){killFeedbackSeen.Clear();killFeedbackPrimed=false;}
+    }
     private void InitializeDogtags()
     {
         dogtagJournal=new(Path.Combine(FileLog.DirectoryPath,"war-thunder-dogtags.jsonl"));

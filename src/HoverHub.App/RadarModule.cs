@@ -31,6 +31,7 @@ public partial class MainWindow
     private RadarOptions RadarOptions => new(preferences.RadarGhostSeconds, preferences.RadarNearEnter, preferences.RadarNearExit);
     private void InitializeRadar()
     {
+        preferences.RadarOwnOverlay=false;
         if (!double.IsFinite(preferences.RadarMapRadius) || preferences.RadarMapRadius is < .02 or > 1) preferences.RadarMapRadius = .5;
         if (!double.IsFinite(preferences.RadarSize) || preferences.RadarSize is < 160 or > 800) preferences.RadarSize = 220;
         if (!double.IsFinite(preferences.RadarOpacity) || preferences.RadarOpacity is < 20 or > 100) preferences.RadarOpacity = 80;
@@ -74,7 +75,7 @@ public partial class MainWindow
     {
         if (!radarPlaying || closing) return;
         if (radarPositionEditing) return;
-        if (!IsVisible || editingLayout) { radarWindow?.Hide(); return; }
+        if (!IsVisible || editingLayout || preferences.Module!="warthunder") { radarWindow?.Hide(); return; }
         var now = DateTimeOffset.UtcNow; int step = (int)(now - radarReplayStart).TotalSeconds;
         if (step >= 24) { radarTimer.Stop(); radarPlaying = false; radarWindow?.Hide(); return; }
         if (step != radarStep)
@@ -102,7 +103,7 @@ public partial class MainWindow
         }
     }
     private void StopRadarReplay() { StopWarThunder(); radarPlaying = false; radarTimer.Stop(); radarWindow?.Hide(); radarAudio.Stop(); }
-    private void CleanupRadar() { StopRadarReplay(); CleanupVisualGhost(); CleanupMinimap(); radarWheel?.Dispose(); radarWindow?.Close(); radarAudio.Close(); warThunder.Dispose(); }
+    private void CleanupRadar() { StopRadarReplay();CleanupWarThunderChat();CleanupVisualGhost(); CleanupMinimap(); radarWheel?.Dispose(); radarWindow?.Close(); radarAudio.Close(); warThunder.Dispose(); }
     private void RegisterRadarCommands()
     {
         RegisterWarThunderCommands();
@@ -110,7 +111,7 @@ public partial class MainWindow
         RegisterMinimapCommands();
         RegisterDogtagCommands();
         router.Register("radar.status", "读取模拟雷达、相对坐标与诊断", (r, ct) => OnUi(r, () => CommandResult.Ok(r, "雷达状态", new
-        { mode = warThunderEnabled ? (warThunderTestDrive ? "live_test_drive" : "live_own_telemetry") : radarPlaying ? "simulation" : "stopped", live = warThunderEnabled, snapshot = warThunderSnapshot, playing = radarPlaying, step = radarStep, connected = warThunderEnabled ? warThunderSnapshot?.Connected == true : radar.Connected, visible = radarWindow?.IsVisible ?? false, position = new { left = radarWindow?.Left, top = radarWindow?.Top, custom = preferences.RadarPositionCustom, editing = radarPositionEditing },
+        { mode = warThunderEnabled ? (warThunderTestDrive ? "live_test_drive" : "live_own_telemetry") : radarPlaying ? "simulation" : "stopped", live = warThunderEnabled, snapshot = warThunderSnapshot, playing = radarPlaying, step = radarStep, connected = warThunderEnabled ? warThunderSnapshot?.Connected == true : radar.Connected, visible = radarWindow?.IsVisible ?? false, position = new { left = radarWindow is {} rw && double.IsFinite(rw.Left)?(double?)rw.Left:null, top = radarWindow is {} rh && double.IsFinite(rh.Top)?(double?)rh.Top:null, custom = preferences.RadarPositionCustom, editing = radarPositionEditing },
             mapMarkers = WarThunderMapMarkers.Read(warThunderEnabled ? warThunderSnapshot : null), contacts = radar.Contacts, kills = radar.Kills, streak = radar.Streak, streakConfirmed = radar.StreakConfirmed, options = RadarOptions,
             liveKillCapability = warThunderTestDrive && preferences.WarThunderPlayerName.Length > 0 ? "calibrated_chinese_exact_player" : "unverified_disabled",
             liveEnemyCapability = warThunderTestDrive ? "current_test_drive_red_calibrated" : "unverified_disabled", testDrive = warThunderTestDrive, testDriveNearAlerts = warThunderNearAlerts, mapRadius = preferences.RadarMapRadius, size = preferences.RadarSize, ownOverlay = preferences.RadarOwnOverlay, profileNote = warThunderProfileNote, refresh = new { targetPositionHz = preferences.LowPerformanceHud ? 4 : 10, actualPositionHz = WarThunderPositionHz, lastReadMs = warThunderLastReadMs, animationTargetFps = HudMotion ? 60 : 0, metadataTargetHz = 2, renderedFrames = radarWindow?.Surface.DrawCount ?? 0 }, diagnostics = radarDiagnostics }), ct));

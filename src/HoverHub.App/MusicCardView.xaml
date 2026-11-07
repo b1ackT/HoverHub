@@ -1,0 +1,46 @@
+<UserControl x:Class="HoverHub.App.MusicCardView" x:Name="Card" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:HoverHub.App">
+  <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/></UserControl.Resources>
+  <StackPanel Margin="14,10,14,8">
+    <Grid x:Name="Header" Height="46">
+      <Grid.ColumnDefinitions><ColumnDefinition x:Name="CoverColumn" Width="50"/><ColumnDefinition/><ColumnDefinition x:Name="ActionsColumn" Width="62"/></Grid.ColumnDefinitions>
+      <Grid x:Name="CoverBox" Width="40" Height="40" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False">
+        <Grid.Clip><RectangleGeometry Rect="0,0,40,40" RadiusX="8" RadiusY="8"/></Grid.Clip>
+        <Border Background="{StaticResource SurfaceSecondary}"><Image x:Name="FallbackIcon" Width="19" Height="19"/></Border>
+        <Image x:Name="ArtworkImage" Stretch="UniformToFill" Source="{Binding Artwork, NotifyOnTargetUpdated=True}" TargetUpdated="ArtworkTargetUpdated"/>
+        <Image x:Name="OutgoingArtwork" Stretch="UniformToFill" IsHitTestVisible="False"/>
+      </Grid>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,4,0">
+        <TextBlock x:Name="SourceText" Text="{Binding Source}" FontSize="10" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="TitleText" Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+        <TextBlock x:Name="ArtistText" Text="{Binding Artist}" FontSize="11" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+      </StackPanel>
+      <StackPanel x:Name="HeaderActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="HeaderPlay" Command="{Binding ToggleCommand}" ToolTip="{Binding PlayLabel}" AutomationProperties.Name="{Binding PlayLabel}" Width="28" Height="28" Padding="0"><Path Data="{Binding PlayGeometry}" Width="16" Height="16" Stretch="Uniform" Fill="{StaticResource TextPrimary}"/></Button>
+        <Button x:Name="ExpandButton" Command="{Binding ExpandCommand,ElementName=Card}" ToolTip="展开音乐详情" AutomationProperties.Name="展开音乐详情" Width="28" Height="28" Padding="0"><Path x:Name="ExpandGlyph" Data="M 3,6 L 8,11 L 13,6" Width="16" Height="16" Stroke="{StaticResource TextPrimary}" StrokeThickness="1.5" StrokeLineJoin="Round" Stretch="None"/></Button>
+        <Button x:Name="MainButton" Command="{Binding OpenMainCommand,ElementName=Card}" ToolTip="主界面" AutomationProperties.Name="主界面" Width="28" Height="28" Padding="0" Margin="0">
+          <Path Data="M 2,7 L 8,2 L 14,7 M 4,6 L 4,14 L 7,14 L 7,10 L 10,10 L 10,14 L 13,14 L 13,6" Width="16" Height="16" Stroke="{StaticResource TextPrimary}" StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None"/>
+        </Button>
+      </StackPanel>
+    </Grid>
+    <StackPanel x:Name="Details" Visibility="Collapsed" Margin="50,8,0,0">
+      <WrapPanel>
+        <Button x:Name="PreviousButton" Command="{Binding PreviousCommand}" ToolTip="上一曲" AutomationProperties.Name="上一曲" Width="32" Height="30" Padding="0"><Path Data="M 3,3 L 3,13 M 13,3 L 5,8 L 13,13 Z" Width="16" Height="16" Stroke="{StaticResource TextPrimary}" StrokeThickness="1.4" StrokeLineJoin="Round" Stretch="None"/></Button>
+        <Button x:Name="DetailPlay" Command="{Binding ToggleCommand}" ToolTip="{Binding PlayLabel}" AutomationProperties.Name="{Binding PlayLabel}" Width="32" Height="30" Padding="0"><Path Data="{Binding PlayGeometry}" Width="16" Height="16" Stretch="Uniform" Fill="{StaticResource TextPrimary}"/></Button>
+        <Button x:Name="NextButton" Command="{Binding NextCommand}" ToolTip="下一曲" AutomationProperties.Name="下一曲" Width="32" Height="30" Padding="0"><Path Data="M 13,3 L 13,13 M 3,3 L 11,8 L 3,13 Z" Width="16" Height="16" Stroke="{StaticResource TextPrimary}" StrokeThickness="1.4" StrokeLineJoin="Round" Stretch="None"/></Button>
+      </WrapPanel>
+      <ComboBox x:Name="SessionPicker" Visibility="Collapsed" Height="34" Margin="0,8,0,0" FontSize="11"
+                ItemsSource="{Binding SessionChoices,ElementName=Card}" SelectedValuePath="Id"
+                SelectedValue="{Binding SelectedSessionId,ElementName=Card,Mode=OneWay}" SelectionChanged="MediaSourceChanged"
+                ToolTip="优先显示的媒体；暂停或退出后自动回退" AutomationProperties.Name="切换优先媒体">
+        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" MaxWidth="360" TextTrimming="CharacterEllipsis" FontSize="11"/></DataTemplate></ComboBox.ItemTemplate>
+      </ComboBox>
+      <StackPanel x:Name="ProgressSection" Margin="0,12,0,0" Visibility="{Binding HasProgress,Converter={StaticResource VisibleWhenTrue}}">
+        <ProgressBar Visibility="{Binding HasProgress,Converter={StaticResource VisibleWhenTrue}}" Minimum="0" Maximum="1" Value="{Binding Progress,Mode=OneWay}" Height="3"/>
+        <TextBlock Text="{Binding TimeText}" FontSize="10" Foreground="{StaticResource TextSecondary}" Margin="0,6,0,0"/>
+      </StackPanel>
+      <TextBlock x:Name="ControlMessageText" Visibility="{Binding HasControlMessage,Converter={StaticResource VisibleWhenTrue}}" Text="{Binding ControlMessage}" FontSize="10" TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondary}" Margin="0,5,0,0">
+
+      </TextBlock>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

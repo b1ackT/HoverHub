@@ -23,6 +23,7 @@ public partial class MainWindow
         CapsuleWidgetLayoutLabel.Text = $"基础字号 {preferences.CapsuleBaseFont:F0} · {(preferences.CapsuleColumns == 0 ? "自动容量（宽度达到 480 后两行）" : preferences.CapsuleColumns + " 列")}";
         CapsuleHeightPresetLabel.Text = $"胶囊尺寸：{preferences.CapsuleWidth:F0} × {preferences.CapsuleHeight:F0} · " + (preferences.CapsuleRows == 1 ? "固定一行" : preferences.CapsuleRows == 2 ? "固定两行" : "自动行数");
         SyncSelectedWidget(); syncingWidgetEditor = false;
+        if(MainTileEditorHost.Visibility==Visibility.Visible && preferences.Module!="warthunder")mainTileEditor?.Refresh();
     }
     private void SyncSelectedWidget()
     {
@@ -55,12 +56,10 @@ public partial class MainWindow
         router.Register("hud.widgets.open", "打开逐项模块编辑器", (r, ct) => OnUi(r, () =>
         {
             if (editingLayout) return EditInProgress(r);
-            SetModule("settings"); SetView("expanded"); CapsuleWidgetExpander.IsExpanded = true; ShowWithoutActivation();
+            OpenMainTileEditor(); ShowWithoutActivation();
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
             {
-                if (closing || !IsVisible || preferences.Module != "settings" || !CapsuleWidgetExpander.IsExpanded) return;
-                double top = CapsuleWidgetExpander.TransformToAncestor(ModuleContent).Transform(new Point(0, 0)).Y;
-                ContentScroll.ScrollToVerticalOffset(Math.Max(0, top - 4));
+                if (closing || !IsVisible) return;
             });
             return CommandResult.Ok(r, "已打开胶囊模块编辑器。");
         }, ct));

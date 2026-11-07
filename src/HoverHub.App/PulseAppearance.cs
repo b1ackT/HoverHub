@@ -29,6 +29,7 @@ public partial class MainWindow
             pulseSaveTimer.Stop();
             await ExecuteAsync("ui.pulse.style", PulseArguments(ReadPulseControls()));
         };
+        if(preferences.NotificationPulse?.Color==PulseStyle.Default.Color)preferences.NotificationPulse=preferences.NotificationPulse with{Color="#BECDE1"};
         pulseControlsReady = true; RefreshPulseControls();
     }
 
@@ -51,17 +52,17 @@ public partial class MainWindow
                 Read("duration", previous.DurationMs), Read("trail", previous.TrailPercent), (int)laps, enabled == null ? previous.Enabled : enabled == "on");
             if (!style.IsValid) return InvalidPulseStyle(r);
             preferences.PulsePattern = pattern; preferences.UsePulseLapTiming = timing == "laps"; preferences.ScreenEdgePulse = screen == "on"; preferences.PulseSecondsPerLap = seconds;
-            ApplyPulseStyle(style); return CommandResult.Ok(r, "流光样式已保存；按完整圈数／趟数结束。", style);
+            ApplyPulseStyle(style); return CommandResult.Ok(r, "事件柔光颜色／亮度已保存；提示固定 480ms 淡出，不绕圈。", style);
         }, ct));
         router.Register("ui.pulse.reset", "恢复默认流光样式", (r, ct) => OnUi(r, () =>
-        { preferences.UsePulseLapTiming = true; preferences.PulseSecondsPerLap = 1.2; preferences.PulsePattern = "orbit"; preferences.ScreenEdgePulse = false; ApplyPulseStyle(PulseStyle.Default); return CommandResult.Ok(r, "已恢复默认流光样式。", CurrentPulseStyle); }, ct));
+        { preferences.UsePulseLapTiming = true; preferences.PulseSecondsPerLap = 1.2; preferences.PulsePattern = "orbit"; preferences.ScreenEdgePulse = false; ApplyPulseStyle(PulseStyle.Default with{Color="#BECDE1"}); return CommandResult.Ok(r, "已恢复默认流光样式。", CurrentPulseStyle); }, ct));
         router.Register("ui.pulse", "测试当前流光，不发送系统通知", (r, ct) => OnUi(r, () =>
         {
             FlushPulseDraft();
             if (!MotionEnabled) return CommandResult.Fail(r, "motion_disabled", "请先开启动效；系统关闭动画时也无法预览。");
             if (!IsVisible) return CommandResult.Fail(r, "overlay_hidden", "请先显示面板，再测试流光。");
             unreadActivity = true; UpdateSummary(); PulseEdge(true);
-            return CommandResult.Ok(r, "正在测试流光；这只是预览，没有发送系统通知。");
+            return CommandResult.Ok(r, "正在测试 480ms 事件柔光；没有发送系统通知。");
         }, ct));
     }
 
@@ -113,7 +114,7 @@ public partial class MainWindow
         if (!pulseControlsReady) return;
         PulseToggleButton.Content = CurrentPulseStyle.Enabled ? "开启" : "关闭";
         PulseTestButton.IsEnabled = MotionEnabled;
-        PulseHelpText.Text = MotionEnabled ? "测试播放一次，自动提示关闭时也可预览。" : "先开启动效才能测试；也会遵循系统动画设置。";
+        PulseHelpText.Text = MotionEnabled ? "新事件以 480ms 柔光淡出，不沿边框移动；播放进度独立显示。" : "先开启动效才能测试；也会遵循系统动画设置。";
     }
     private void PulseControlChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -147,19 +148,7 @@ public partial class MainWindow
         if (!MotionEnabled || !IsVisible || !preview && (!CurrentPulseStyle.Enabled || editingLayout)) return;
         long now = Environment.TickCount64;
         if (!preview && (PulsePath.Visibility == Visibility.Visible || screenPulses.Count > 0 || now - lastPulse < 300)) return;
-        StopPulse(); pulsePreviewing=preview; lastPulse = now;
-        var style = CurrentPulseStyle;
-        UpdateWindowShape();
-        PulseLayer.Visibility = Visibility.Visible; PulsePath.Visibility = Visibility.Visible;
-        if (preferences.ScreenEdgePulse)
-            foreach (var screen in System.Windows.Forms.Screen.AllScreens)
-            {
-                var window = new ScreenPulseWindow(screen.Bounds, style, preferences.PulsePattern, PulseCycleMs, preferences.CornerPercent, preferences.WindowOpacityPercent);
-                nint tracked = 0;
-                window.SourceInitialized += (_, _) => { tracked = new System.Windows.Interop.WindowInteropHelper(window).Handle; foreground?.Track(tracked); };
-                screenPulses.Add(window); window.Closed += (_, _) => { screenPulses.Remove(window); foreground?.Untrack(tracked); }; window.Show();
-            }
-        PulseRendering.Start(PulseTrack, PulseHalo, PulsePath, ActualWidth, ActualHeight, CurrentCornerRadius, style, preferences.PulsePattern, PulseCycleMs, CompleteMainPulse);
+        lastPulse=now;StartAccentFlash(null,true);
     }
     private void StopPulse()
     {
@@ -172,6 +161,7 @@ public partial class MainWindow
         pulsePreviewing=false;
         PulseHalo.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
         PulsePath.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        PulseTrack.Visibility=Visibility.Collapsed;PulseTrack.Opacity=1;
         PulsePath.Visibility = Visibility.Collapsed; PulseLayer.Visibility = Visibility.Collapsed;
     }
     private async void PulseLapClick(object sender, RoutedEventArgs e) => await ExecuteAsync("ui.pulse.style", new { timing = preferences.UsePulseLapTiming ? "duration" : "laps" });

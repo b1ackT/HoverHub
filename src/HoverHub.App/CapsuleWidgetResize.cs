@@ -81,7 +81,7 @@ public partial class MainWindow
             {
                 var widget=Widgets.First(x=>x.Id==cell.Id);
                 double font=Math.Min(plan.FontSize*widget.FontScale,Math.Max(4,(plan.RowHeight-4)/1.4));
-                view.Value.FontSize=font; view.Label.FontSize=Math.Clamp(font*.7,8,18); view.Label.MaxWidth=Math.Max(12,cell.Width*.38);
+                view.Value.FontSize=font; view.Viewport.Height=Math.Ceiling(font*1.4); view.Label.FontSize=Math.Clamp(font*.7,8,18); view.Label.MaxWidth=Math.Max(12,cell.Width*.38);
             }
         }
     }

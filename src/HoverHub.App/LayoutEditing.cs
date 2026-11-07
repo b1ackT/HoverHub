@@ -50,7 +50,7 @@ public partial class MainWindow
         }, ct));
     }
 
-    private double LayoutMaxWidth => Math.Max(340, Math.Min(1200, SystemParameters.WorkArea.Width - 20));
+    private double LayoutMaxWidth => Math.Max(1, Math.Min(1200, CurrentHudWorkArea().Width - 16));
     private Size LayoutLimits() => preferences.DisplayMode switch
     {
         "micro" => new Size(88, 32), "capsule" => new Size(160, 40), _ => new Size(300, 220)
@@ -74,8 +74,10 @@ public partial class MainWindow
         double defaultWidth = preferences.DisplayMode switch { "micro" => 88, "capsule" => 200, _ => 340 };
         // Automatic expanded height may be smaller than the minimum for manual resizing.
         double minHeight = preferences.DisplayMode == "expanded" && preferences.ExpandedHeight <= 0 ? 1 : limits.Height;
-        return new(ValidDimension(width, defaultWidth, limits.Width, LayoutMaxWidth),
-            ValidDimension(height, contentHeight, minHeight, MaxHeight));
+        var work=CurrentHudWorkArea();
+        var measured=new Size(ValidDimension(width,defaultWidth,Math.Min(limits.Width,LayoutMaxWidth),LayoutMaxWidth),
+            ValidDimension(height,contentHeight,Math.Min(minHeight,work.Height-16),Math.Min(MaxHeight,work.Height-16)));
+        return HudSizeResolver.FitMeasured(measured,new Size(work.Width-16,work.Height-16),System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX);
     }
 
     private void BeginLayoutEdit()
@@ -116,9 +118,10 @@ public partial class MainWindow
         ShellBorder.IsHitTestVisible = true;
         if (!save)
         {
-            Width = originalLayout.Width; Height = originalLayout.Height; Left = originalLayout.Left; Top = originalLayout.Top;
-            appearanceWidth = Width; appearanceHeight = Height; UpdateLayout(); UpdateWindowShape(); SavePosition(); return;
+            CommitHudBounds(originalLayout);
+            appearanceWidth = Width; appearanceHeight = Height; hudLogicalBounds=hudAnchorBounds=originalLayout; UpdateLayout(); UpdateWindowShape(); SavePosition(); return;
         }
+        hudLogicalBounds=hudAnchorBounds=new Rect(Left,Top,Width,Height);hudRestBounds=capsuleNoticeRest=null;
         appearanceWidth = double.NaN; appearanceHeight = double.NaN;
         ResizeAppearance(false);
         SavePosition();
@@ -126,10 +129,10 @@ public partial class MainWindow
 
     private void ApplyLayout(Rect rect)
     {
-        var bounds = SystemParameters.WorkArea;
-        Width = rect.Width; Height = rect.Height;
-        Left = Math.Clamp(rect.Left, bounds.Left, Math.Max(bounds.Left, bounds.Right - Width));
-        Top = Math.Clamp(rect.Top, bounds.Top, Math.Max(bounds.Top, bounds.Bottom - Height));
+        var bounds = CurrentHudWorkArea();
+        double width=Math.Min(rect.Width,bounds.Width-8),height=Math.Min(rect.Height,bounds.Height-8);
+        CommitHudBounds(new Rect(Math.Clamp(rect.Left,bounds.Left,Math.Max(bounds.Left,bounds.Right-width)),
+            Math.Clamp(rect.Top,bounds.Top,Math.Max(bounds.Top,bounds.Bottom-height)),width,height));
         LayoutSizeLabel.Text = $"{Width:F0} × {Height:F0} DIP";
         LayoutSizeLabel.Visibility = Height >= 90 || Width >= 160 ? Visibility.Visible : Visibility.Collapsed;
         LayoutHelpLabel.Visibility = Height >= 120 && Width >= 200 ? Visibility.Visible : Visibility.Collapsed;
@@ -158,7 +161,7 @@ public partial class MainWindow
         double dy = (pointer.Y - dragPointer.Y) / dpi.DpiScaleY;
         if (edge == "move") { ApplyLayout(new Rect(dragLayout.Left + dx, dragLayout.Top + dy, dragLayout.Width, dragLayout.Height)); return; }
         var limits = LayoutLimits();
-        var bounds = SystemParameters.WorkArea;
+        var bounds = CurrentHudWorkArea();
         double left = dragLayout.Left, top = dragLayout.Top, width = dragLayout.Width, height = dragLayout.Height;
         if (edge.Contains("left")) { width = Math.Clamp(dragLayout.Width - dx, limits.Width, Math.Min(LayoutMaxWidth, dragLayout.Right - bounds.Left)); left = dragLayout.Right - width; }
         if (edge.Contains("right")) width = Math.Clamp(dragLayout.Width + dx, limits.Width, Math.Min(LayoutMaxWidth, bounds.Right - left));

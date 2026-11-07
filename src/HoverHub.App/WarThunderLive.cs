@@ -45,23 +45,24 @@ public partial class MainWindow
         StopRadarReplay(); radar.Clear(); warThunderSampleTimes.Clear(); warThunderLastReadMs = 0; warThunder.ResetSession(); warThunderKillPrimed = baselineDamageId.HasValue; warThunderRecoveryBaseline = baselineDamageId; warThunderDisconnectedSince = null; warThunderPendingHud.Clear(); warThunderSeenHud.Clear(); warThunderSnapshot = null; EnsureRadarWindow();
         ResetTeamStreakSession(); ResetPlayerStatsSession();
         ResetCopilotSession();
-        ResetDogtagSession();
+        ResetDogtagSession();ResetHudKillFeedback();
         warThunderUiRecords.Clear(); warThunderUiMapKey = "";
         radarWindow!.Surface.Live = null; radarWindow.Surface.Motion.Clear();
         warThunderTestDrive = testDrive; warThunderBoundMap = warThunderBoundVehicle = warThunderProfileNote = ""; warThunderNearAlerts = 0;
         warThunderEnabled = true; warThunderCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token); ++warThunderEpoch;
         radarWindow!.Surface.LiveMode = true; radarWindow.Title = "HoverHub · 战雷 8111 实时自身数据";
         ApplyRadarVisuals(); WarThunderLiveButton.Content = "停止 8111 实时读取";
-        await PollWarThunder(); if (warThunderEnabled) warThunderTimer.Start();
+        ResetWarThunderChat();await PollWarThunder(); if (warThunderEnabled) warThunderTimer.Start();
     }
     private void StopWarThunder()
     {
+        StopWarThunderChat();StopAirRadar();StopRwr();
         CancelCopilotWork();
         ++warThunderEpoch; warThunderEnabled = false; warThunderTestDrive = false; warThunderTimer.Stop(); warThunderAnimation.Stop(); warThunderCancellation?.Cancel(); warThunderCancellation?.Dispose(); warThunderCancellation = null;
         SuspendMinimap();
         if (radarWindow != null) radarWindow.Surface.LiveMode = false;
         if (WarThunderLiveButton != null) WarThunderLiveButton.Content = "连接 8111 · 实时自身数据";
-        UpdateWarThunderPanel();
+        UpdateWarThunderPanel();UpdateTacticalMaps();
     }
     private async Task PollWarThunder()
     {
@@ -83,7 +84,7 @@ public partial class MainWindow
     private void ApplyWarThunderSnapshot(WarThunderSnapshot snapshot)
     {
         var previous = warThunderSnapshot; warThunderSnapshot = snapshot;
-        ProcessDogtags(snapshot);
+        ProcessHudKillFeedback(snapshot);ProcessDogtags(snapshot);
         ProcessCopilot(snapshot);
         ProcessTeamStreaks(snapshot); ProcessPlayerStats(snapshot);
             if (warThunderTestDrive)
@@ -126,7 +127,6 @@ public partial class MainWindow
                     radarFrameTime = snapshot.Time;
                     foreach (var item in events.Where(x => x.Kind == "kill"))
                     {
-                        PublishInformation("radar-trial", "radar:test-drive", recovering ? "恢复试驾 KILL +1" : "试驾 KILL +1", item.Target + $" · STREAK {(radar.StreakConfirmed ? "" : "?")}{radar.Streak}");
                         string sound = radar.Streak >= 2 ? preferences.RadarStreakSound : preferences.RadarKillSound;
                         if (!recovering && !preferences.InformationQuiet && sound.Length > 0 && System.IO.File.Exists(sound) && snapshot.Time - radarSoundTime > TimeSpan.FromSeconds(1))
                         { radarSoundTime = snapshot.Time; radarAudio.Stop(); radarAudio.Open(new Uri(sound)); radarAudio.Volume = preferences.RadarVolume / 100; radarAudio.Play(); }
@@ -165,7 +165,7 @@ public partial class MainWindow
         radarWindow.Surface.TestDriveTargets = warThunderTestDrive; radarWindow.Surface.Model = radar; radarWindow.Surface.Options = RadarOptions;
         radarWindow.Surface.Now = radar.Connected ? DateTimeOffset.UtcNow : radarFrameTime; radarWindow.Surface.Animate = HudMotion;
         if (radarPositionEditing) { warThunderAnimation.Stop(); return; }
-        if (!IsVisible || editingLayout || preferences.Module == "warthunder" && !warThunderTestDrive && !preferences.RadarOwnOverlay && !visualGhostSettings.Enabled) { warThunderAnimation.Stop(); radarWindow.Hide(); return; }
+        if (!IsVisible || editingLayout || preferences.Module!="warthunder" || !preferences.RadarOwnOverlay && !visualGhostSettings.Enabled) { warThunderAnimation.Stop(); radarWindow.Hide(); return; }
         if (!radarWindow.IsVisible) radarWindow.Show();
         bool animate = warThunderTestDrive && radar.Connected && HudMotion && (radarWindow.Surface.Motion.Active(DateTimeOffset.UtcNow) || radar.Contacts.Any(x => x.Lost != null || DateTimeOffset.UtcNow - x.FirstSeen < TimeSpan.FromMilliseconds(450)));
         if (animate) warThunderAnimation.Start(); else warThunderAnimation.Stop();

@@ -13,8 +13,8 @@ public sealed class HudPresentation
         double seconds, DateTimeOffset now)
     {
         if (!double.IsFinite(seconds) || seconds is < 1 or > 120) throw new ArgumentException("Invalid dwell.");
-        string channel = category switch { "music" => "music", "volume" => "volume", "system-state" or "operation" => "state", _ => "message" };
-        int priority = channel switch { "music" => 50, "volume" => 70, "state" => category == "operation" ? 10 : 40, _ => important ? 100 : 60 };
+        string channel = category switch { "music" => "music", "volume" => "volume", "kill"=>"combat", "system-state" or "operation" => "state", _ => "message" };
+        int priority = channel switch { "combat"=>110, "music" => 50, "volume" => 70, "state" => category == "operation" ? 10 : 40, _ => important ? 100 : 60 };
         var notice = new HudNotice(id, category, source, title, body, priority, now.AddSeconds(seconds), ++sequence);
         channels[channel] = notice; return notice;
     }

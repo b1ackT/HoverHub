@@ -13,7 +13,8 @@ public partial class MainWindow
     {
         if (!animate || !IsLoaded || !HudMotion || UnifiedOwnsShell || ActualWidth < 1 || ActualHeight < 1) return;
         ++baseTransitionGeneration;
-        var image = new RenderTargetBitmap((int)Math.Ceiling(ActualWidth), (int)Math.Ceiling(ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        var dpi=VisualTreeHelper.GetDpi(this);
+        var image = new RenderTargetBitmap((int)Math.Ceiling(ActualWidth*dpi.DpiScaleX), (int)Math.Ceiling(ActualHeight*dpi.DpiScaleY), 96*dpi.DpiScaleX, 96*dpi.DpiScaleY, PixelFormats.Pbgra32);
         image.Render(BaseHudContent); image.Render(BaseTransitionLayer); image.Freeze();
         BaseTransitionLayer.Children.Clear();
         BaseTransitionLayer.Children.Add(new Image { Source = image, Stretch = Stretch.None, Width = ActualWidth, Height = ActualHeight, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center });

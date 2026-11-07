@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -103,6 +103,14 @@ internal sealed class ScreenPulseWindow : Window
             if(!followsNotice) PulseRendering.Start(track, halo, head, bounds.Width / dpi.DpiScaleX, bounds.Height / dpi.DpiScaleY, 18 * cornerPercent / 100, style, pattern, cycleMs, Close);
         });
         Closed += (_, _) => { halo.BeginAnimation(Shape.StrokeDashOffsetProperty, null); head.BeginAnimation(Shape.StrokeDashOffsetProperty, null); };
+    }
+    internal void AccentFlash(PulseStyle style,double cornerPercent,double opacity)
+    {
+        if(!IsVisible)return;
+        halo.Visibility=head.Visibility=Visibility.Collapsed;
+        track.Data=PulseRendering.Geometry(ActualWidth,ActualHeight,18*cornerPercent/100,1.2,"orbit");
+        track.Stroke=new SolidColorBrush((Color)ColorConverter.ConvertFromString(style.Color));track.StrokeThickness=1.25;
+        track.StrokeDashArray=null;track.Opacity=.35*style.Brightness/100*Math.Clamp(opacity,0,1);
     }
     internal void NoticeProgress(PulseStyle style,string pattern,double cycleMs,double cornerPercent,double elapsed,double remaining,bool motion)
     { if(IsVisible) PulseRendering.Progress(track,halo,head,ActualWidth,ActualHeight,18*cornerPercent/100,style,pattern,cycleMs,elapsed,remaining,motion); }

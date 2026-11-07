@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -14,7 +14,7 @@ namespace HoverHub.App;
 public partial class MainWindow : Window
 {
     private readonly CommandRouter router;
-    private readonly MediaService media = new();
+    private readonly IMediaSessionAdapter media = new GsmtcMediaSessionAdapter();
     private readonly Preferences preferences = Preferences.Load();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
@@ -33,7 +33,8 @@ public partial class MainWindow : Window
     {
         this.router = router;
         InitializeComponent();
-        MaxHeight = Math.Max(220, SystemParameters.WorkArea.Height - 40);
+        CapsuleDragGlyph.Source=AmbientDesign.IconSource("radar");
+        MaxHeight = Math.Max(220, SystemParameters.VirtualScreenHeight - 16);
         VideoPlaceholder.Text = "还没有视频";
         RestorePosition();
         InitializeAppearance();
@@ -42,7 +43,7 @@ public partial class MainWindow : Window
         InitializeNotifications();
         InitializeHud();
         InitializeWindowVisuals();
-        InitializeMediaSelection();
+        InitializeMediaSelection();InitializeMusicDiagnostics();
         InitializeFileDiagnostics();
         InitializeAdaptiveLayout();
         InitializeCapsuleWidgets();
@@ -51,7 +52,7 @@ public partial class MainWindow : Window
         InitializeAmbient();
         InitializeRadar();
         InitializeCopilot();
-        InitializeTeamStreaks(); InitializePlayerStats(); InitializeVisualGhost();
+        InitializeTeamStreaks(); InitializePlayerStats(); InitializeWarThunderChat(); InitializeWarThunderDisplay();InitializeAirRadar();InitializeRwr();InitializeTerrainContours();InitializeVisualGhost();
         InitializeMailCodes();
         InitializeCapsuleProgress();
         RegisterCommands();
@@ -269,29 +270,12 @@ public partial class MainWindow : Window
             if (refreshAgain) return; // A newer metadata event arrived while reading: coalesce to one trailing read.
             mediaStates = states;
             ObserveMusicInformation(states);
-            UpdateMediaChoices();
+            UpdateMediaChoices();UpdateMusicDiagnostics();
             UpdateLyricsForMedia();
-            MediaCards.Children.Clear();
             MediaHint.Text = states.Length == 0 ? "等待播放器连接" : $"已连接 {states.Length} 个播放器";
             MediaHint.Visibility = states.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             MediaEmpty.Visibility = states.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            foreach (var state in states)
-            {
-                var stack = new StackPanel();
-                stack.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(state.Title) ? state.App : state.Title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold });
-                stack.Children.Add(new TextBlock { Text = $"{state.Artist} · {PlaybackLabel(state.Playback)}", FontSize = 12, Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 4, 0, 12) });
-                var controls = new WrapPanel();
-                Add("上一曲", "media.previous", state.CanPrevious); Add("播放", "media.play", state.CanPlay);
-                Add("暂停", "media.pause", state.CanPause); Add("下一曲", "media.next", state.CanNext);
-                stack.Children.Add(controls);
-                MediaCards.Children.Add(new Border { BorderBrush = (Brush)FindResource("Outline"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 4, 0, 14), Margin = new Thickness(0, 0, 0, 12), Child = stack });
-                void Add(string label, string command, bool enabled)
-                {
-                    var button = new Button { Content = label, IsEnabled = enabled, Padding = new Thickness(10, 6, 10, 6) };
-                    button.Click += async (_, _) => await ExecuteAsync(command, new { session = state.Id });
-                    controls.Children.Add(button);
-                }
-            }
+            RenderMediaSessionCards();
             UpdateSummary(); ResizeAppearance(false);
         }
         catch (OperationCanceledException) { }
@@ -340,20 +324,22 @@ public partial class MainWindow : Window
     }
 
     private void DragHeader(object sender, MouseButtonEventArgs e)
-    { if (e.ChangedButton == MouseButton.Left) { try { DragMove(); } catch (InvalidOperationException) { } e.Handled = true; } }
+    { if (e.ChangedButton == MouseButton.Left) { try { hudMorph?.Freeze();hudUserDragging=true;DragMove(); } catch (InvalidOperationException) { } finally { hudUserDragging=false;hudLogicalBounds=hudAnchorBounds=new Rect(Left,Top,hudRestSize.Width,hudRestSize.Height);SavePosition(); } e.Handled = true; } }
     private void RestorePosition()
     {
         double left = double.IsFinite(preferences.Left) ? preferences.Left : 36;
         double top = double.IsFinite(preferences.Top) ? preferences.Top : 80;
-        Left = Math.Clamp(left, SystemParameters.VirtualScreenLeft, Math.Max(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - Width));
-        double visibleHeight = IsLoaded ? Math.Max(80, ActualHeight) : 80;
-        Top = Math.Clamp(top, SystemParameters.VirtualScreenTop, Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - visibleHeight));
+        var work=handle==0?new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight):CurrentHudWorkArea();
+        double x=Math.Clamp(left,work.Left,Math.Max(work.Left,work.Right-Width));
+        double y=Math.Clamp(top,work.Top,Math.Max(work.Top,work.Bottom-Math.Max(80,Height)));
+        CommitHudBounds(new Rect(x,y,Width,Height));
+        if(IsLoaded)hudLogicalBounds=hudAnchorBounds=new Rect(x,y,hudRestSize.Width,hudRestSize.Height);
     }
-    private void SavePosition() { if (editingLayout || widgetResizeEditing || miniHudActive || UnifiedOwnsShell || resizingAppearance) return; preferences.Left = Left; preferences.Top = Top; preferences.Save(); }
+    private void SavePosition() { if (editingLayout || widgetResizeEditing || miniHudActive || UnifiedOwnsShell || resizingAppearance || hudUserDragging) return; preferences.Left = Left; preferences.Top = Top; preferences.Save(); }
     private void Cleanup()
     {
         if (lifetime.IsCancellationRequested) return;
-        artworkRequest?.Cancel(); hudMorph?.Finish(); ambientTimer.Stop(); CleanupCapsuleProgress(); CleanupMailCodes(); CleanupTeamStreaks(); CleanupPlayerStats(); CleanupCopilot(); CleanupRadar(); CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
+        CleanupMusicViewModels(); hudMorph?.Finish(); ambientTimer.Stop(); CleanupCapsuleProgress(); CleanupMailCodes(); CleanupTeamStreaks(); CleanupPlayerStats(); CleanupCopilot(); CleanupRadar(); CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
         router.Completed -= ActivityCompleted; media.Changed -= MediaChanged;
         media.Dispose(); Video.Close(); foreground?.Dispose();
         Native.UnregisterHotKey(handle, 1); Native.UnregisterHotKey(handle, 2); Native.UnregisterHotKey(handle, 3); process.Dispose();

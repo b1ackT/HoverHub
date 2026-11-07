@@ -14,7 +14,7 @@ public partial class MainWindow
             if (!IsVisible || !unifiedActive) return CommandResult.Fail(r, "not_visible", "当前没有显示重要信息。");
             UpdateLayout();
             var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(UnifiedHudHost.ActualWidth), (int)Math.Ceiling(UnifiedHudHost.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-            bitmap.Render((System.Windows.Media.Visual?)notificationHud?.Content ?? UnifiedHudHost); var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            bitmap.Render(UnifiedHudHost); var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
             using var file = new FileStream(path, FileMode.CreateNew); encoder.Save(file); return CommandResult.Ok(r, "重要信息预览已保存。");
         }, ct));
         router.Register("information.publish", "按来源规则发布信息（本机）", (r, ct) => OnUi(r, () =>
@@ -64,6 +64,6 @@ public partial class MainWindow
                 preferences.Save(); UpdateInformationControls(); return CommandResult.Ok(r, "信息偏好已保存。");
             }, ct));
         router.Register("information.clear", "清空本机信息历史与当前提示", (r, ct) => OnUi(r, () =>
-        { information.Clear(); hudPresentation.Clear(); hudDetail = hudPinned = false; TickAmbient(); RenderInformation(); SaveInformationHistory(); historyRenderKey = ""; RenderInformationHistory(); return CommandResult.Ok(r, "信息历史已清空。"); }, ct));
+        { information.Clear(); hudPresentation.Clear();unifiedNotice=null;hudHoverHoldUntil=default;hudDetail = hudPinned = false; TickAmbient(); RenderInformation(); SaveInformationHistory(); historyRenderKey = ""; RenderInformationHistory(); return CommandResult.Ok(r, "信息历史已清空。"); }, ct));
     }
 }

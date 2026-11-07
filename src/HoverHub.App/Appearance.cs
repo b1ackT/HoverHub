@@ -23,6 +23,22 @@ public partial class MainWindow
 
     private void InitializeAppearance()
     {
+        if(preferences.AmbientDesignRevision<1)
+        {
+            if(preferences.CapsuleProgressColor=="#89B4FA")preferences.CapsuleProgressColor="#97A8EE";
+            if(preferences.CapsuleProgressFillColor=="#71D7BE")preferences.CapsuleProgressFillColor="#8FD2B5";
+            preferences.AmbientDesignRevision=1;
+        }
+        if(preferences.AmbientDesignRevision<2)
+        {
+            if(preferences.CapsuleProgressColor=="#97A8EE")preferences.CapsuleProgressColor="#BECDE1";
+            if(preferences.CapsuleProgressFillColor=="#8FD2B5")preferences.CapsuleProgressFillColor="#BCCFBE";
+            if(preferences.AmbientColor=="#71D7BE")preferences.AmbientColor="#BCCFBE";
+            if(preferences.NotificationPulse?.Color=="#97A8EE")preferences.NotificationPulse=preferences.NotificationPulse with{Color="#BECDE1"};
+            preferences.AmbientDesignRevision=2;
+        }
+        preferences.DisplayMode="capsule";preferences.EntryMode="capsule";preferences.Compact=true;
+        if(preferences.Module=="settings")preferences.Module="media";
         if (preferences.Module is not ("media" or "video" or "activity" or "warthunder" or "settings")) preferences.Module = "media";
         if (preferences.EntryMode is not ("micro" or "capsule")) preferences.EntryMode = "capsule";
         if (preferences.DisplayMode is not ("micro" or "capsule" or "expanded")) preferences.DisplayMode = "capsule";
@@ -84,6 +100,7 @@ public partial class MainWindow
     {
         if(widgetResizeEditing && mode!="capsule") SetWidgetResizeEditing(false);
         if (editingLayout) return;
+        if(IsLoaded && mode!="expanded" && preferences.DisplayMode=="expanded")SuppressHoverAfterCollapse();
         CaptureBaseTransition(animate);
         miniHudActive = false; capsuleHoverTimer.Stop(); capsuleLeaveTimer.Stop(); MiniHudContent.Visibility = Visibility.Collapsed;
         hudDetail = hudPinned = false;
@@ -96,7 +113,6 @@ public partial class MainWindow
         CompactHeader.ColumnDefinitions[2].Width = new GridLength(mode == "micro" ? 0 : 30);
         QuickAction.Visibility = mode == "micro" ? Visibility.Collapsed : Visibility.Visible;
         CapsuleSummary.Visibility = mode == "micro" ? Visibility.Collapsed : Visibility.Visible;
-        ShellBorder.CornerRadius = new CornerRadius(mode == "expanded" ? 14 : mode == "micro" ? 16 : 20);
         if (mode == "expanded" && preferences.Module == "activity") { unreadActivity = false; AcknowledgeNotifications(); }
         UpdateSummary(); ResizeAppearance(animate); UpdateWindowShape(); PlayBaseTransition(animate);
         if (IsLoaded) preferences.Save();
@@ -107,7 +123,8 @@ public partial class MainWindow
         if (editingLayout) return;
         CaptureBaseTransition(animate);
         preferences.Module = module;
-        if (module != "warthunder") SuspendMinimap();
+        MainTileEditorHost.Visibility=Visibility.Collapsed;
+        if (module != "warthunder") { SuspendMinimap();radarWindow?.Hide();StopAirRadar();StopRwr(); }
         else UpdateMinimap();
         foreach (var (name, panel, tab) in new (string, FrameworkElement, Button)[]
         {
@@ -123,6 +140,7 @@ public partial class MainWindow
         if (module == "activity" && !preferences.Compact) AcknowledgeNotifications();
         UpdateWarThunderPanel();
         ContentScroll.ScrollToTop();
+        if(module=="settings" && mainTileEditorReady){OpenMainTileEditor();MainHudSettings.IsExpanded=true;}
         ResizeAppearance(animate); UpdateSummary(); PlayBaseTransition(animate);
         if (IsLoaded) preferences.Save();
     }
@@ -130,20 +148,31 @@ public partial class MainWindow
     private void ResizeAppearance(bool animate)
     {
         if (closing || editingLayout) return;
+        if(preferences.Compact)
+        {
+            // Hidden control-center trees do not participate in capsule sizing.
+            var compact=PreferredLayout(preferences.DisplayMode=="micro"?32:40);
+            CompactHeader.Height=widgetResizeEditing?Math.Max(30,widgetResizeBaseSize.Height-2):miniHudActive?Math.Max(30,capsuleMiniBaseSize.Height-2):compact.Height-2;
+            RedirectRestLayout(compact.Width,compact.Height,animate);return;
+        }
         double targetWidth = PreferredLayout(220).Width;
         ContentScroll.MaxHeight = Math.Max(32, MaxHeight - 158);
         // Measure the active body directly. ScrollViewer can retain its previous viewport
         // in DesiredSize after switching modules, so it must not size the native window.
         FrameworkElement activePanel = preferences.Module switch
         { "video" => VideoPanel, "activity" => ActivityPanel, "settings" => SettingsPanel, "warthunder" => WarThunderPanel, _ => MediaPanel };
+        if(MainTileEditorHost.Visibility==Visibility.Visible)activePanel=MainTileEditorHost;
         var constraint = new Size(targetWidth - 32, double.PositiveInfinity);
+        HudSizeResolver.PrepareBindings(activePanel);
         foreach (var element in new FrameworkElement[] { activePanel, ExpandedHeader, ModuleTabs, PanelFooter })
-        { element.InvalidateMeasure(); element.Measure(constraint); }
+            element.Measure(constraint);
         double expandedHeight = 2 + ExpandedHeader.DesiredSize.Height + ModuleTabs.DesiredSize.Height +
             Math.Min(ContentScroll.MaxHeight, activePanel.DesiredSize.Height) + PanelFooter.DesiredSize.Height;
         automaticExpandedHeight = expandedHeight;
         var preferred = PreferredLayout(preferences.DisplayMode switch { "micro" => 32, "capsule" => 40, _ => expandedHeight });
         double targetHeight = preferred.Height;
+        if(preferences.Module=="media" && MainTileEditorHost.Visibility!=Visibility.Visible)
+            targetHeight=Math.Min(targetHeight,Math.Clamp(expandedHeight,160,MaxHeight));
         if (preferences.Compact) CompactHeader.Height = widgetResizeEditing ? Math.Max(30,widgetResizeBaseSize.Height-2) : miniHudActive ? Math.Max(30,capsuleMiniBaseSize.Height-2) : targetHeight - 2;
         else ContentScroll.MaxHeight = Math.Max(32, targetHeight - (expandedHeight - Math.Min(ContentScroll.MaxHeight, activePanel.DesiredSize.Height)));
         hudRestScrollHeight = ContentScroll.MaxHeight;
@@ -152,18 +181,16 @@ public partial class MainWindow
 
     private void AppearanceSizeChanged(object sender, SizeChangedEventArgs e) { UpdateWindowShape(); if (editingLayout && preferences.DisplayMode == "capsule") RenderCapsuleWidgets(Width, Height); }
 
-    private void UpdateWindowShape()
+    private void UpdateWindowShape() => hudMorph?.RefreshShape();
+    private void ApplyHudShape(Size size,double radius)
     {
-        if (handle == 0 || ActualWidth <= 0 || ActualHeight <= 0) return;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        double radius = CurrentCornerRadius;
-        if(Shell.Clip is not RectangleGeometry clip) { clip=new RectangleGeometry(); Shell.Clip=clip; }
-        clip.Rect=new Rect(0,0,ActualWidth,ActualHeight); clip.RadiusX=clip.RadiusY=radius;
-        ShellBorder.CornerRadius = new CornerRadius(radius);
-        if(hudMorph?.Running==true) return;
-        nint region = Native.CreateRoundRectRgn(0, 0, (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX) + 1,
-            (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY) + 1, (int)(radius * 2 * dpi.DpiScaleX), (int)(radius * 2 * dpi.DpiScaleY));
-        if (region != 0 && Native.SetWindowRgn(handle, region, true) == 0) Native.DeleteObject(region);
+        // Border paints the curved edge; one reused WPF clip protects the children.
+        // No integer Win32 region, no native/WPF silhouette switch at animation end.
+        radius=Math.Clamp(radius,0,Math.Min(size.Width,size.Height)/2);
+        if(Shell.Clip is not RectangleGeometry clip){clip=new RectangleGeometry();Shell.Clip=clip;}
+        clip.Rect=new Rect(size);clip.RadiusX=clip.RadiusY=radius;
+        ShellBorder.CornerRadius=new CornerRadius(radius);
+        ShellBorder.BorderThickness=new Thickness(1/VisualTreeHelper.GetDpi(this).DpiScaleX);
         UpdatePulseGeometry(radius);
     }
 
@@ -173,7 +200,6 @@ public partial class MainWindow
         StopPulse();
         StopSummaryScroll(); StopWidgetMotion();
         BeginAnimation(WidthProperty, null); BeginAnimation(HeightProperty, null);
-        if (!editingLayout && double.IsFinite(appearanceWidth)) { Width = appearanceWidth; Height = appearanceHeight; }
         ModuleContent.BeginAnimation(OpacityProperty, null);
         ContentTranslate.BeginAnimation(TranslateTransform.YProperty, null);
         resizeEnd.Stop(); resizingAppearance = false;
@@ -182,6 +208,7 @@ public partial class MainWindow
     private void UpdateSummary()
     {
         var current = SummaryMedia();
+        CapsuleDragGlyph.Source=AmbientDesign.IconSource(preferences.Module=="warthunder"?"radar":"music-note");
         string mediaText = UseLocalVideoSummary ? (videoState == "failed" ? "视频加载失败" : System.IO.Path.GetFileName(videoPath)!)
             : CapsuleShowsLyrics && lyricSummary.Length > 0 ? lyricSummary
             : current != null ? (string.IsNullOrWhiteSpace(current.Title) ? "媒体已连接" : current.Title)
@@ -189,16 +216,19 @@ public partial class MainWindow
         capsuleFullSummary = preferences.CapsuleContent == "hud" ? metricSummary : preferences.CapsuleContent == "combined" ? mediaText + " · " + metricSummary : mediaText;
         string fitted = FittedHud(mediaText);
         SummaryText.Text = preferences.CapsuleContent == "hud" ? fitted : preferences.CapsuleContent == "combined" && fitted.Length > 0 ? mediaText + " · " + fitted : mediaText;
-        SummaryText.ToolTip = (current?.App ?? "HoverHub") + "\n" + current?.Title + "\n" + capsuleFullSummary;
+        SummaryText.ToolTip = (current?.Music.Source ?? "HoverHub") + "\n" + current?.Title + "\n" + capsuleFullSummary;
         UpdateLyricsActivity();
         UnreadDot.Visibility = unreadActivity ? Visibility.Visible : Visibility.Collapsed;
         // Capsule keeps the dot at the end of its summary; micro uses the whole middle slot.
         UnreadDot.HorizontalAlignment = preferences.DisplayMode == "micro" ? HorizontalAlignment.Center : HorizontalAlignment.Right;
         UnreadDot.Margin = preferences.DisplayMode == "micro" ? new Thickness(0) : new Thickness(0, 0, 3, 0);
-        QuickAction.ToolTip = "当前媒体播放／暂停";
-        QuickAction.IsEnabled = UseLocalVideoSummary ? videoReady : current is { CanPlay: true } || current is { CanPause: true };
-        bool playing = UseLocalVideoSummary ? !paused : current?.Playback == "Playing";
-        QuickGlyph.Data = Geometry.Parse(playing ? "M 3,2 L 6,2 L 6,12 L 3,12 Z M 9,2 L 12,2 L 12,12 L 9,12 Z" : "M 4,2 L 12,7 L 4,12 Z");
+        var musicModel=preferences.Module!="warthunder" && !UseLocalVideoSummary && current!=null?GetMusicViewModel(current):null;
+        BindCompactMusic(musicModel);
+        if(musicModel==null)
+        {
+            QuickAction.ToolTip="当前媒体播放／暂停";QuickAction.IsEnabled=UseLocalVideoSummary && videoReady;
+            QuickGlyph.Data=Geometry.Parse(UseLocalVideoSummary && !paused?"M 3,2 L 6,2 L 6,12 L 3,12 Z M 9,2 L 12,2 L 12,12 L 9,12 Z":"M 4,2 L 12,7 L 4,12 Z");
+        }
         if (preferences.AutoCapsuleWidth && preferences.DisplayMode == "capsule" && !editingLayout) ResizeAppearance(true);
         RenderCapsuleWidgets(); RefreshSummaryPresentation();
         RefreshCapsuleNotice();
@@ -223,6 +253,7 @@ public partial class MainWindow
     private async void MetricsClick(object sender, RoutedEventArgs e) => await ExecuteAsync("ui.metrics", new { value = preferences.ShowMetrics ? "off" : "on" });
     private async void QuickActionClick(object sender, RoutedEventArgs e)
     {
+        if(ReferenceEquals(sender,QuickAction) && QuickAction.Command!=null)return;
         if (preferences.Module == "warthunder" && ReferenceEquals(sender,QuickAction)) { await ExecuteAsync("radar.live", new { value = warThunderEnabled ? "off" : "on" }); return; }
         if (UseLocalVideoSummary && videoReady) await ExecuteAsync("video.toggle");
         else

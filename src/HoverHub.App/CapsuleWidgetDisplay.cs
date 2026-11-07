@@ -90,6 +90,7 @@ public partial class MainWindow
     private void RenderCapsuleWidgets(double? previewWidth = null, double? previewHeight = null)
     {
         if(widgetResizingId!=null) return;
+        if(MainTileEditorHost.Visibility==Visibility.Visible && preferences.Module!="warthunder")mainTileEditor?.UpdateValues();
         UpdateMiniHud();
         if (preferences.Module == "warthunder") { StopWidgetMotion(); UpdateWarThunderCapsule(); return; }
         WarThunderCapsuleText.Visibility = Visibility.Collapsed;
@@ -119,7 +120,10 @@ public partial class MainWindow
                     var label = new TextBlock { Text = item.Kind switch { "cpu" => "CPU", "memory" => "内存", "download" => "↓", "upload" => "↑", "node" => "节点", "delay" => "延迟", "lyrics" => "歌词", _ => CapsuleWidgets.Catalog.First(x => x.Kind == item.Kind).Label }, MaxWidth = Math.Max(16, plan.ContentWidth / plan.Columns * cell.Span * .38), FontSize = Math.Clamp(font * .7, 8, 18), Foreground = (Brush)FindResource("TextSecondary"), Visibility = item.ShowLabel ? Visibility.Visible : Visibility.Collapsed, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
                     var value = new TextBlock { FontSize = font, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextPrimary"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Typography = { NumeralAlignment = FontNumeralAlignment.Tabular } };
                     var transform = new TranslateTransform(); value.RenderTransform = transform;
-                    var viewport = new Grid { ClipToBounds = true }; viewport.Children.Add(value);
+                    // Canvas measures the complete line. A Grid can give TextBlock a narrow
+                    // layout clip which moves with RenderTransform and permanently hides the tail.
+                    var lineCanvas=new Canvas();lineCanvas.Children.Add(value);
+                    var viewport = new Grid { ClipToBounds = true,Height=Math.Ceiling(font*1.4),VerticalAlignment=VerticalAlignment.Center }; viewport.Children.Add(lineCanvas);
                     var tile = new Grid { Margin = new Thickness(cell.Left+5,2,7,2),Width=Math.Max(1,cell.Width-12),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center };
                     if (item.Kind == "mailCode")
                     {
@@ -150,8 +154,19 @@ public partial class MainWindow
             foreach (var item in Widgets)
                 if (widgetViews.TryGetValue(item.Id, out var view))
                 {
-                    string text = WidgetValue(item.Kind);
-                    if (view.Value.Text != text) { view.Value.Text = text; view.Value.ToolTip = view.Label.Text + " · " + text; widgetScrollKeys.Remove(item.Id); }
+                    string text = WidgetValue(item.Kind);string before=view.Value.Text;
+                    var musicModel=!UseLocalVideoSummary && item.Kind is "media" or "artist" && SummaryMedia() is {} session?GetMusicViewModel(session):null;
+                    if(musicModel!=null)
+                    {
+                        if(!ReferenceEquals(view.Value.DataContext,musicModel) || view.Value.Tag?.ToString()!=item.Kind)
+                        {view.Value.DataContext=musicModel;view.Value.Tag=item.Kind;view.Value.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding(item.Kind=="media"?nameof(MediaSessionViewModel.Title):nameof(MediaSessionViewModel.Artist)));}
+                    }
+                    else
+                    {
+                        if(view.Value.DataContext is MediaSessionViewModel){System.Windows.Data.BindingOperations.ClearBinding(view.Value,TextBlock.TextProperty);view.Value.DataContext=null;view.Value.Tag=null;}
+                        if(view.Value.Text!=text)view.Value.Text=text;
+                    }
+                    view.Value.ToolTip=view.Label.Text+" · "+text;if(before!=text)widgetScrollKeys.Remove(item.Id);
                 }
             double glyphSize = Math.Clamp(plan.FontSize, 16, 24);
             QuickGlyph.Stretch = CapsuleDragGlyph.Stretch = CapsuleExpandGlyph.Stretch = Stretch.Uniform;
@@ -165,14 +180,14 @@ public partial class MainWindow
     private void StopWidgetMotion()
     {
         widgetStripTranslate.BeginAnimation(TranslateTransform.XProperty, null); widgetStripTranslate.X = 0;
-        foreach (var view in widgetViews.Values) { view.Transform.BeginAnimation(TranslateTransform.XProperty, null); view.Value.Width = double.NaN; view.Value.TextTrimming = TextTrimming.CharacterEllipsis; }
+        foreach (var view in widgetViews.Values) { view.Transform.BeginAnimation(TranslateTransform.XProperty, null); view.Value.Width = Math.Max(1,view.Viewport.ActualWidth); view.Value.TextTrimming = TextTrimming.CharacterEllipsis; }
         widgetScrollKeys.Clear();
     }
     private void RefreshWidgetMotion()
     {
         if (CapsuleNoticeVisible || widgetResizeEditing) { StopWidgetMotion(); return; }
         if (!widgetReady || widgetLayout == null) return;
-        if (!IsLoaded || !IsVisible || preferences.DisplayMode != "capsule" || preferences.Module == "warthunder" || !preferences.ScrollOverflow || !HudMotion || editingLayout) { StopWidgetMotion(); return; }
+        if (!IsLoaded || !IsVisible || preferences.DisplayMode != "capsule" || preferences.Module == "warthunder" || !preferences.ScrollOverflow || !HudMotion || editingLayout || widgetResizeEditing || unifiedActive) { StopWidgetMotion(); return; }
         void Scroll(TranslateTransform transform, double distance)
         {
             double travel = Math.Max(1.5, distance / 38);
@@ -181,6 +196,7 @@ public partial class MainWindow
             animation.KeyFrames.Add(new LinearDoubleKeyFrame(-distance, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1 + travel))));
             animation.KeyFrames.Add(new LinearDoubleKeyFrame(-distance, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(2 + travel))));
             animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(2 + 2 * travel))));
+            Timeline.SetDesiredFrameRate(animation,60);
             transform.BeginAnimation(TranslateTransform.XProperty, animation);
         }
         foreach (var (id, view) in widgetViews)
@@ -188,10 +204,10 @@ public partial class MainWindow
             string key = view.Value.Text + ":" + view.Viewport.ActualWidth;
             if (widgetScrollKeys.GetValueOrDefault(id) == key) continue;
             double textWidth = new FormattedText(view.Value.Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(view.Value.FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), view.Value.FontSize, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
-            double distance = textWidth - view.Viewport.ActualWidth;
+            double distance = Math.Ceiling(textWidth)+2 - view.Viewport.ActualWidth;
             widgetScrollKeys[id] = key; view.Transform.BeginAnimation(TranslateTransform.XProperty, null);
             bool scroll = distance > 1 && Widgets.First(x => x.Id == id).Kind == "lyrics";
-            view.Value.Width = scroll ? textWidth : double.NaN; view.Value.TextTrimming = scroll ? TextTrimming.None : TextTrimming.CharacterEllipsis;
+            view.Value.Width = scroll ? Math.Ceiling(textWidth)+2 : Math.Max(1,view.Viewport.ActualWidth); view.Value.TextTrimming = scroll ? TextTrimming.None : TextTrimming.CharacterEllipsis;
             if (scroll && view.Viewport.ActualWidth > 0) Scroll(view.Transform, distance);
         }
     }

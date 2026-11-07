@@ -1,20 +1,20 @@
-using HoverHub.Core;
+﻿using HoverHub.Core;
+using System.Collections.Concurrent;
 using Windows.Media.Control;
 
 namespace HoverHub.App;
 
-internal sealed record MediaState(string Id, string App, string Title, string Artist, string Playback, bool Current,
-    bool CanPlay, bool CanPause, bool CanNext, bool CanPrevious, string Album, double Duration);
-
-internal sealed class MediaService : IDisposable
+internal sealed class GsmtcMediaSessionAdapter : IMediaSessionAdapter
 {
     private GlobalSystemMediaTransportControlsSessionManager? manager;
     private readonly Dictionary<string, GlobalSystemMediaTransportControlsSession> sessions = new();
+    private bool disposed;
+    private readonly ConcurrentDictionary<string,(string Title,string Artist,string Album,byte[] Bytes)> covers=new();
     private readonly SemaphoreSlim gate = new(1);
-    internal event Action? Changed;
-    internal bool LyricsTracking { get; set; }
-    internal event Action? TimelineChanged;
-    internal async Task InitializeAsync()
+    public event Action? Changed;
+    public bool LyricsTracking { get; set; }
+    public event Action? TimelineChanged;
+    public async Task InitializeAsync()
     {
         manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
         manager.SessionsChanged += SessionsChanged;
@@ -27,16 +27,16 @@ internal sealed class MediaService : IDisposable
     private void SessionTimelineChanged(GlobalSystemMediaTransportControlsSession sender, TimelinePropertiesChangedEventArgs args)
     { if (LyricsTracking) TimelineChanged?.Invoke(); }
 
-    internal async Task<MediaState[]> ReadAsync(CancellationToken token = default)
+    public async Task<MediaState[]> ReadAsync(CancellationToken token = default)
     {
         await gate.WaitAsync(token);
         try
         {
-            if (manager == null) return [];
+            if (manager == null || disposed) return [];
             var available = manager.GetSessions().ToArray();
             // Keep opaque IDs bound to the actual session, never retarget a stale ID by list position.
             foreach (var key in sessions.Where(x => !available.Contains(x.Value)).Select(x => x.Key).ToArray())
-            { Unsubscribe(sessions[key]); sessions.Remove(key); }
+            { Unsubscribe(sessions[key]); sessions.Remove(key);covers.TryRemove(key,out _); }
             foreach (var session in available)
                 if (!sessions.Values.Contains(session))
                 {
@@ -51,12 +51,17 @@ internal sealed class MediaService : IDisposable
             {
                 try
                 {
-                    var properties = await session.TryGetMediaPropertiesAsync().AsTask(token);
-                    var info = session.GetPlaybackInfo(); var controls = info.Controls;
-                    states.Add(new(id, session.SourceAppUserModelId, properties.Title, properties.Artist,
+                    GlobalSystemMediaTransportControlsSessionMediaProperties? properties=null;
+                    try{properties=await session.TryGetMediaPropertiesAsync().AsTask(token);}
+                    catch(Exception ex) when(ex is not OperationCanceledException){FileLog.Write("media.metadata",ex.GetType().Name);}
+
+                    var info = session.GetPlaybackInfo(); if(info.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed)continue;var controls = info.Controls;
+                    var timeline=ReadTimelineCore(session);
+                    byte[]? cover=covers.TryGetValue(id,out var art) && art.Title==properties?.Title && art.Artist==properties?.Artist && art.Album==properties?.AlbumTitle?art.Bytes:null;
+                    states.Add(new MediaState(id, session.SourceAppUserModelId, MusicSessionState.Text(properties?.Title), MusicSessionState.Text(properties?.Artist),
                         info.PlaybackStatus.ToString(), Equals(current, session), controls.IsPlayEnabled,
-                        controls.IsPauseEnabled, controls.IsNextEnabled, controls.IsPreviousEnabled, properties.AlbumTitle,
-                        LyricsTracking ? ReadTimelineCore(session)?.Duration ?? 0 : 0));
+                        controls.IsPauseEnabled, controls.IsNextEnabled, controls.IsPreviousEnabled, properties?.AlbumTitle??"",
+                        timeline?.Duration ?? 0){Timeline=timeline,Cover=cover,CanToggle=controls.IsPlayPauseToggleEnabled});
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException) { FileLog.Write("media.read", ex.Message); }
             }
@@ -65,9 +70,9 @@ internal sealed class MediaService : IDisposable
         finally { gate.Release(); }
     }
 
-    internal async Task<CommandResult> ExecuteAsync(CommandRequest request, CancellationToken token)
+    public async Task<CommandResult> ExecuteAsync(CommandRequest request, CancellationToken token)
     {
-        if (manager == null) return CommandResult.Fail(request, "unavailable", "系统媒体接口未就绪。");
+        if (manager == null || disposed) return CommandResult.Fail(request, "unavailable", "系统媒体接口未就绪。");
         await gate.WaitAsync(token);
         try
         {
@@ -75,7 +80,9 @@ internal sealed class MediaService : IDisposable
             var target = id == null ? manager.GetCurrentSession() : sessions.GetValueOrDefault(id);
             if (target == null) return CommandResult.Fail(request, "no_session", "媒体会话不存在或已结束，请刷新列表。");
             if (!manager.GetSessions().Contains(target)) return CommandResult.Fail(request, "stale_session", "目标媒体会话已结束。");
-            var controls = target.GetPlaybackInfo().Controls;
+            var playback=target.GetPlaybackInfo();
+            if(playback.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed)return CommandResult.Fail(request,"stale_session","播放器已关闭。");
+            var controls = playback.Controls;
             bool supported = request.Command switch
             {
                 "media.play" => controls.IsPlayEnabled,
@@ -101,29 +108,33 @@ internal sealed class MediaService : IDisposable
         finally { gate.Release(); }
     }
 
-    internal async Task<byte[]?> ReadArtworkAsync(string id, string title, string artist, CancellationToken token)
+    public async Task<byte[]?> ReadArtworkAsync(string id, string title, string artist, CancellationToken token)
     {
         GlobalSystemMediaTransportControlsSession? target;
         await gate.WaitAsync(token);
         try { target = sessions.GetValueOrDefault(id); }
         finally { gate.Release(); }
         if (target == null) return null;
+        if(disposed || !manager!.GetSessions().Contains(target))return null;
         var metadata = await target.TryGetMediaPropertiesAsync().AsTask(token);
-        if (metadata.Title != title || metadata.Artist != artist || metadata.Thumbnail == null) return null;
+        if (MusicSessionState.Text(metadata.Title) != title || MusicSessionState.Text(metadata.Artist) != artist || metadata.Thumbnail == null) return null;
         using var stream = await metadata.Thumbnail.OpenReadAsync().AsTask(token);
         if (stream.Size is 0 or > 2 * 1024 * 1024) return null;
         using var reader = new Windows.Storage.Streams.DataReader(stream);
         uint length = (uint)stream.Size;
         if (await reader.LoadAsync(length).AsTask(token) != length) return null;
-        var bytes = new byte[length]; reader.ReadBytes(bytes); return bytes;
+        var bytes = new byte[length]; reader.ReadBytes(bytes);
+        var latest=await target.TryGetMediaPropertiesAsync().AsTask(token);
+        if(disposed || !manager!.GetSessions().Contains(target) || latest.Title!=metadata.Title || latest.Artist!=metadata.Artist || latest.AlbumTitle!=metadata.AlbumTitle)return null;
+        if(covers.Count>=8)covers.Clear();covers[id]=(metadata.Title,metadata.Artist,metadata.AlbumTitle,bytes);return bytes;
     }
 
     private void Unsubscribe(GlobalSystemMediaTransportControlsSession session)
     { session.PlaybackInfoChanged -= PlaybackChanged; session.MediaPropertiesChanged -= PropertiesChanged; session.TimelinePropertiesChanged -= SessionTimelineChanged; }
 
-    internal MediaTimeline? ReadTimeline(string id)
+    public MediaTimeline? ReadTimeline(string id)
     {
-        if (!LyricsTracking || !gate.Wait(0)) return null;
+        if (disposed || !gate.Wait(0)) return null;
         try { return sessions.TryGetValue(id, out var session) ? ReadTimelineCore(session) : null; }
         finally { gate.Release(); }
     }
@@ -133,16 +144,18 @@ internal sealed class MediaService : IDisposable
         {
             var timeline = session.GetTimelineProperties();
             double duration = (timeline.EndTime - timeline.StartTime).TotalSeconds;
-            if (duration <= 0) return null;
+            if (!double.IsFinite(duration) || duration is <=0 or >604800) return null;
             var info = session.GetPlaybackInfo();
-            return new((timeline.Position - timeline.StartTime).TotalSeconds, duration,
+            var result = new MediaTimeline((timeline.Position - timeline.StartTime).TotalSeconds, duration,
                 info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
                 info.PlaybackRate ?? 1, timeline.LastUpdatedTime);
+            return MusicSessionState.ValidTimeline(result)?result:null;
         }
         catch (Exception) { return null; } // Some players publish metadata without a usable timeline.
     }
     public void Dispose()
     {
+        if(disposed)return;disposed=true;covers.Clear();
         if (manager != null) { manager.SessionsChanged -= SessionsChanged; manager.CurrentSessionChanged -= CurrentChanged; }
         foreach (var session in sessions.Values) Unsubscribe(session);
         // Native async reads may still be unwinding while the application exits.

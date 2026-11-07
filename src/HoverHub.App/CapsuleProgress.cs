@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -105,6 +105,7 @@ public partial class MainWindow
         else capsuleProgressTimer.Stop();
         if(!visible)
         {
+            CompactMusicProgress.Visibility=Visibility.Collapsed;
             if(capsuleProgressStatus!=null) capsuleProgressStatus.Text=preferences.CapsuleProgressEnabled
                 ? "已选择："+ProgressSources.First(x=>x.Id==preferences.CapsuleProgressSource).Label+" · 收起为胶囊后显示"
                 : "胶囊进度条已关闭";
@@ -130,14 +131,14 @@ public partial class MainWindow
                 { value=Video.Position.TotalSeconds/Video.NaturalDuration.TimeSpan.TotalSeconds; label="本地媒体播放进度"; }
                 else if(SummaryMedia() is { } song)
                 {
-                    if(song.Id!=capsuleTimelineId || now>=nextCapsuleTimelineRead)
+                    if(song.Id+"|"+song.Title+"|"+song.Playback!=capsuleTimelineId || now>=nextCapsuleTimelineRead)
                     {
-                        capsuleTimelineId=song.Id; nextCapsuleTimelineRead=now.AddSeconds(1);
+                        capsuleTimelineId=song.Id+"|"+song.Title+"|"+song.Playback; nextCapsuleTimelineRead=now.AddSeconds(1);
                         capsuleProgressTimeline=media.ReadTimeline(song.Id);
                         if(capsuleProgressTimeline==null && lyricsTrack!=null && lyricsSession==song.Id && preferences.NeteaseNativeSync)
                             capsuleProgressTimeline=neteaseNative.Read(lyricsTrack.Id,song.Playback=="Playing");
                     }
-                    if(capsuleProgressTimeline is { Duration: >0 } timeline) { value=timeline.At(now)/timeline.Duration; label=$"音乐 {timeline.At(now):F0} / {timeline.Duration:F0} 秒"; }
+                    if(capsuleProgressTimeline is { Duration: >0 } timeline && MusicSessionState.ValidTimeline(timeline)) { value=timeline.At(now)/timeline.Duration; label=$"音乐 {timeline.At(now):F0} / {timeline.Duration:F0} 秒"; }
                     else label="当前媒体未提供有效进度";
                 }
                 else label="等待音乐播放";
@@ -151,10 +152,13 @@ public partial class MainWindow
                 if(now>=nextCapsuleGpuSample && !capsuleGpuBusy && FileLog.TestDirectoryOverride==null) _=SampleCapsuleGpu();
                 break;
         }
+        CompactMusicProgress.Visibility=source=="music" && value.HasValue && !unifiedActive?Visibility.Visible:Visibility.Collapsed;
+        CompactMusicProgressFill.Width=Math.Max(0,CompactMusicProgress.ActualWidth)*(value??0);
+        if(source=="music" || value==null){CapsuleProgressTrack.Visibility=Visibility.Collapsed;CapsuleProgressBackground.Visibility=Visibility.Collapsed;}
         capsuleProgressValue=value is double n && double.IsFinite(n) ? Math.Clamp(n,0,1) : null;
         capsuleProgressLabel=label;
         var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(preferences.CapsuleProgressColor));
-        CapsuleProgressFill.Background=brush;
+        CapsuleProgressFill.Background=brush;CompactMusicProgressFill.Background=brush;
         CapsuleProgressTrack.Height=preferences.CapsuleProgressThickness;
         CapsuleProgressTrack.Background=new SolidColorBrush(Color.FromArgb(40,brush.Color.R,brush.Color.G,brush.Color.B));
         CapsuleProgressFill.Opacity=.95;

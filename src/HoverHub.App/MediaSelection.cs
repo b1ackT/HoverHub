@@ -9,6 +9,18 @@ public partial class MainWindow
     private const string LocalMediaApp = "hoverhub:local";
     private string? preferredMediaSession;
     private bool updatingMediaChoices, updatingCapsuleChoices;
+    private IReadOnlyList<MediaChoice> musicSessionChoices=[];
+    private string musicChoiceKey="";
+    private System.Windows.Input.ICommand? selectMusicSession;
+    private void ConfigureMusicSessionPicker(MusicCardView card)
+    {
+        selectMusicSession??=new MediaSessionSelectionCommand(async id=>
+        {
+            if(id=="")await ExecuteAsync("media.priority",new{app=""});
+            else await ExecuteAsync("media.priority",new{session=id});
+        });
+        card.SessionChoices=musicSessionChoices;card.SelectedSessionId=preferredMediaSession??"";card.SelectSessionCommand=selectMusicSession;
+    }
     private sealed record MediaChoice(string Id, string App, string Label);
     private sealed record CapsuleChoice(string Id, string Label);
     private bool CapsuleUsesHud => UseModularCapsule || preferences.CapsuleContent is "hud" or "combined";
@@ -30,14 +42,19 @@ public partial class MainWindow
     {
         updatingMediaChoices = true;
         var choices = new List<MediaChoice> { new("", "", "自动 · 正在播放优先") };
-        choices.AddRange(mediaStates.Select(x => new MediaChoice(x.Id, x.App, $"{PlaybackLabel(x.Playback)} · {x.Title} · {x.App}")));
+        choices.AddRange(mediaStates.Select(x => new MediaChoice(x.Id, x.App, $"{PlaybackLabel(x.Playback)} · {x.Music.DisplayTitle} · {x.Music.Source}")));
         if (videoPath != null) choices.Add(new(LocalMediaApp, LocalMediaApp, "HoverHub 本地视频"));
         if (preferences.PreferredMediaApp.Length > 0 && !choices.Any(x => x.App == preferences.PreferredMediaApp))
-            choices.Add(new("unavailable", preferences.PreferredMediaApp, "暂未连接 · " + preferences.PreferredMediaApp));
+            choices.Add(new("unavailable", preferences.PreferredMediaApp, "暂未连接 · " + MusicSessionState.SourceLabel(preferences.PreferredMediaApp)));
+        string key=(preferredMediaSession??"")+"|"+preferences.PreferredMediaApp+"|"+string.Join('|',choices.Select(x=>x.Id+":"+x.Label));
+        if(key==musicChoiceKey){updatingMediaChoices=false;return;}
+        musicChoiceKey=key;musicSessionChoices=choices;
         MediaPrioritySelector.ItemsSource = choices;
         MediaPrioritySelector.SelectedItem = choices.FirstOrDefault(x => x.Id == preferredMediaSession)
             ?? choices.FirstOrDefault(x => x.App == preferences.PreferredMediaApp) ?? choices[0];
         updatingMediaChoices = false;
+        foreach(var card in mediaSessionCards.Values)ConfigureMusicSessionPicker(card);
+        foreach(var card in UnifiedHudHost.Children.OfType<MusicCardView>())ConfigureMusicSessionPicker(card);
     }
     private void RegisterMediaSelectionCommands()
     {
@@ -74,4 +91,11 @@ public partial class MainWindow
         if (!updatingCapsuleChoices && CapsuleContentSelector.SelectedItem is CapsuleChoice item)
             await ExecuteAsync("ui.capsule.content", new { value = item.Id });
     }
+}
+
+internal sealed class MediaSessionSelectionCommand(Func<string,Task> execute) : System.Windows.Input.ICommand
+{
+    public event EventHandler? CanExecuteChanged {add{} remove{}}
+    public bool CanExecute(object? parameter)=>parameter is string;
+    public async void Execute(object? parameter){if(parameter is string id)await execute(id);}
 }

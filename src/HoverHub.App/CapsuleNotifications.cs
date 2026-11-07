@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -42,7 +42,7 @@ public partial class MainWindow
         int count = information.History.Where(x => x.Unread && x.Category != "music" && x.Level != "ignore").Sum(x => x.Count);
         static string Line(string value) => value.Replace('\r',' ').Replace('\n',' ').Trim();
         string title = notice == null ? "新通知" : Line(notice.Title);
-        string source = notice == null ? "" : Line(notice.Source);
+        string source = notice == null ? "" : notice.Category=="music"?MusicSessionState.SourceLabel(notice.Source):Line(notice.Source);
         if (source.StartsWith("system:",StringComparison.Ordinal)) source = source[7..];
         if (source.StartsWith("preview:",StringComparison.Ordinal)) source = "预览";
         if (source.Length > 18) source = source[..17] + "…";
@@ -76,6 +76,8 @@ public partial class MainWindow
     }
     private void ConfigureCapsuleScroll(HudNotice notice)
     {
+        if(notice.Category=="music")
+        {ResetCapsuleScroll(CapsuleNoticeTitle);ResetCapsuleScroll(CapsuleNoticeBody);return;}
         double width=CapsuleNoticeTitleViewport.ActualWidth;
         if(width<1) width=Math.Max(40,SummaryViewport.ActualWidth-4);
         double speed=preferences.CapsuleNoticeScrollSpeed;
@@ -111,8 +113,7 @@ public partial class MainWindow
     private bool OpenCapsuleNoticeDetail()
     {
         if (!CapsuleNoticeVisible) return false;
-        if (preferences.AmbientEnabled) { ambient.Open(); TickAmbient(); }
-        else { hudDetail = true; RefreshUnifiedHud(); }
+        hudDetail = hudPinned = true; RefreshUnifiedHud();
         return true;
     }
 }

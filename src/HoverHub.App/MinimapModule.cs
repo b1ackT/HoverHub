@@ -28,6 +28,9 @@ public partial class MainWindow
         window.SourceInitialized += (_,_) => { tracked=new WindowInteropHelper(window).Handle; foreground?.Track(tracked); };
         window.Closed += (_,_) => foreground?.Untrack(tracked);
         window.Moved += SaveMinimapPosition; window.FinishEditing += () => SetMinimapEditing(false);
+        window.TacticalModeChanged+=enabled=>tactical3DCheck.IsChecked=enabled;
+        window.CameraChanged+=ApplyTacticalCamera;
+        window.CameraInteractionChanged+=enabled=>tacticalInteractCheck.IsChecked=enabled;
         window.GuideModeChanged += active => { foreground?.AllowActivation(tracked,active); ApplyMinimapVisuals(); UpdateMinimap(); };
         window.StudyPointPicked += (point,remove) => PickMapStudyPoint(point,remove);
         minimapWindow=window;
@@ -59,7 +62,7 @@ public partial class MainWindow
         EnsureMinimap(); ApplyMinimapVisuals();
         var snapshot=warThunderEnabled ? warThunderSnapshot : null;
         minimapWindow!.Surface.Snapshot=snapshot;
-        RefreshMapGuidePins(snapshot);
+        RefreshMapGuidePins(snapshot);UpdateTacticalMaps();
         string key=snapshot?.MapValid==true ? snapshot.MapKey : "";
         if(key!=minimapMapKey)
         {
@@ -84,7 +87,7 @@ public partial class MainWindow
             using var stream=new MemoryStream(bytes);
             var image=new BitmapImage(); image.BeginInit(); image.CacheOption=BitmapCacheOption.OnLoad; image.DecodePixelWidth=2048; image.StreamSource=stream; image.EndInit();
             if(image.PixelWidth>4096 || image.PixelHeight>4096) return;
-            image.Freeze(); minimapWindow.Surface.MapImage=image; minimapWindow.Surface.InvalidateVisual();
+            image.Freeze(); minimapWindow.Surface.MapImage=image; minimapWindow.Surface.InvalidateVisual();UpdateTacticalMaps();
             MinimapStatusText.Text="地图底图已加载 · 与 Ghost 独立显示";
         }
         catch(OperationCanceledException) { }

@@ -15,6 +15,11 @@ internal sealed class MinimapSurface : FrameworkElement
 {
     internal ImageSource? MapImage { get; set; }
     internal WarThunderSnapshot? Snapshot { get; set; }
+    internal RwrBearing[] RwrBearings {get;set;}=[];
+    internal AirRadarContact[] RadarContacts { get; set; }=[];
+    internal AirRadarCoverage? RadarCoverage {get;set;}
+    internal bool ShowDistanceVectors {get;set;}=true;
+    internal bool ShowMotionVectors {get;set;}=true;
     internal bool Editing { get; set; }
     internal bool StudyEditing { get; set; }
     internal MapStudyPin[] StudyPins { get; set; }=[];
@@ -68,6 +73,11 @@ internal sealed class MinimapSurface : FrameworkElement
                 { double n=Math.Sqrt(dx*dx+dy*dy); dc.DrawLine(new Pen(mint,2),point,new(point.X+dx/n*15,point.Y+dy/n*15)); }
             }
         }
+        Point Project(double x,double y,double z)=>new(map.X+x*map.Width,map.Y+y*map.Height);
+        void Label(string label,Point p,double font,Brush brush)=>Text(label,p.X,p.Y,font,brush);
+        AirRadarDrawing.Draw(dc,snapshot,RadarContacts,RadarCoverage,Project,Label,false,ShowDistanceVectors,ShowMotionVectors);
+        AirRadarDrawing.Scale(dc,snapshot,Project,Label,map.X+8,map.Bottom-24);
+        RwrDrawing.Draw(dc,snapshot,RwrBearings,Project,Label,Math.Min(map.Width,map.Height)*.28,false);
         int number=0;
         foreach(var pin in StudyPins)
         {
@@ -91,6 +101,27 @@ internal sealed class MinimapWindow : Window
     internal bool GuideMode { get; private set; }
     internal bool StudyEditing=>Surface.StudyEditing;
     private readonly Grid root=new();
+    private readonly TacticalMap3DSurface tactical=new(){Visibility=Visibility.Collapsed};
+    private bool tactical3D;
+    internal event Action<bool>? TacticalModeChanged;
+    internal event Action<TacticalCamera>? CameraChanged;
+    internal event Action<bool>? CameraInteractionChanged;
+    internal bool Tactical3D
+    {
+        get=>tactical3D;
+        set{if(!value)SetTacticalInteraction(false);tactical3D=value;Surface.Visibility=value?Visibility.Collapsed:Visibility.Visible;tactical.Visibility=value?Visibility.Visible:Visibility.Collapsed;TacticalModeChanged?.Invoke(value);}
+    }
+    internal void UpdateTactical(WarThunderSnapshot? snapshot,AirRadarContact[] contacts,double yaw,double pitch,TerrainContours? terrain=null,bool flipY=false,double zoom=1,double roll=0,bool followPlayer=true)=>tactical.Update(snapshot,Surface.MapImage,contacts,yaw,pitch,terrain,flipY,zoom,roll,followPlayer);
+    internal void SetRwrBearings(RwrBearing[] bearings){Surface.RwrBearings=bearings;tactical.RwrBearings=bearings;}
+    internal void ConfigureRadarView(AirRadarCoverage? coverage,bool fit,bool distances,bool motion)
+    {Surface.RadarCoverage=coverage;Surface.ShowDistanceVectors=distances;Surface.ShowMotionVectors=motion;tactical.ConfigureRadarView(coverage,fit,distances,motion);}
+    internal void SetTacticalInteraction(bool enabled)
+    {
+        enabled&=Tactical3D; if(!enabled && tactical.IsMouseCaptured)tactical.ReleaseMouseCapture();
+        tactical.Interactive=enabled;IsHitTestVisible=enabled || Surface.Editing || Surface.StudyEditing || GuideMode;
+        NativeInput(IsHitTestVisible,GuideMode);
+        CameraInteractionChanged?.Invoke(enabled);
+    }
     private DockPanel? guidePanel;
     private WebView2CompositionControl? guideBrowser;
     private readonly TextBlock guideStatus=new() { TextWrapping=TextWrapping.Wrap,FontSize=10,Margin=new Thickness(8),Foreground=Brushes.White };
@@ -100,7 +131,8 @@ internal sealed class MinimapWindow : Window
     {
         Title="HoverHub · 独立 Minimap"; WindowStyle=WindowStyle.None; ResizeMode=ResizeMode.NoResize;
         AllowsTransparency=true; Background=Brushes.Transparent; Topmost=true; ShowActivated=false; ShowInTaskbar=false; Focusable=false;
-        Width=Height=300; root.Children.Add(Surface); Content=root; IsHitTestVisible=false;
+        Width=Height=300;tactical.Interactive=false;tactical.CameraChanged+=camera=>CameraChanged?.Invoke(camera);root.Children.Add(Surface);root.Children.Add(tactical);Content=root; IsHitTestVisible=false;
+        IsVisibleChanged+=(_,_)=>{if(!IsVisible)SetTacticalInteraction(false);};
         SourceInitialized += (_,_) => { nint hwnd=new WindowInteropHelper(this).Handle; Native.SetWindowLongPtrW(hwnd,-20,(nint)(Native.GetWindowLongPtrW(hwnd,-20).ToInt64() | Native.NoActivate | Native.ToolWindow | 0x20)); };
         MouseLeftButtonDown += (_,e) =>
         {
@@ -123,6 +155,7 @@ internal sealed class MinimapWindow : Window
     }
     internal void EditStudy(bool editing)
     {
+        if(editing)Tactical3D=false;
         if(GuideMode) CloseGuide();
         Surface.Editing=false; Surface.StudyEditing=editing; IsHitTestVisible=editing; Cursor=editing ? Cursors.Cross : null;
         NativeInput(editing,false); Surface.InvalidateVisual();
@@ -138,7 +171,7 @@ internal sealed class MinimapWindow : Window
     internal async Task OpenGuideAsync(MapGuide guide,bool navigate=true)
     {
         if(!MapGuideCatalog.SourceUrl(guide.Url)) return;
-        Surface.Editing=Surface.StudyEditing=false; Cursor=null; guideUrl=guide.Url;
+        Tactical3D=false;Surface.Editing=Surface.StudyEditing=false; Cursor=null; guideUrl=guide.Url;
         EnsureGuidePanel(); GuideMode=true; IsHitTestVisible=true; Surface.Visibility=Visibility.Collapsed; guidePanel!.Visibility=Visibility.Visible;
         guideStatus.Text="来源："+guide.Url+"\n网页在Minimap内显示；请手动核对地图和当前地图版本。";
         GuideModeChanged?.Invoke(true); NativeInput(true,true); Focusable=true;

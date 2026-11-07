@@ -38,22 +38,28 @@ public partial class MainWindow
     }
     private InformationRule RuleFor(string category, string source) => preferences.InformationRules.GetValueOrDefault(source)
         ?? preferences.InformationRules.GetValueOrDefault(category) ?? new("basic", preferences.InformationSeconds);
-    private InformationEntry PublishInformation(string category, string source, string title, string body, InformationRule? forced = null)
+    private InformationEntry PublishInformation(string category, string source, string title, string body, InformationRule? forced = null, bool deferPresentation = false)
     {
         var rule = forced ?? RuleFor(category, source);
-        if (category is "music" or "volume" or "system-state")
+        if (category is "music" or "volume" or "system-state" or "kill")
             foreach (var old in information.History.Where(x => x.Category == category)) { old.Unread = false; old.Dismissed = true; }
         var entry = information.Publish(category, source, title, body, rule, DateTimeOffset.UtcNow);
-        if (category is "music" or "volume" or "system-state") entry.Expires = DateTimeOffset.UtcNow.AddSeconds(rule.Seconds);
+        if (category is "music" or "volume" or "system-state" or "kill") entry.Expires = DateTimeOffset.UtcNow.AddSeconds(rule.Seconds);
         if (rule.Level == "basic" && !preferences.AmbientEnabled && !preferences.InformationQuiet && !IsVisible) pendingNotificationPulse = true;
         if (rule.Level != "ignore") unreadActivity = preferences.Module != "activity" || preferences.Compact;
         informationSaveTimer.Stop(); informationSaveTimer.Start();
         if (rule.Level != "ignore") hudPresentation.Submit(entry.Id, entry.Category, entry.Source, entry.Title, entry.Body, rule.Level == "important", rule.Seconds, DateTimeOffset.UtcNow);
-        UpdateInformationControls(); RenderInformation(); return entry;
+        UpdateInformationControls(); if(!deferPresentation) RenderInformation(); return entry;
     }
     private void ObserveMusicInformation(MediaState[] states)
     {
+        SynchronizeMusicViewModels(states);
         var current = SummaryMedia();
+        foreach(var notice in hudPresentation.Items.Where(x=>x.Category=="music").ToArray())
+        {
+            if(hudMusicBindings.TryGetValue(notice.Id,out var binding) && (current?.Id!=binding.Session || current.Title!=binding.Title || current.Artist!=binding.Artist))
+            {hudPresentation.Remove(notice.Id);if(unifiedNotice?.Id==notice.Id && current?.Title.Length is not >0){unifiedNotice=null;hudDetail=false;}}
+        }
         string? changedId = musicPrimed && current?.Id != observedMusicSelection && current?.Title.Length > 0 ? current.Id : null;
         foreach (var state in states)
         {
@@ -64,7 +70,10 @@ public partial class MainWindow
         }
         if (changedId != null && current != null)
         {
-            var entry = PublishInformation("music", "music:" + current.App, current.Title, current.Artist);
+            var entry = PublishInformation("music", "music:" + current.App, current.Title, current.Artist, deferPresentation:true);
+            hudMusicBindings[entry.Id]=(current.Id,current.Title,current.Artist);
+            foreach(var id in hudMusicBindings.Keys.Where(x=>!hudPresentation.Items.Any(n=>n.Id==x)).ToArray())hudMusicBindings.Remove(id);
+            RefreshUnifiedHud();
             if (entry.Level != "ignore") _ = UpdateHudArtworkAsync(current, entry.Id);
         }
         foreach (string id in observedMusic.Keys.Where(id => !states.Any(x => x.Id == id)).ToArray()) observedMusic.Remove(id);
@@ -76,8 +85,8 @@ public partial class MainWindow
         if (!informationReady || closing) return;
         var now = DateTimeOffset.UtcNow;
         foreach (var old in information.History.Where(x => x.Expires <= now))
-        { old.Dismissed = true; if (old.Category is "music" or "volume" or "system-state") old.Unread = false; }
-        RefreshUnifiedHud();
+        { old.Dismissed = true; if (old.Category is "music" or "volume" or "system-state" or "kill") old.Unread = false; }
+        RefreshUnifiedHud();UpdateMusicDetail();
         if (unifiedNotice is { } notice && information.History.FirstOrDefault(x => x.Id == notice.Id) is { } displayed)
         { displayed.Shown ??= now; if (displayed.Category is not ("music" or "volume" or "system-state")) displayed.Expires = notice.Until; }
         if (preferences.DisplayMode == "expanded" && preferences.Module == "activity") RenderInformationHistory();
@@ -91,7 +100,7 @@ public partial class MainWindow
         foreach (var entry in entries)
         {
             var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-            panel.Children.Add(new TextBlock { Text = $"{entry.Created.ToLocalTime():MM-dd HH:mm:ss} · {(entry.Level == "important" ? "重要" : entry.Level == "ignore" ? "忽略" : "基础")} · {entry.Source}", FontSize = 10, Foreground = (Brush)FindResource("Muted"), TextTrimming = TextTrimming.CharacterEllipsis });
+            panel.Children.Add(new TextBlock { Text = $"{entry.Created.ToLocalTime():MM-dd HH:mm:ss} · {(entry.Level == "important" ? "重要" : entry.Level == "ignore" ? "忽略" : "基础")} · {(entry.Category=="music"?MusicSessionState.SourceLabel(entry.Source):entry.Source)}", FontSize = 10, Foreground = (Brush)FindResource("Muted"), TextTrimming = TextTrimming.CharacterEllipsis });
             panel.Children.Add(new TextBlock { Text = entry.Title + (entry.Count > 1 ? $" ×{entry.Count}" : ""), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
             if (entry.Unread)
             {
@@ -110,7 +119,7 @@ public partial class MainWindow
         if (!informationReady) return; updatingInformation = true;
         string selected = (InformationSource.SelectedItem as InfoChoice)?.Id ?? "system";
         var choices = new[] { new InfoChoice("system", "所有系统通知（默认）"), new InfoChoice("music", "所有音乐／媒体换曲（默认）"), new InfoChoice("operation", "操作结果（默认）"), new InfoChoice("manual", "手动信息（默认）") }
-            .Concat(information.History.Select(x => new InfoChoice(x.Source, x.Source)).DistinctBy(x => x.Id)).DistinctBy(x => x.Id).ToArray();
+            .Concat(information.History.Select(x => new InfoChoice(x.Source, x.Category=="music"?MusicSessionState.SourceLabel(x.Source):x.Source)).DistinctBy(x => x.Id)).DistinctBy(x => x.Id).ToArray();
         InformationSource.ItemsSource = choices; InformationSource.SelectedItem = choices.FirstOrDefault(x => x.Id == selected) ?? choices[0];
         InformationLevel.ItemsSource = new[] { new InfoChoice("basic", "基础 · HUD 摘要与流光"), new InfoChoice("important", "重要 · HUD 优先摘要"), new InfoChoice("ignore", "忽略 · 不提醒") };
         if (InformationFilter.ItemsSource == null)
@@ -151,5 +160,5 @@ public partial class MainWindow
     private async void InformationToggleClick(object sender, RoutedEventArgs e)
     { if (sender is Button { Tag: string command }) await ExecuteAsync(command, new { value = (command == "information.store" ? preferences.StoreInformationHistory : preferences.NotificationContent) ? "off" : "on" }); }
     private void CleanupInformation()
-    { informationTimer.Stop(); informationSaveTimer.Stop(); capsuleHoverTimer.Stop(); capsuleLeaveTimer.Stop(); notificationHud?.Close(); notificationEdge?.Close(); preferences.Save(); SaveInformationHistory();  }
+    { informationTimer.Stop(); informationSaveTimer.Stop(); capsuleHoverTimer.Stop(); capsuleLeaveTimer.Stop(); preferences.Save(); SaveInformationHistory();  }
 }

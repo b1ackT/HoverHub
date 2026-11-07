@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json;
 using HoverHub.Core;
 
@@ -12,6 +12,8 @@ internal sealed class Preferences
     public string DisplayMode { get; set; } = "capsule";
     public string EntryMode { get; set; } = "capsule";
     public string Module { get; set; } = "media";
+    public int AmbientDesignRevision {get;set;}
+    public List<string> WarThunderObservedFields {get;set;}=[];
     public bool Animations { get; set; } = true;
     public bool LowPerformanceHud { get; set; }
     public double WindowOpacityPercent { get; set; } = 100;
@@ -27,8 +29,8 @@ internal sealed class Preferences
     public int CapsuleRows { get; set; }
     public bool CapsuleProgressEnabled { get; set; } = true;
     public string CapsuleProgressSource { get; set; } = "auto";
-    public string CapsuleProgressColor { get; set; } = "#89B4FA";
-    public string CapsuleProgressFillColor { get; set; } = "#71D7BE";
+    public string CapsuleProgressColor { get; set; } = "#BECDE1";
+    public string CapsuleProgressFillColor { get; set; } = "#BCCFBE";
     public double CapsuleProgressFillOpacity { get; set; } = .28;
     public string CapsuleProgressStyle { get; set; } = "line";
     public double CapsuleProgressThickness { get; set; } = 3;
@@ -68,7 +70,7 @@ internal sealed class Preferences
     public int AmbientDwellMs { get; set; } = 300;
     public int AmbientMaximumDelaySeconds { get; set; }
     public double AmbientBrightness { get; set; } = 20;
-    public string AmbientColor { get; set; } = "#71D7BE";
+    public string AmbientColor { get; set; } = "#BCCFBE";
     public string[] AmbientGameProcesses { get; set; } = ["aces"];
     public bool CopilotEnabled { get; set; }
     public bool CopilotMuted { get; set; }
@@ -92,6 +94,12 @@ internal sealed class Preferences
     public double RadarSize { get; set; } = 220;
     public double RadarMapRadius { get; set; } = .5;
     public string WarThunderPlayerName { get; set; } = "";
+    public bool WarThunderChatEnabled { get; set; }
+    public bool WarThunderChatAutoTranslate { get; set; }
+    public bool WarThunderChatHud { get; set; }
+    public string WarThunderChatLanguage { get; set; }="简体中文";
+    public List<WarThunderDisplayField>? WarThunderGroundFields { get; set; }
+    public List<WarThunderDisplayField>? WarThunderAirFields { get; set; }
     public bool RadarPositionCustom { get; set; }
     public double RadarLeft { get; set; } = -1;
     public double RadarTop { get; set; } = -1;

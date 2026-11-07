@@ -1,4 +1,5 @@
 using HoverHub.Core;
+using System.IO;
 using HoverHub.App;
 using System.Reflection;
 using System.Windows;
@@ -39,7 +40,7 @@ static class Checks
         surface.Measure(new Size(440,220));surface.Arrange(new Rect(0,0,440,220));surface.UpdateLayout();
         var bitmap=new RenderTargetBitmap(440,220,96,96,PixelFormats.Pbgra32);bitmap.Render(surface);
         byte[] rendered=new byte[440*220*4];bitmap.CopyPixels(rendered,440*4,0);
-        Check(rendered.Where((_,i)=>i%4==3).Skip(220*220).Any(a=>a>0),"Additive visual panel did not render.");
+        Check(Enumerable.Range(0,220).Any(y=>Enumerable.Range(220,220).Any(x=>rendered[(y*440+x)*4+3]>0)),"Additive visual panel did not render.");
         string output=Path.Combine(Environment.CurrentDirectory,"artifacts","visual-ghost-check.png");Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));using(var file=File.Create(output))encoder.Save(file);
         Console.WriteLine("PASS visual red components, static masks, icon size, image/ROI bounds, track/reappearance/expiry, additive WPF rendering; no game capture or audio used.");

@@ -6,12 +6,24 @@ void Check(bool condition,string message) { if(!condition) throw new Exception(m
 const string payload="""{"stats":{"nick":"Exact_Name","last_stat":"2024-10-01 02:21:14","r":{"winrate":52.34,"kd":2.1,"kpd":68.36,"mission":1234},"a":{"winrate":null,"kd":null,"mission":0},"s":{"winrate":101,"kd":-1,"mission":-1}}}""";
 Check(WarThunderPlayerIdentity.LookupName("-TAG- Exact_Name")=="Exact_Name" && WarThunderPlayerIdentity.LookupName("=TAG= Exact_Name")=="Exact_Name" && WarThunderPlayerIdentity.LookupName("[TAG] Exact_Name")=="Exact_Name","Squadron prefix normalization failed.");
 Check(WarThunderPlayerIdentity.LookupName("ØExact_Name@psn")=="ØExact_Name@psn","Unicode/platform suffix was altered.");
+Check(WarThunderPlayerIdentity.Valid("Player#29") && WarThunderPlayerIdentity.ProfileUrl("Player#29").EndsWith("Player%2329"),"Legitimate discriminator was rejected or became a URL fragment.");
 Check(!WarThunderPlayerIdentity.Valid("../../wrong") && !WarThunderPlayerIdentity.Valid(".."),"Unsafe path nickname accepted.");
 var parsed=ThunderSkillClient.Parse(Encoding.UTF8.GetBytes(payload),"Exact_Name","r");
 Check(parsed.State=="ok" && parsed.Stats is { WinRate:52.34,KillDeath:2.1,Efficiency:68.36,Battles:1234,UpdatedAt:"2024-10-01 02:21:14" },"Realistic JSON values or source timestamp parsed incorrectly.");
 Check(ThunderSkillClient.Parse(Encoding.UTF8.GetBytes(payload),"exact_name","r").State=="identity_mismatch","Wrong-case/different identity accepted.");
 Check(ThunderSkillClient.Parse(Encoding.UTF8.GetBytes(payload),"Exact_Name","s").Stats==null,"Invalid negative/out-of-range values became real stats.");
 Check(ThunderSkillClient.Parse(Encoding.UTF8.GetBytes(payload),"Exact_Name","a").Stats is { WinRate:null,KillDeath:null,Battles:0 },"Missing stats became invented zero values.");
+int preferredCalls=0,alternateCalls=0;
+using(var recovering=new ThunderSkillClient(false,new Fake((r,c)=>{preferredCalls++;return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));}),new Fake((r,c)=>{alternateCalls++;return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(payload)});})))
+{
+    var recovered=await recovering.LookupAsync("Exact_Name");
+    Check(recovered.Stats?.Nickname=="Exact_Name" && recovered.NetworkRoute=="direct" && recovered.Attempts.Contains("system_proxy:404") && recovered.HttpStatus==200,"Proxy false-404 did not recover through direct connection.");
+    await recovering.LookupAsync("Exact_Name");Check(preferredCalls==1 && alternateCalls==1,"Recovered stats were not cached.");
+}
+using(var missing=new ThunderSkillClient(false,new Fake((r,c)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound))),new Fake((r,c)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)))))
+    Check((await missing.LookupAsync("Exact_Name")).State=="not_found","Two genuine 404s did not report missing archive.");
+using(var limited=new ThunderSkillClient(false,new Fake((r,c)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.TooManyRequests))),new Fake((r,c)=>throw new Exception("Rate limiting must not trigger alternate route."))))
+    Check((await limited.LookupAsync("Exact_Name")).State=="rate_limited","Rate limit classification lost.");
 int calls=0;
 using(var client=new ThunderSkillClient(handler:new Fake((request,ct)=>
 {
@@ -47,9 +59,10 @@ Console.WriteLine("PASS exact killer death baseline/dedup/map reset/crash, squad
 
 if(args.Contains("--live"))
 {
-    using var client=new ThunderSkillClient(); var result=await client.LookupAsync("eZKiLlerMan");
-    Check(result.Stats?.Nickname=="eZKiLlerMan","Live public JSON lookup not available: "+result.State);
-    Console.WriteLine("PASS live ThunderSkill public JSON exact-nick lookup; source timestamp="+result.Stats!.UpdatedAt);
+    int nameIndex=Array.IndexOf(args,"--name");string name=nameIndex>=0 && nameIndex+1<args.Length?args[nameIndex+1]:"eZKiLlerMan";
+    using var client=new ThunderSkillClient(); var result=await client.LookupAsync(name);
+    Check(result.Stats?.Nickname==name,"Live public JSON lookup not available: "+result.State+"; "+result.Attempts);
+    Console.WriteLine("PASS live ThunderSkill exact-nick lookup; route="+result.NetworkRoute+"; attempts="+result.Attempts+"; WR="+result.Stats!.WinRate+"; KD="+result.Stats.KillDeath+"; source timestamp="+result.Stats.UpdatedAt);
 }
 
 sealed class Fake(Func<HttpRequestMessage,CancellationToken,Task<HttpResponseMessage>> handler):HttpMessageHandler

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using HoverHub.Core;
 
 if (args.Length == 0 || args[0] is "--help" or "help")
@@ -46,6 +46,8 @@ if (args.Length == 0 || args[0] is "--help" or "help")
       hover ambient.configure --quiet on|off
       hover ambient.status
       hover radar.demo | hover radar.stop | hover radar.status | hover radar.diagnose
+      hover radar.air.status | hover radar.rwr.status
+      hover radar.air.scale.observed
       hover radar.configure --size 240 --opacity 80 --ghost 8 --near 0.35 --exit 0.45
       hover radar.reset
       hover information.status | hover information.history

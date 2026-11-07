@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using HoverHub.Core;
@@ -6,14 +6,16 @@ namespace HoverHub.App;
 public partial class MainWindow
 {
     private bool miniHudActive, capsulePointerInside;
+    private Point? collapsePointerOrigin;
     private Size capsuleMiniBaseSize=new(280,40);
-    private readonly DispatcherTimer capsuleHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
-    private readonly DispatcherTimer capsuleLeaveTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
+    private readonly DispatcherTimer capsuleHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(220) };
+    private readonly DispatcherTimer capsuleLeaveTimer = new() { Interval = TimeSpan.FromMilliseconds(320) };
     private void InitializeCapsuleHover()
     {
-        ShellBorder.MouseEnter += (_, _) => { capsulePointerInside = true; capsuleLeaveTimer.Stop(); if (preferences.DisplayMode == "capsule" && !miniHudActive && !editingLayout && !widgetResizeEditing) capsuleHoverTimer.Start(); };
+        ShellBorder.MouseEnter += (_, _) => { capsulePointerInside = true; capsuleLeaveTimer.Stop(); if (preferences.DisplayMode == "capsule" && !miniHudActive && !editingLayout && !widgetResizeEditing && CanAutoExpandAt(CurrentScreenPointer())) capsuleHoverTimer.Start(); };
+        ShellBorder.MouseMove+=(_,_)=>{if(collapsePointerOrigin!=null && CanAutoExpandAt(CurrentScreenPointer()) && capsulePointerInside && preferences.DisplayMode=="capsule" && !unifiedActive && !miniHudActive && !editingLayout && !widgetResizeEditing)capsuleHoverTimer.Start();};
         ShellBorder.MouseLeave += (_, _) => { capsulePointerInside = false; capsuleHoverTimer.Stop(); if (miniHudActive) capsuleLeaveTimer.Start(); };
-        capsuleHoverTimer.Tick += (_, _) => { capsuleHoverTimer.Stop(); if (capsulePointerInside && IsVisible && !closing) SetMiniHud(true); };
+        capsuleHoverTimer.Tick += (_, _) => { capsuleHoverTimer.Stop(); if (capsulePointerInside && IsVisible && !closing && CanAutoExpandAt(CurrentScreenPointer())) SetMiniHud(true); };
         capsuleLeaveTimer.Tick += (_, _) => { capsuleLeaveTimer.Stop(); if (!capsulePointerInside && !closing) SetMiniHud(false); };
         IsVisibleChanged += (_, _) => { if (!IsVisible) { capsulePointerInside = false; capsuleHoverTimer.Stop(); capsuleLeaveTimer.Stop(); SetMiniHud(false); } };
         router.Register("hud.mini", "临时展开／收回微型 HUD，不修改胶囊预设", (r, ct) => OnUi(r, () =>
@@ -22,8 +24,26 @@ public partial class MainWindow
             SetMiniHud(r.String("value") == "on"); return CommandResult.Ok(r, "微型 HUD 已更新。", new { active = miniHudActive });
         }, ct));
     }
+    private Point CurrentScreenPointer()=>GetCursorPos(out var point)?new Point(point.X,point.Y):PointToScreen(Mouse.GetPosition(this));
+    private void SuppressHoverAfterCollapse(){capsuleHoverTimer.Stop();collapsePointerOrigin=CurrentScreenPointer();}
+    private bool CanAutoExpandAt(Point pointer)
+    {
+        if(collapsePointerOrigin is not Point origin)return true;
+        if((pointer-origin).Length<5)return false;
+        collapsePointerOrigin=null;return true;
+    }
     private void SetMiniHud(bool active)
     {
+        if(unifiedActive && active)return;
+        if(active && !editingLayout && !widgetResizeEditing && preferences.DisplayMode=="capsule" && preferences.Module=="media" && SummaryMedia() is { } song)
+        {
+            // Hover is a layout transition, not a new notification/history item.
+            const string id="music-hover";
+            if(!hudMusicBindings.TryGetValue(id,out var previous) || previous.Title!=song.Title || previous.Artist!=song.Artist || previous.Session!=song.Id)hudArtwork.Remove(id);
+            hudMusicBindings[id]=(song.Id,song.Title,song.Artist);
+            hudPresentation.Submit(id,"music","music:"+song.App,song.Music.DisplayTitle,song.Music.Artist,false,1,DateTimeOffset.UtcNow);
+            RefreshUnifiedHud();_ = UpdateHudArtworkAsync(song,id);return;
+        }
         if (editingLayout || widgetResizeEditing || preferences.DisplayMode != "capsule") active = false;
         if (miniHudActive == active) return;
         if(active) capsuleMiniBaseSize=hudRestSize;

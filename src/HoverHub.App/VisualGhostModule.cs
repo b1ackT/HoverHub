@@ -41,6 +41,8 @@ public partial class MainWindow
     {
         try { if(File.Exists(VisualSettingsPath) && new FileInfo(VisualSettingsPath).Length<32768) visualGhostSettings=JsonSerializer.Deserialize<VisualGhostSettings>(File.ReadAllText(VisualSettingsPath))??new(); }
         catch(Exception ex) when(ex is IOException or JsonException or UnauthorizedAccessException) { }
+        // Screenshot recognition is an explicit per-session opt-in, even if a previous session enabled it.
+        visualGhostSettings.Enabled=false;
         if(visualGhostSettings.Region?.Valid!=true) { visualGhostSettings.Region=new(.78,.62,.21,.37);visualGhostSettings.Calibrated=false;visualGhostSettings.Enabled=false; }
         var opts=visualGhostSettings.Options;
         if(opts==null || opts.MinimumRed is <50 or >255 || !double.IsFinite(opts.RedRatio) || opts.RedRatio is <1.1 or >4 || opts.MinimumPixels is <1 or >100 || opts.MaximumDiameter is <3 or >100) visualGhostSettings.Options=new();
@@ -65,7 +67,7 @@ public partial class MainWindow
         var threshold=new Slider { Minimum=80,Maximum=240,Value=visualGhostSettings.Options.MinimumRed,IsSnapToTickEnabled=true,TickFrequency=5 };
         threshold.ValueChanged+=(_,_)=> { visualGhostSettings.Options=visualGhostSettings.Options with { MinimumRed=(int)threshold.Value };SaveVisualSettings(); };panel.Children.Add(threshold);
         visualCaptureStatus=new TextBlock { TextWrapping=TextWrapping.Wrap,FontSize=10 };panel.Children.Add(visualCaptureStatus);
-        WarThunderPanel.Children.Add(new Expander { Header="截图小地图 Ghost · 附加方案",Content=panel,Margin=new Thickness(0,0,0,14) });
+        WarThunderPanel.Children.Add(new Expander { Header="实验功能 · 截图小地图识别（默认关闭）",IsExpanded=false,Content=panel,Margin=new Thickness(0,16,0,14) });
         visualCaptureTimer.Tick+=async (_,_)=>await TickVisualCapture();
         IsVisibleChanged+=(_,_)=> { if(!IsVisible) { PauseVisualCapture("助手已隐藏，截图已暂停");radarWindow?.Hide(); } };
         if(visualGhostSettings.Enabled && visualGhostSettings.Calibrated && FileLog.TestDirectoryOverride==null) visualCaptureTimer.Start();
@@ -122,9 +124,9 @@ public partial class MainWindow
     private async Task TickVisualCapture()
     {
         if(visualCaptureBusy || closing || !visualGhostSettings.Enabled || !visualGhostSettings.Calibrated || FileLog.TestDirectoryOverride!=null) return;
-        if(!IsVisible || visualMapPicker!=null) { PauseVisualCapture("截图已暂停");return; }
+        if(!IsVisible || preferences.Module!="warthunder" || visualMapPicker!=null) { PauseVisualCapture("截图已暂停");return; }
         if(!GameMapCapture.TryGame(out var game,out var bounds) || !GameMapCapture.Foreground(game)) { PauseVisualCapture("游戏不在前台／不可见，截图已暂停");return; }
-        EnsureRadarWindow();ApplyRadarVisuals();if(!radarWindow!.IsVisible)radarWindow.Show();
+        EnsureRadarWindow();if(!radarWindow!.IsVisible)radarWindow.Show();
         var roi=GameMapCapture.Region(bounds,visualGhostSettings.Region);
         if(VisualRegionCovered(roi)) { PauseVisualCapture("请把覆盖采集框的助手窗口移开，避免识别自己的叠层");return; }
         visualCaptureBusy=true;long epoch=visualCaptureEpoch;
@@ -153,7 +155,7 @@ public partial class MainWindow
             if(detections.Length>=64) { PauseVisualCapture("红色候选过多，请缩小采集框或排除静态图标");return; }
             visualMapTracker.Observe(detections,visualFrameTime,preferences.RadarGhostSeconds);
             EnsureRadarWindow();radarWindow!.Surface.ShowVisual=true;radarWindow.Surface.Visual=new(frame.Image,visualMapTracker.Contacts.ToArray(),true,$"红色候选 {detections.Length} · 非敌方身份确认",visualFrameTime,preferences.RadarGhostSeconds);
-            ApplyRadarVisuals();if(!radarWindow.IsVisible) radarWindow.Show();radarWindow.Surface.InvalidateVisual();
+            if(!radarWindow.IsVisible) radarWindow.Show();radarWindow.Surface.InvalidateVisual();
             if(visualCaptureStatus!=null) visualCaptureStatus.Text=$"本地截图4Hz · {frame.Width}×{frame.Height} · 红色候选 {detections.Length} · 排除区域 {masks.Length}";
         }
         catch(Exception ex) when(ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.ExternalException)
@@ -193,6 +195,13 @@ public partial class MainWindow
     private void CleanupVisualGhost() { StopVisualCapture();visualMapPicker?.Close();visualMaskEditor?.Close(); }
     private void RegisterVisualGhostCommands()
     {
+        router.Register("radar.visual.stop","停止截图与框选，释放鼠标",(r,ct)=>OnUi(r,()=>
+        {
+            visualMapPicker?.Close();visualMaskEditor?.Close();visualGhostSettings.Enabled=false;
+            StopVisualCapture();SaveVisualSettings();UpdateVisualControls();ApplyRadarVisuals();
+            if(warThunderEnabled)RenderWarThunder();else if(!radarPlaying)radarWindow?.Hide();
+            return CommandResult.Ok(r,"截图与框选已停止。");
+        },ct));
         router.Register("radar.visual.status","本地截图方案状态（不含截图）",(r,ct)=>OnUi(r,()=>CommandResult.Ok(r,"截图方案状态",new { enabled=visualGhostSettings.Enabled,calibrated=visualGhostSettings.Calibrated,region=visualGhostSettings.Region,paused=visualPaused,candidates=visualMapTracker.Contacts.Count(x=>x.Lost==null),ghosts=visualMapTracker.Contacts.Count(x=>x.Lost!=null),excluded=visualGhostSettings.Excluded.Count }),ct));
     }
 }

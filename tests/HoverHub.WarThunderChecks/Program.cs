@@ -1,9 +1,29 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using HoverHub.Core;
 
 void Check(bool condition,string message) { if (!condition) throw new Exception(message); }
+// Presentation dictionary must not reinterpret unverified enums or convert units by guesswork.
+Check(WarThunderFieldCatalog.Describe("indicator","rpm").Label=="发动机转速","RPM label missing.");
+Check(WarThunderFieldCatalog.Format("indicator","rpm","700")=="700 转/分","RPM unit incorrect.");
+Check(WarThunderFieldCatalog.Format("indicator","first_stage_ammo","15")=="15 发","Ready rack count incorrect.");
+Check(WarThunderFieldCatalog.Format("indicator","crew_current","-1").StartsWith("不可用"),"Negative crew became a real count.");
+Check(WarThunderFieldCatalog.Format("indicator","gear","4",new Dictionary<string,string>{{"gear_neutral","4"}}).Contains("疑似空挡"),"Neutral-relative inference missing.");
+Check(WarThunderFieldCatalog.Format("indicator","gear","7",new Dictionary<string,string>{{"gear_neutral","4"}})=="档位编码 7","Uncalibrated forward gear invented.");
+Check(WarThunderFieldCatalog.Format("indicator","gunner_state","0")=="状态码 0","Gunner enum became health/death.");
+Check(WarThunderFieldCatalog.Format("indicator","crew_distance","1")=="1" && WarThunderFieldCatalog.Describe("indicator","crew_distance").Unit=="","Crew distance got invented metres.");
+Check(WarThunderFieldCatalog.Format("indicator","lws","-1")=="不可用（-1）","LWS unavailable status lost.");
+Check(WarThunderFieldCatalog.Describe("state","gear, %").Label=="起落架位置" && WarThunderFieldCatalog.Describe("indicator","gear").Label=="当前档位编码","Ground/air gear collided.");
+Check(WarThunderFieldCatalog.Format("state","flaps, %","0.5")=="0.5 %","Percent was rescaled.");
+Check(WarThunderFieldCatalog.Format("state","Vy, m/s","-3.5")=="-3.5 m/s","Valid descent value was hidden.");
+Check(WarThunderFieldCatalog.Describe("state","RPM 2").Label.Contains("2 号发动机"),"Engine index lost.");
+Check(WarThunderFieldCatalog.Format("state","custom, %","42")=="42","Unknown field was transformed.");
+Check(WarThunderFieldCatalog.Format("indicator","rpm","NaN")=="不可用" && WarThunderFieldCatalog.Format("indicator","rpm","null")=="—","Missing/nonfinite values leaked.");
+Check(WarThunderFieldCatalog.Format("indicator","repair_time","11.487895")=="11.5 秒","Captured repair duration lost its measured seconds.");
+Check(WarThunderFieldCatalog.Format("indicator","is_repairing","1")=="正在维修（1）","Captured repair state was not translated.");
+Check(WarThunderFieldCatalog.Describe("indicator","repair_time").Confidence.StartsWith("本机实测"),"Measured repair semantics still marked guessed.");
+Console.WriteLine("PASS 8111 Chinese labels, explicit units, ground/air namespaces, cautious enums, neutral inference and unknown-value preservation.");
 var paths = new List<string>(); int generation = 1; bool badPlayers = false;
 var handler = new Fake(async (request, ct) =>
 {

@@ -172,6 +172,16 @@ internal sealed class RadarWindow : Window
             e.Handled = true; DragMove(); PositionMoved?.Invoke();
         };
         MouseRightButtonDown += (_, e) => { if (Surface.PositionEditing) { e.Handled = true; PositionEditFinished?.Invoke(); } };
-        SourceInitialized += (_, _) => { nint hwnd = new WindowInteropHelper(this).Handle; Native.SetWindowLongPtrW(hwnd, -20, (nint)(Native.GetWindowLongPtrW(hwnd, -20).ToInt64() | Native.NoActivate | Native.ToolWindow | 0x20)); };
+        SourceInitialized += (_, _) =>
+        {
+            nint hwnd = new WindowInteropHelper(this).Handle;
+            Native.SetWindowLongPtrW(hwnd, -20, (nint)(Native.GetWindowLongPtrW(hwnd, -20).ToInt64() | Native.NoActivate | Native.ToolWindow | 0x20));
+            HwndSource.FromHwnd(hwnd).AddHook((nint h, int message, nint w, nint l, ref bool handled) =>
+            {
+                if (message == 0x21) { handled = true; return 3; } // MA_NOACTIVATE
+                if (message == 0x84 && !Surface.PositionEditing) { handled = true; return -1; } // HTTRANSPARENT
+                return 0;
+            });
+        };
     }
 }
