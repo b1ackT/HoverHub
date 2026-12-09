@@ -53,7 +53,8 @@ public sealed class BattlefieldStateMachine
         previous=(p.X,p.Y,s.Time);double vx=(p.X-old.X)/dt,vy=(p.Y-old.Y)/dt,speed=double.Hypot(vx,vy);
         if(speed>2000){Reset();return new(BattlefieldAspect.Unknown,"位置跳变／疑似重生，重新读取出生机场参考");}
         if(speed<40){candidate=0;return Result("实际位移太小，不推断 Hot／Cold",distance);}
-        if(distance<1500){candidate=confirmed=0;aspect=BattlefieldAspect.Transiting;inboundSeen=outboundSeen=false;return Result("经过战场中点 1.5 km 范围，不把直飞穿越误判为转冷",distance);}
+        if(maneuver.Maneuvering==true)lastManeuver=clock;
+        if(distance<1500){candidate=confirmed=0;aspect=BattlefieldAspect.Transiting;return Result("经过战场中点 1.5 km 范围，不把直飞穿越误判为转冷",distance);}
         double dot=Math.Clamp((vx*(cx-p.X)+vy*(cy-p.Y))/(speed*distance),-1,1),error=Math.Acos(dot)*180/Math.PI;
         if(maneuver.Maneuvering==true)lastManeuver=clock;
         int direction=error<60?1:error>120?-1:0;
