@@ -1,0 +1,2640 @@
+[
+  {
+    "id": "session.ready",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Standing by."
+    ],
+    "chinese": [
+      "\u5F85\u547D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "fuel.low",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 180,
+    "interruptible": true,
+    "english": [
+      "Fuel low.",
+      "Check fuel."
+    ],
+    "chinese": [
+      "\u6CB9\u91CF\u504F\u4F4E\u3002",
+      "\u6CE8\u610F\u6CB9\u91CF\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "fuel.critical",
+    "category": "critical",
+    "priority": 100,
+    "cooldownSeconds": 60,
+    "interruptible": false,
+    "english": [
+      "Fuel critical."
+    ],
+    "chinese": [
+      "\u6CB9\u91CF\u544A\u6025\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "warning.recovered",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Fuel alert cleared."
+    ],
+    "chinese": [
+      "\u6CB9\u91CF\u63D0\u9192\u89E3\u9664\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "navigation.rtb",
+    "category": "navigation",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "Roger. Returning to base."
+    ],
+    "chinese": [
+      "\u6536\u5230\uFF0C\u8FD4\u822A\u8F85\u52A9\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "navigation.landing",
+    "category": "navigation",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "Landing assist. Standing by."
+    ],
+    "chinese": [
+      "\u964D\u843D\u8F85\u52A9\uFF0C\u5F85\u547D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "navigation.cancel",
+    "category": "navigation",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "Navigation cancelled."
+    ],
+    "chinese": [
+      "\u5BFC\u822A\u5DF2\u53D6\u6D88\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "telemetry.lost",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 10,
+    "interruptible": true,
+    "english": [
+      "Telemetry lost."
+    ],
+    "chinese": [
+      "\u9065\u6D4B\u4E2D\u65AD\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "telemetry.restored",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 10,
+    "interruptible": true,
+    "english": [
+      "Telemetry restored."
+    ],
+    "chinese": [
+      "\u9065\u6D4B\u6062\u590D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "data.insufficient",
+    "category": "query",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "Unable to confirm."
+    ],
+    "chinese": [
+      "\u65E0\u6CD5\u786E\u8BA4\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "radio.silent",
+    "category": "query",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "Roger. Radio silence."
+    ],
+    "chinese": [
+      "\u6536\u5230\uFF0C\u65E0\u7EBF\u7535\u9759\u9ED8\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "radio.active",
+    "category": "query",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "Back on comms."
+    ],
+    "chinese": [
+      "\u901A\u4FE1\u6062\u590D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.climb",
+    "category": "personality",
+    "priority": 10,
+    "cooldownSeconds": 120,
+    "interruptible": true,
+    "english": [
+      "We\u0027re climbing. I\u0027ll keep an eye on the instruments."
+    ],
+    "chinese": [
+      "\u6211\u4EEC\u6B63\u5728\u722C\u5347\uFF0C\u6211\u4F1A\u7559\u610F\u4EEA\u8868\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.cruise",
+    "category": "personality",
+    "priority": 10,
+    "cooldownSeconds": 180,
+    "interruptible": true,
+    "english": [
+      "We\u0027re in steady flight. I\u0027ll stay on the instruments."
+    ],
+    "chinese": [
+      "\u76EE\u524D\u5904\u4E8E\u5E73\u7A33\u98DE\u884C\u9636\u6BB5\uFF0C\u6211\u4F1A\u7EE7\u7EED\u7559\u610F\u4EEA\u8868\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "combat.confirmed",
+    "category": "event",
+    "priority": 40,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "Splash one!",
+      "Target down!",
+      "Good hit! Splash!"
+    ],
+    "chinese": [
+      "\u6F02\u4EAE\uFF01\u51FB\u6BC1\uFF01",
+      "\u76EE\u6807\u62FF\u4E0B\uFF01",
+      "\u547D\u4E2D\uFF01\u51FB\u6BC1\u786E\u8BA4\uFF01"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "sortie.ready",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Ready when you are, Captain."
+    ],
+    "chinese": [
+      "\u51C6\u5907\u597D\u4E86\uFF0C\u673A\u957F\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u7F3A\u5C11\u53EF\u9760\u7684\u672C\u6B21\u51FA\u51FB\u5F00\u59CB\u786E\u8BA4",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.airborne",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "And we\u0027re airborne. Looking good."
+    ],
+    "chinese": [
+      "\u5347\u7A7A\u4E86\uFF0C\u72B6\u6001\u4E0D\u9519\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u5C1A\u672A\u9A8C\u8BC1\u63A5\u5730\u5230\u79BB\u5730\u4E8B\u4EF6",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.quiet",
+    "category": "personality",
+    "priority": 10,
+    "cooldownSeconds": 180,
+    "interruptible": true,
+    "english": [
+      "Quiet up here, isn\u0027t it?"
+    ],
+    "chinese": [
+      "\u4E0A\u9762\u8FD8\u633A\u5B89\u9759\u7684\uFF0C\u4E0D\u662F\u5417\uFF1F"
+    ],
+    "available": false,
+    "unavailableReason": "\u6CA1\u6709\u7ECF\u786E\u8BA4\u7684\u7A7A\u57DF\u60C5\u5883",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.long_climb",
+    "category": "personality",
+    "priority": 30,
+    "cooldownSeconds": 180,
+    "interruptible": true,
+    "english": [
+      "We\u0027ve been climbing for a while. I\u0027ll keep an eye on our energy and fuel."
+    ],
+    "chinese": [
+      "\u6211\u4EEC\u5DF2\u7ECF\u6301\u7EED\u722C\u5347\u4E00\u6BB5\u65F6\u95F4\u4E86\uFF0C\u6211\u4F1A\u7559\u610F\u80FD\u91CF\u548C\u71C3\u6CB9\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.long_descent",
+    "category": "personality",
+    "priority": 30,
+    "cooldownSeconds": 180,
+    "interruptible": true,
+    "english": [
+      "We\u0027ve been descending for a while. Keep an eye on our airspeed and altitude."
+    ],
+    "chinese": [
+      "\u6211\u4EEC\u5DF2\u7ECF\u6301\u7EED\u4E0B\u964D\u4E00\u6BB5\u65F6\u95F4\u4E86\uFF0C\u7559\u610F\u7A7A\u901F\u548C\u9AD8\u5EA6\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.steady_cruise",
+    "category": "personality",
+    "priority": 10,
+    "cooldownSeconds": 300,
+    "interruptible": true,
+    "english": [
+      "We\u0027ve settled into steady flight. I\u0027m here if you need a report.",
+      "A quiet cockpit. Let\u0027s keep it that way.",
+      "You fly. I\u0027ll keep the numbers in line."
+    ],
+    "chinese": [
+      "\u6211\u4EEC\u5DF2\u7ECF\u7A33\u5B9A\u98DE\u884C\u4E00\u6BB5\u65F6\u95F4\u4E86\uFF0C\u9700\u8981\u65F6\u53EF\u4EE5\u53EB\u6211\u6C47\u62A5\u3002",
+      "\u5EA7\u8231\u7EC8\u4E8E\u5B89\u9759\u4E86\u4E00\u4F1A\u513F\u3002\u5E0C\u671B\u80FD\u591A\u4FDD\u6301\u4E00\u9635\u3002",
+      "\u4F60\u8D1F\u8D23\u98DE\uFF0C\u6211\u8D1F\u8D23\u76EF\u4F4F\u8FD9\u4E9B\u6570\u5B57\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "combat.engaging",
+    "category": "event",
+    "priority": 60,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Engaging. Stay sharp.",
+      "Let\u0027s hunt some wild dogs."
+    ],
+    "chinese": [
+      "\u8FDB\u5165\u4EA4\u6218\u60C5\u5883\uFF0C\u4FDD\u6301\u8B66\u89C9\u3002",
+      "\u6765\u730E\u51E0\u6761\u91CE\u72D7\u5427\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": [
+      "combat.engaging"
+    ]
+  },
+  {
+    "id": "engine.abnormal",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Something\u0027s off with the engine readings."
+    ],
+    "chinese": [
+      "\u53D1\u52A8\u673A\u8BFB\u6570\u6709\u4E9B\u4E0D\u5BF9\u52B2\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u7F3A\u5C11\u5DF2\u9A8C\u8BC1\u673A\u578B\u9650\u5236\u503C",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.speed_drop",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Losing speed. Check energy."
+    ],
+    "chinese": [
+      "\u6389\u901F\u8FC7\u5FEB\uFF0C\u6CE8\u610F\u80FD\u91CF\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.high_g",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Over G!"
+    ],
+    "chinese": [
+      "\u8FC7\u8F7D\uFF01"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.overspeed",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Overspeed."
+    ],
+    "chinese": [
+      "\u901F\u5EA6\u8D85\u9650\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.low_speed",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Low airspeed."
+    ],
+    "chinese": [
+      "\u7A7A\u901F\u8FC7\u4F4E\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.high_aoa",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "High angle of attack."
+    ],
+    "chinese": [
+      "\u8FCE\u89D2\u8FC7\u5927\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.stall_risk",
+    "category": "warning",
+    "priority": 90,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Stall risk. Check energy."
+    ],
+    "chinese": [
+      "\u5931\u901F\u98CE\u9669\uFF0C\u6CE8\u610F\u80FD\u91CF\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "engine.oil_high",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Oil temp high."
+    ],
+    "chinese": [
+      "\u6CB9\u6E29\u504F\u9AD8\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "engine.water_high",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Water temp high."
+    ],
+    "chinese": [
+      "\u6E29\u5EA6\u8BFB\u6570\u504F\u9AD8\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "warning.threshold_clear",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Alert cleared."
+    ],
+    "chinese": [
+      "\u63D0\u9192\u89E3\u9664\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.low_altitude",
+    "category": "warning",
+    "priority": 90,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Altitude low."
+    ],
+    "chinese": [
+      "\u6D77\u62D4\u4F4E\u4E8E\u63D0\u9192\u7EBF\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.sink_rate",
+    "category": "warning",
+    "priority": 90,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Sink rate."
+    ],
+    "chinese": [
+      "\u4E0B\u964D\u7387\u8FC7\u5927\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.gear_speed",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Gear overspeed."
+    ],
+    "chinese": [
+      "\u8D77\u843D\u67B6\u901F\u5EA6\u8D85\u9650\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.flap_speed",
+    "category": "warning",
+    "priority": 80,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Flap overspeed."
+    ],
+    "chinese": [
+      "\u895F\u7FFC\u901F\u5EA6\u8D85\u9650\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.low_altitude",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Altitude recovered."
+    ],
+    "chinese": [
+      "\u6D77\u62D4\u5DF2\u56DE\u5347\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.sink_rate",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Descent easing."
+    ],
+    "chinese": [
+      "\u4E0B\u964D\u7387\u5DF2\u7F13\u548C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.gear_speed",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Gear speed clear."
+    ],
+    "chinese": [
+      "\u8D77\u843D\u67B6\u901F\u5EA6\u63D0\u9192\u89E3\u9664\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.flap_speed",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Flap speed clear."
+    ],
+    "chinese": [
+      "\u895F\u7FFC\u901F\u5EA6\u63D0\u9192\u89E3\u9664\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "map.airfield_near",
+    "category": "navigation",
+    "priority": 30,
+    "cooldownSeconds": 90,
+    "interruptible": true,
+    "english": [
+      "Airfield nearby."
+    ],
+    "chinese": [
+      "\u9644\u8FD1\u6709\u673A\u573A\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "map.airfield_passing",
+    "category": "navigation",
+    "priority": 30,
+    "cooldownSeconds": 90,
+    "interruptible": true,
+    "english": [
+      "Passing airfield."
+    ],
+    "chinese": [
+      "\u6B63\u5728\u7ECF\u8FC7\u673A\u573A\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "map.spawn_near",
+    "category": "navigation",
+    "priority": 30,
+    "cooldownSeconds": 90,
+    "interruptible": true,
+    "english": [
+      "Spawn point nearby."
+    ],
+    "chinese": [
+      "\u9644\u8FD1\u6709\u91CD\u751F\u70B9\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "map.spawn_passing",
+    "category": "navigation",
+    "priority": 30,
+    "cooldownSeconds": 90,
+    "interruptible": true,
+    "english": [
+      "Passing spawn point."
+    ],
+    "chinese": [
+      "\u6B63\u5728\u7ECF\u8FC7\u91CD\u751F\u70B9\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "map.objective_near",
+    "category": "navigation",
+    "priority": 30,
+    "cooldownSeconds": 90,
+    "interruptible": true,
+    "english": [
+      "Objective nearby."
+    ],
+    "chinese": [
+      "\u9644\u8FD1\u6709\u5730\u56FE\u76EE\u6807\u70B9\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "map.objective_passing",
+    "category": "navigation",
+    "priority": 30,
+    "cooldownSeconds": 90,
+    "interruptible": true,
+    "english": [
+      "Passing objective."
+    ],
+    "chinese": [
+      "\u6B63\u5728\u7ECF\u8FC7\u5730\u56FE\u76EE\u6807\u70B9\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.overspeed",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Speed back within limits."
+    ],
+    "chinese": [
+      "\u901F\u5EA6\u56DE\u5230\u63D0\u9192\u7EBF\u5185\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.low_speed",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Airspeed recovered."
+    ],
+    "chinese": [
+      "\u7A7A\u901F\u5DF2\u56DE\u5347\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.high_aoa",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Angle of attack recovered."
+    ],
+    "chinese": [
+      "\u8FCE\u89D2\u5DF2\u56DE\u843D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.high_g",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "G-load normalized."
+    ],
+    "chinese": [
+      "\u8FC7\u8F7D\u5DF2\u56DE\u843D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.oil_temp",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Oil temperature recovered."
+    ],
+    "chinese": [
+      "\u6CB9\u6E29\u5DF2\u56DE\u843D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.water_temp",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Water temperature recovered."
+    ],
+    "chinese": [
+      "\u6E29\u5EA6\u8BFB\u6570\u5DF2\u56DE\u843D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.speed_drop",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Speed loss easing."
+    ],
+    "chinese": [
+      "\u6389\u901F\u5DF2\u7F13\u548C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "recovery.stall_risk",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Stall risk reduced."
+    ],
+    "chinese": [
+      "\u5931\u901F\u98CE\u9669\u51CF\u5F31\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.descent",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 90,
+    "interruptible": true,
+    "english": [
+      "Descending."
+    ],
+    "chinese": [
+      "\u6B63\u5728\u4E0B\u964D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.approach_state",
+    "category": "navigation",
+    "priority": 60,
+    "cooldownSeconds": 90,
+    "interruptible": true,
+    "english": [
+      "On approach. Check runway."
+    ],
+    "chinese": [
+      "\u63A5\u8FD1\u8FDB\u8FD1\u822A\u7EBF\uFF0C\u6838\u5BF9\u8DD1\u9053\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.recovered",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "That\u0027s better."
+    ],
+    "chinese": [
+      "\u597D\u591A\u4E86\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u8BF7\u4F7F\u7528\u5DF2\u786E\u8BA4\u7684 warning.recovered \u4E8B\u4EF6",
+    "requiredFacts": []
+  },
+  {
+    "id": "nav.rtb",
+    "category": "navigation",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "RTB. Heading home."
+    ],
+    "chinese": [
+      "\u8FD4\u822A\uFF0C\u56DE\u5BB6\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "nav.airfield_found",
+    "category": "navigation",
+    "priority": 60,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "I\u0027ve got our airfield."
+    ],
+    "chinese": [
+      "\u627E\u5230\u6211\u4EEC\u7684\u673A\u573A\u4E86\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u673A\u573A\u5F52\u5C5E\u672A\u786E\u8BA4",
+    "requiredFacts": []
+  },
+  {
+    "id": "nav.approach",
+    "category": "navigation",
+    "priority": 60,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Looking good so far."
+    ],
+    "chinese": [
+      "\u76EE\u524D\u8FDB\u8FD1\u72B6\u6001\u4E0D\u9519\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u5C1A\u65E0\u5B8C\u6574\u673A\u578B\u8FDB\u8FD1\u5408\u683C\u5224\u636E",
+    "requiredFacts": []
+  },
+  {
+    "id": "gear.reminder",
+    "category": "navigation",
+    "priority": 60,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Don\u0027t forget the gear."
+    ],
+    "chinese": [
+      "\u522B\u5FD8\u4E86\u8D77\u843D\u67B6\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u9700\u63A5\u5165\u53EF\u9760\u7684\u8FDB\u8FD1\u6784\u578B\u68C0\u67E5",
+    "requiredFacts": []
+  },
+  {
+    "id": "gear.down",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Gear\u0027s down. Good."
+    ],
+    "chinese": [
+      "\u8D77\u843D\u67B6\u5DF2\u653E\u4E0B\uFF0C\u5F88\u597D\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u5F53\u524D\u7248\u672C\u4EC5\u5728\u4E3B\u52A8\u68C0\u67E5\u5355\u4E2D\u62A5\u544A\u539F\u59CB\u767E\u5206\u6BD4",
+    "requiredFacts": []
+  },
+  {
+    "id": "landing.touchdown",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "And we\u0027re down."
+    ],
+    "chinese": [
+      "\u597D\uFF0C\u843D\u5730\u4E86\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u63A5\u5730\u5C1A\u672A\u53EF\u9760\u786E\u8BA4",
+    "requiredFacts": []
+  },
+  {
+    "id": "landing.smooth",
+    "category": "personality",
+    "priority": 10,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Smooth. I\u0027ll give you that one."
+    ],
+    "chinese": [
+      "\u633A\u7A33\u7684\uFF0C\u8FD9\u6B21\u7B97\u4F60\u5389\u5BB3\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u63A5\u5730\u8D28\u91CF\u5C1A\u672A\u9A8C\u8BC1",
+    "requiredFacts": []
+  },
+  {
+    "id": "landing.hard",
+    "category": "personality",
+    "priority": 10,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Well, the runway certainly felt that."
+    ],
+    "chinese": [
+      "\u55EF\uFF0C\u8DD1\u9053\u80AF\u5B9A\u611F\u53D7\u5230\u6211\u4EEC\u7684\u70ED\u60C5\u4E86\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u63A5\u5730\u8D28\u91CF\u5C1A\u672A\u9A8C\u8BC1",
+    "requiredFacts": []
+  },
+  {
+    "id": "landing.parked",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Welcome home, Captain."
+    ],
+    "chinese": [
+      "\u6B22\u8FCE\u56DE\u5BB6\uFF0C\u673A\u957F\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u673A\u573A\u5F52\u5C5E\u548C\u505C\u59A5\u5C1A\u672A\u786E\u8BA4",
+    "requiredFacts": []
+  },
+  {
+    "id": "combat.double",
+    "category": "event",
+    "priority": 40,
+    "cooldownSeconds": 5,
+    "interruptible": true,
+    "english": [
+      "That\u0027s two. You\u0027re on a roll."
+    ],
+    "chinese": [
+      "\u7B2C\u4E8C\u4E2A\uFF0C\u624B\u611F\u4E0D\u9519\u554A\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u5C1A\u672A\u7ED1\u5B9A\u72EC\u7ACB\u8BA1\u6570\u6761\u4EF6",
+    "requiredFacts": []
+  },
+  {
+    "id": "combat.triple",
+    "category": "event",
+    "priority": 40,
+    "cooldownSeconds": 5,
+    "interruptible": true,
+    "english": [
+      "Three down. Someone\u0027s having a good day."
+    ],
+    "chinese": [
+      "\u7B2C\u4E09\u4E2A\uFF0C\u770B\u6765\u67D0\u4EBA\u4ECA\u5929\u72B6\u6001\u5F88\u597D\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u5C1A\u672A\u7ED1\u5B9A\u72EC\u7ACB\u8BA1\u6570\u6761\u4EF6",
+    "requiredFacts": []
+  },
+  {
+    "id": "combat.five",
+    "category": "event",
+    "priority": 40,
+    "cooldownSeconds": 5,
+    "interruptible": true,
+    "english": [
+      "Five confirmed. What a day."
+    ],
+    "chinese": [
+      "\u4E94\u4E2A\u786E\u8BA4\uFF0C\u4ECA\u5929\u72B6\u6001\u771F\u4E0D\u9519\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u5C1A\u672A\u7ED1\u5B9A\u72EC\u7ACB\u8BA1\u6570\u6761\u4EF6",
+    "requiredFacts": []
+  },
+  {
+    "id": "sortie.lost",
+    "category": "event",
+    "priority": 40,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Damn. We were doing well."
+    ],
+    "chinese": [
+      "\u5567\uFF0C\u521A\u624D\u660E\u660E\u6253\u5F97\u4E0D\u9519\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u6CA1\u6709\u53EF\u9760\u7684\u672C\u4EBA\u51FA\u51FB\u7ED3\u675F\u4E8B\u4EF6",
+    "requiredFacts": []
+  },
+  {
+    "id": "sortie.restart",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "Fresh start. Let\u0027s try that again."
+    ],
+    "chinese": [
+      "\u91CD\u65B0\u5F00\u59CB\uFF0C\u518D\u6765\u4E00\u6B21\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u6CA1\u6709\u53EF\u9760\u7684\u672C\u4EBA\u51FA\u51FB\u5F00\u59CB\u4E8B\u4EF6",
+    "requiredFacts": []
+  },
+  {
+    "id": "data.unknown",
+    "category": "query",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "I can\u0027t confirm that yet."
+    ],
+    "chinese": [
+      "\u8FD9\u4E2A\u6682\u65F6\u8FD8\u65E0\u6CD5\u786E\u8BA4\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "sortie.end",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 30,
+    "interruptible": true,
+    "english": [
+      "I\u0027ll take care of the debrief."
+    ],
+    "chinese": [
+      "\u98DE\u884C\u590D\u76D8\u4EA4\u7ED9\u6211\u3002"
+    ],
+    "available": false,
+    "unavailableReason": "\u6CA1\u6709\u53EF\u9760\u7684\u672C\u4EBA\u51FA\u51FB\u7ED3\u675F\u4E8B\u4EF6",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach1_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach one point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E00\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach2_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach two point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E8C\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach3_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach three point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E09\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach4_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach four point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u56DB\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach5_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach five point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E94\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach6_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach six point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516D\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach7_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach seven point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E03\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach8_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach eight point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u516B\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_1",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point one."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u4E00\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_2",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point two."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u4E8C\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_3",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point three."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u4E09\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_4",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point four."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u56DB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_5",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point five."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u4E94\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_6",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point six."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u516D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_7",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point seven."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u4E03\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_8",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point eight."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u516B\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach9_9",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach nine point nine."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u4E5D\u70B9\u4E5D\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
+    "id": "flight.mach10",
+    "category": "state",
+    "priority": 30,
+    "cooldownSeconds": 60,
+    "interruptible": true,
+    "english": [
+      "Mach ten."
+    ],
+    "chinese": [
+      "\u9A6C\u8D6B\u6570\u5341\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  }
+]

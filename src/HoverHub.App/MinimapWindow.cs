@@ -14,6 +14,8 @@ namespace HoverHub.App;
 internal sealed class MinimapSurface : FrameworkElement
 {
     internal ImageSource? MapImage { get; set; }
+    internal bool ShowMapImage { get; set; }
+    internal double BackgroundAlpha { get; set; }=1;
     internal WarThunderSnapshot? Snapshot { get; set; }
     internal RwrBearing[] RwrBearings {get;set;}=[];
     internal AirRadarContact[] RadarContacts { get; set; }=[];
@@ -44,20 +46,19 @@ internal sealed class MinimapSurface : FrameworkElement
         if (size <= 0) return;
         dc.PushTransform(new ScaleTransform(size / 300, size / 300));
         var mint = new SolidColorBrush(Color.FromRgb(113,215,190));
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(240,9,20,28)),new Pen(Brushes.SlateGray,.6),new Rect(0,0,300,300),14*Corners/100,14*Corners/100);
         void Text(string value, double x, double y, double font, Brush color) => dc.DrawText(new FormattedText(value,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font,color,VisualTreeHelper.GetDpi(this).PixelsPerDip),new Point(x,y));
         Text(Editing ? "MINIMAP · 拖动定位 / 右键完成" : StudyEditing ? "学习点 · 左键添加 / 右键删除" : "MINIMAP · N ↑ · 8111",10,7,11,mint);
         var map = MapBounds();
         // Preserve the full map aspect; overlays use exactly the same destination rectangle.
         dc.PushClip(new RectangleGeometry(map));
-        if (MapImage != null) dc.DrawImage(MapImage,map);
+        dc.PushOpacity(BackgroundAlpha);
+        if (MapImage != null && ShowMapImage) dc.DrawImage(MapImage,map);
         else
         {
-            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(18,35,44)),null,map);
             var pen = new Pen(Brushes.DarkSlateGray,.6);
             for (int i=1;i<5;i++) { dc.DrawLine(pen,new(map.X+map.Width*i/5,map.Y),new(map.X+map.Width*i/5,map.Bottom)); dc.DrawLine(pen,new(map.X,map.Y+map.Height*i/5),new(map.Right,map.Y+map.Height*i/5)); }
         }
-        var snapshot = Snapshot;
+        dc.Pop();var snapshot = Snapshot;
         if (snapshot?.MapValid == true)
         {
             foreach(var marker in WarThunderMapMarkers.Read(snapshot))
@@ -86,7 +87,7 @@ internal sealed class MinimapSurface : FrameworkElement
             Text((++number).ToString(CultureInfo.InvariantCulture),point.X+5,point.Y-7,9,Brushes.White);
         }
         dc.Pop();
-        Text(StudyPins.Length>0 ? $"紫点：自记学习点 {StudyPins.Length} · 非实时目标" : snapshot?.MapValid == true ? MapImage == null ? "底图暂不可用 · 地图对象" : "蓝▲ 队友 · 红● 红方 · 灰● 未分类载具" : "等待有效地图数据",10,283,9,mint);
+        Text(StudyPins.Length>0 ? $"紫点：自记学习点 {StudyPins.Length} · 非实时目标" : snapshot?.MapValid == true ? MapImage == null ? "底图暂不可用 · 地图对象" : snapshot.OwnPositionAvailable?"蓝▲ 队友 · 红● 红方 · 灰● 未分类载具":"底图可用 · 游戏未返回自身／单位坐标" : "等待有效地图数据",10,283,9,mint);
         dc.Pop();
     }
 }
@@ -111,7 +112,8 @@ internal sealed class MinimapWindow : Window
         get=>tactical3D;
         set{if(!value)SetTacticalInteraction(false);tactical3D=value;Surface.Visibility=value?Visibility.Collapsed:Visibility.Visible;tactical.Visibility=value?Visibility.Visible:Visibility.Collapsed;TacticalModeChanged?.Invoke(value);}
     }
-    internal void UpdateTactical(WarThunderSnapshot? snapshot,AirRadarContact[] contacts,double yaw,double pitch,TerrainContours? terrain=null,bool flipY=false,double zoom=1,double roll=0,bool followPlayer=true)=>tactical.Update(snapshot,Surface.MapImage,contacts,yaw,pitch,terrain,flipY,zoom,roll,followPlayer);
+    internal void UpdateTactical(WarThunderSnapshot? snapshot,AirRadarContact[] contacts,double yaw,double pitch,TerrainContours? terrain=null,bool flipY=false,double zoom=1,double roll=0,bool followPlayer=true)
+    {tactical.ShowMapImage=Surface.ShowMapImage;tactical.BackgroundAlpha=Surface.BackgroundAlpha;tactical.Update(snapshot,Surface.MapImage,contacts,yaw,pitch,terrain,flipY,zoom,roll,followPlayer);}
     internal void SetRwrBearings(RwrBearing[] bearings){Surface.RwrBearings=bearings;tactical.RwrBearings=bearings;}
     internal void ConfigureRadarView(AirRadarCoverage? coverage,bool fit,bool distances,bool motion)
     {Surface.RadarCoverage=coverage;Surface.ShowDistanceVectors=distances;Surface.ShowMotionVectors=motion;tactical.ConfigureRadarView(coverage,fit,distances,motion);}

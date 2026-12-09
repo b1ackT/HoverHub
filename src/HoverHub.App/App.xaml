@@ -14,6 +14,7 @@
     <SolidColorBrush x:Key="Danger" Color="#D9ADAD"/>
     <SolidColorBrush x:Key="SurfaceHover" Color="#3D4046"/>
     <SolidColorBrush x:Key="InsetHighlight" Color="#0BFFFFFF"/>
+    <SolidColorBrush x:Key="PanelSurface" Color="#303237"/>
     <Style TargetType="Window">
       <Setter Property="FontFamily" Value="Segoe UI Variable, Microsoft YaHei UI"/>
       <Setter Property="Background" Value="{StaticResource Surface}"/>
@@ -90,10 +91,10 @@
     <Style TargetType="Button">
       <Setter Property="Focusable" Value="False"/><Setter Property="IsTabStop" Value="False"/>
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/><Setter Property="Background" Value="{StaticResource SurfaceSecondary}"/>
-      <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="10,8"/><Setter Property="Margin" Value="0,0,4,0"/>
+      <Setter Property="BorderThickness" Value="0.6"/><Setter Property="BorderBrush" Value="{StaticResource Outline}"/><Setter Property="Padding" Value="10,7"/><Setter Property="Margin" Value="0,0,4,0"/>
       <Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCorner}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+        <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCorner}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonSurface" Property="Background" Value="#3D4046"/></Trigger>
           <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonSurface" Property="Background" Value="#45484F"/></Trigger>
@@ -130,14 +131,15 @@
     </Style>
     <Style TargetType="Expander">
       <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Margin" Value="0,3,0,5"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
-        <StackPanel>
+        <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Outline}" BorderThickness="0.5" CornerRadius="{DynamicResource ControlCorner}"><StackPanel>
           <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Focusable="False" Foreground="{StaticResource TextSecondary}" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
-            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent" Padding="0,6"><DockPanel><TextBlock x:Name="Chevron" Text="›" FontSize="16" Width="18"/><ContentPresenter/></DockPanel></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Text" Value="⌄"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
+            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent" Padding="10,9"><DockPanel><TextBlock x:Name="Chevron" Text="›" FontSize="15" Width="18"/><ContentPresenter/></DockPanel></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Text" Value="⌄"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
             <ContentPresenter ContentSource="Header"/>
           </ToggleButton>
-          <ContentPresenter x:Name="Body" Visibility="Collapsed"/>
-        </StackPanel>
+          <ContentPresenter x:Name="Body" Visibility="Collapsed" Margin="12,0,12,12"/>
+        </StackPanel></Border>
         <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>

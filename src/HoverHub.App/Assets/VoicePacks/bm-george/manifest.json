@@ -1,0 +1,1218 @@
+{
+  "schemaVersion": 1,
+  "voiceId": "bm_george",
+  "name": "Calm British Male · George",
+  "dialect": "en-GB",
+  "generation": "Offline Kokoro v1.0 int8, bm_george, speed 0.94",
+  "modelSha256": "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c",
+  "entries": [
+    {
+      "phraseId": "session.ready",
+      "locale": "en-US",
+      "text": "Standing by.",
+      "file": "session.ready-en-0.wav",
+      "textSha256": "37b2d98bea35768518d792f76e2f56abf0e939464c698c10f9954951e21d79be",
+      "duration": 1.734
+    },
+    {
+      "phraseId": "fuel.low",
+      "locale": "en-US",
+      "text": "Fuel low.",
+      "file": "fuel.low-en-0.wav",
+      "textSha256": "e2564c8d14c1e61d79dba6792971e4121fea7e4e235062c32f77e44052cadb41",
+      "duration": 1.583
+    },
+    {
+      "phraseId": "fuel.low",
+      "locale": "en-US",
+      "text": "Check fuel.",
+      "file": "fuel.low-en-1.wav",
+      "textSha256": "bb9f6a13246d10bd7270eea4d4d7e121d3e56243b9ffe5fb887390bbadf31f29",
+      "duration": 1.519
+    },
+    {
+      "phraseId": "fuel.critical",
+      "locale": "en-US",
+      "text": "Fuel critical.",
+      "file": "fuel.critical-en-0.wav",
+      "textSha256": "c44aa99770b02ff723dd204404729becf137e3a74350fdb7a9c0b7b7d1ed500d",
+      "duration": 1.828
+    },
+    {
+      "phraseId": "warning.recovered",
+      "locale": "en-US",
+      "text": "Fuel alert cleared.",
+      "file": "warning.recovered-en-0.wav",
+      "textSha256": "a2e86f877179c9fb080b0c3326e7204d846573d7a4eb632a7d57e01d15925cce",
+      "duration": 2.02
+    },
+    {
+      "phraseId": "navigation.rtb",
+      "locale": "en-US",
+      "text": "Roger. Returning to base.",
+      "file": "navigation.rtb-en-0.wav",
+      "textSha256": "c0456394a5e46dcaef63cca426c646e7beb485865b57c33a8ae7c4ed7c751a91",
+      "duration": 2.677
+    },
+    {
+      "phraseId": "navigation.landing",
+      "locale": "en-US",
+      "text": "Landing assist. Standing by.",
+      "file": "navigation.landing-en-0.wav",
+      "textSha256": "0ec6ec9ff51c1a6c9ee21f419b5df0364c13c6b44dae71df6cba41a3131a67ea",
+      "duration": 3.043
+    },
+    {
+      "phraseId": "navigation.cancel",
+      "locale": "en-US",
+      "text": "Navigation cancelled.",
+      "file": "navigation.cancel-en-0.wav",
+      "textSha256": "00f27712474d2759be8fc9970cf225aec81823be17750d2a47eab15ed0b2c783",
+      "duration": 2.331
+    },
+    {
+      "phraseId": "telemetry.lost",
+      "locale": "en-US",
+      "text": "Telemetry lost.",
+      "file": "telemetry.lost-en-0.wav",
+      "textSha256": "a9c249d86ab64a4aab4c7787c58f10636c343a89816dbe6259375f0217876dd3",
+      "duration": 1.861
+    },
+    {
+      "phraseId": "telemetry.restored",
+      "locale": "en-US",
+      "text": "Telemetry restored.",
+      "file": "telemetry.restored-en-0.wav",
+      "textSha256": "906984cc9792de18f484f00c45babac01d5521eada6b1d52b484150509d2e428",
+      "duration": 2.255
+    },
+    {
+      "phraseId": "data.insufficient",
+      "locale": "en-US",
+      "text": "Unable to confirm.",
+      "file": "data.insufficient-en-0.wav",
+      "textSha256": "acd355223c15071a8b08108b71881a3f39c7f0229082df6a05fd71d2c0bbba8a",
+      "duration": 2.213
+    },
+    {
+      "phraseId": "radio.silent",
+      "locale": "en-US",
+      "text": "Roger. Radio silence.",
+      "file": "radio.silent-en-0.wav",
+      "textSha256": "596f80f435cc80ddc45dce4d340124ee12d7065257d0c62f40815d8e07a89f6d",
+      "duration": 2.696
+    },
+    {
+      "phraseId": "radio.active",
+      "locale": "en-US",
+      "text": "Back on comms.",
+      "file": "radio.active-en-0.wav",
+      "textSha256": "96234ceb43c955bc74cbaf8f681dbc2d1e94d18bc5072dad7cca16e8625cd0dc",
+      "duration": 1.861
+    },
+    {
+      "phraseId": "flight.climb",
+      "locale": "en-US",
+      "text": "We're climbing. I'll keep an eye on the instruments.",
+      "file": "flight.climb-en-0.wav",
+      "textSha256": "c5158bef117c5b2e6a0435e0e921fe5f101d3ac49fc9b0ddbe6d4cbb94ec5709",
+      "duration": 3.664
+    },
+    {
+      "phraseId": "flight.cruise",
+      "locale": "en-US",
+      "text": "We're in steady flight. I'll stay on the instruments.",
+      "file": "flight.cruise-en-0.wav",
+      "textSha256": "b211e6d0854491ff8459cb7c79918e1067dcaebddb1e307fda31525fbf098574",
+      "duration": 3.792
+    },
+    {
+      "phraseId": "combat.confirmed",
+      "locale": "en-US",
+      "text": "Splash one!",
+      "file": "combat.confirmed-en-0.wav",
+      "textSha256": "3e3ad79ed27bfc3974b7864bb6c2ca56c03b018c056294897d2952a6d1ad8358",
+      "duration": 1.465
+    },
+    {
+      "phraseId": "combat.confirmed",
+      "locale": "en-US",
+      "text": "Target down!",
+      "file": "combat.confirmed-en-1.wav",
+      "textSha256": "385f7b4880dbc4a28e3dbb29c3e33b3fa446c3786fa9f16812c28bcf52e6fe24",
+      "duration": 1.583
+    },
+    {
+      "phraseId": "combat.confirmed",
+      "locale": "en-US",
+      "text": "Good hit! Splash!",
+      "file": "combat.confirmed-en-2.wav",
+      "textSha256": "1d3cecd9f526b5f779ade090acc8a3d3ce79aa901f733963858b18de64496a07",
+      "duration": 1.743
+    },
+    {
+      "phraseId": "flight.mach1",
+      "locale": "en-US",
+      "text": "Mach one.",
+      "file": "flight.mach1-en-0.wav",
+      "textSha256": "a33422d1d4fdd61db977846956dd54c587a96e98f7a0555e409d6e4c53240217",
+      "duration": 1.539
+    },
+    {
+      "phraseId": "flight.mach1_1",
+      "locale": "en-US",
+      "text": "Mach one point one.",
+      "file": "flight.mach1_1-en-0.wav",
+      "textSha256": "b9d82cbe16966750e48c0c9d732483fd02043acee83459344d89a23274e4d753",
+      "duration": 2.266
+    },
+    {
+      "phraseId": "flight.mach1_2",
+      "locale": "en-US",
+      "text": "Mach one point two.",
+      "file": "flight.mach1_2-en-0.wav",
+      "textSha256": "d71bb7d9960df71abe3b930bd5f902eb7eeb9380b26dd5b4f30086df2e62276a",
+      "duration": 2.276
+    },
+    {
+      "phraseId": "flight.mach1_3",
+      "locale": "en-US",
+      "text": "Mach one point three.",
+      "file": "flight.mach1_3-en-0.wav",
+      "textSha256": "b104b71c64f998621bbadf4f4185af46b4ab92dfd20849ab11a03dad5ca45fa2",
+      "duration": 2.329
+    },
+    {
+      "phraseId": "flight.long_climb",
+      "locale": "en-US",
+      "text": "We've been climbing for a while. I'll keep an eye on our energy and fuel.",
+      "file": "flight.long_climb-en-0.wav",
+      "textSha256": "bcb64d491e98ae41d79b3adca7a94916b68cff754178c74f39fc3ecd00176840",
+      "duration": 4.985
+    },
+    {
+      "phraseId": "flight.long_descent",
+      "locale": "en-US",
+      "text": "We've been descending for a while. Keep an eye on our airspeed and altitude.",
+      "file": "flight.long_descent-en-0.wav",
+      "textSha256": "eefd303081e8e28bf96c08fd8897961be6e78a40963a121ca10c33128fad4f1c",
+      "duration": 5.358
+    },
+    {
+      "phraseId": "flight.steady_cruise",
+      "locale": "en-US",
+      "text": "We've settled into steady flight. I'm here if you need a report.",
+      "file": "flight.steady_cruise-en-0.wav",
+      "textSha256": "220f2025591ce277db8e6a8b4ddca418d78f4f5407c4cde5100233bbd4930c55",
+      "duration": 4.644
+    },
+    {
+      "phraseId": "flight.steady_cruise",
+      "locale": "en-US",
+      "text": "A quiet cockpit. Let's keep it that way.",
+      "file": "flight.steady_cruise-en-1.wav",
+      "textSha256": "73a79aeb50f0bfa1ebeab9f5a1217997673b1a18ee86cf11bce6affb50b34ac2",
+      "duration": 3.374
+    },
+    {
+      "phraseId": "flight.steady_cruise",
+      "locale": "en-US",
+      "text": "You fly. I'll keep the numbers in line.",
+      "file": "flight.steady_cruise-en-2.wav",
+      "textSha256": "a19b3ea555737ac69574e409111500ed2c18c2609f71a9960cac6ff9f99a47f6",
+      "duration": 3.211
+    },
+    {
+      "phraseId": "combat.engaging",
+      "locale": "en-US",
+      "text": "Engaging. Stay sharp.",
+      "file": "combat.engaging-en-0.wav",
+      "textSha256": "0e2f1a73cac511851e4c996bc1346103810893026e42045926ac09607a9b8357",
+      "duration": 2.587
+    },
+    {
+      "phraseId": "combat.engaging",
+      "locale": "en-US",
+      "text": "Let's hunt some wild dogs.",
+      "file": "combat.engaging-en-1.wav",
+      "textSha256": "ec170008d0528d349b6b20c1c5d0d350bc8cb456352078b1cb274637445f64cc",
+      "duration": 2.468
+    },
+    {
+      "phraseId": "flight.speed_drop",
+      "locale": "en-US",
+      "text": "Losing speed. Check energy.",
+      "file": "flight.speed_drop-en-0.wav",
+      "textSha256": "e76a013256f399c560de5cc460820cf85558db54d37c17949feb5aebcffd3d0b",
+      "duration": 2.902
+    },
+    {
+      "phraseId": "flight.high_g",
+      "locale": "en-US",
+      "text": "Over G!",
+      "file": "flight.high_g-en-0.wav",
+      "textSha256": "f0cf7b2cc6317277a0299b74fee5c3f395e8f8cc5798db4125d5cb4a7dc3f193",
+      "duration": 1.667
+    },
+    {
+      "phraseId": "flight.overspeed",
+      "locale": "en-US",
+      "text": "Overspeed.",
+      "file": "flight.overspeed-en-0.wav",
+      "textSha256": "9ad96ade249d1898f3ec20ae80b5920230c00955d81bc3ea6fdf872a5bf326da",
+      "duration": 1.711
+    },
+    {
+      "phraseId": "flight.low_speed",
+      "locale": "en-US",
+      "text": "Low airspeed.",
+      "file": "flight.low_speed-en-0.wav",
+      "textSha256": "9f28ed32b6d03adfffee32e6502a187de2ad030ae8e22964ca52894540f8b086",
+      "duration": 1.859
+    },
+    {
+      "phraseId": "flight.high_aoa",
+      "locale": "en-US",
+      "text": "High angle of attack.",
+      "file": "flight.high_aoa-en-0.wav",
+      "textSha256": "2e66ba2d09ee474cb34447a1ab43f1c4a6852dd4966856cfb285b864e4225613",
+      "duration": 2.64
+    },
+    {
+      "phraseId": "flight.stall_risk",
+      "locale": "en-US",
+      "text": "Stall risk. Check energy.",
+      "file": "flight.stall_risk-en-0.wav",
+      "textSha256": "efcac066faba7cc96a2abd8b64013b06395ba8a5570e337a2370476c2f043779",
+      "duration": 2.74
+    },
+    {
+      "phraseId": "engine.oil_high",
+      "locale": "en-US",
+      "text": "Oil temp high.",
+      "file": "engine.oil_high-en-0.wav",
+      "textSha256": "ff3339597f9132836dc970d0201b206ebb09b1aafe0de1806236c86c261a168f",
+      "duration": 1.859
+    },
+    {
+      "phraseId": "engine.water_high",
+      "locale": "en-US",
+      "text": "Water temp high.",
+      "file": "engine.water_high-en-0.wav",
+      "textSha256": "303564fa9ca1915272d0771343bc165665032fc30e82179fd10155e9d4efa6aa",
+      "duration": 2.074
+    },
+    {
+      "phraseId": "warning.threshold_clear",
+      "locale": "en-US",
+      "text": "Alert cleared.",
+      "file": "warning.threshold_clear-en-0.wav",
+      "textSha256": "f76fbfeb45b2d69d9642c63404b80a7706c7f4b5d58557958864245c4131afc2",
+      "duration": 1.68
+    },
+    {
+      "phraseId": "flight.low_altitude",
+      "locale": "en-US",
+      "text": "Altitude low.",
+      "file": "flight.low_altitude-en-0.wav",
+      "textSha256": "929bfebabd20f307118d3cc419c5ed3e14a102f3a7220fe0f1586f0cdd71d9db",
+      "duration": 1.956
+    },
+    {
+      "phraseId": "flight.sink_rate",
+      "locale": "en-US",
+      "text": "Sink rate.",
+      "file": "flight.sink_rate-en-0.wav",
+      "textSha256": "ccb7a9715e7b0fd113cee8d5b24490db48e82d0c2f331bf9409cdbd6b9dc0e82",
+      "duration": 1.539
+    },
+    {
+      "phraseId": "flight.gear_speed",
+      "locale": "en-US",
+      "text": "Gear overspeed.",
+      "file": "flight.gear_speed-en-0.wav",
+      "textSha256": "9e258ef0976c1f5c1a69eeac58b83b5a91d36c2cfb42b323622b923b3678fb2f",
+      "duration": 2.063
+    },
+    {
+      "phraseId": "flight.flap_speed",
+      "locale": "en-US",
+      "text": "Flap overspeed.",
+      "file": "flight.flap_speed-en-0.wav",
+      "textSha256": "33763cf62c4f7fca54a50f2a38e5230f821638d62339f7ae112a1c154bb1bd2c",
+      "duration": 2.03
+    },
+    {
+      "phraseId": "recovery.low_altitude",
+      "locale": "en-US",
+      "text": "Altitude recovered.",
+      "file": "recovery.low_altitude-en-0.wav",
+      "textSha256": "5446c0f5e239b355b1d152c8f297c01dc91322e30d97838283a2c35bea37c56a",
+      "duration": 2.223
+    },
+    {
+      "phraseId": "recovery.sink_rate",
+      "locale": "en-US",
+      "text": "Descent easing.",
+      "file": "recovery.sink_rate-en-0.wav",
+      "textSha256": "33b7f2dee16b576dc0aa0d52a78d7f4b630ea5cbe4b47dcaaf33ca71afcc3268",
+      "duration": 1.989
+    },
+    {
+      "phraseId": "recovery.gear_speed",
+      "locale": "en-US",
+      "text": "Gear speed clear.",
+      "file": "recovery.gear_speed-en-0.wav",
+      "textSha256": "de280c6935ed41dc63c08a79498c665e42145ea6eb8edfbced1331147943af07",
+      "duration": 1.925
+    },
+    {
+      "phraseId": "recovery.flap_speed",
+      "locale": "en-US",
+      "text": "Flap speed clear.",
+      "file": "recovery.flap_speed-en-0.wav",
+      "textSha256": "939b72f8382773c45e7d0fd09792cd086295713402a979c7504b52aa6f892700",
+      "duration": 1.945
+    },
+    {
+      "phraseId": "map.airfield_near",
+      "locale": "en-US",
+      "text": "Airfield nearby.",
+      "file": "map.airfield_near-en-0.wav",
+      "textSha256": "266ab0e6ccc26c76b18efd4410f515bcbbc8b6185643017931a7f5ff117c512a",
+      "duration": 2.009
+    },
+    {
+      "phraseId": "map.airfield_passing",
+      "locale": "en-US",
+      "text": "Passing airfield.",
+      "file": "map.airfield_passing-en-0.wav",
+      "textSha256": "934a2a47fb87092191af4b4a42240a33121dd66ff91ece9269833955565c7e58",
+      "duration": 1.979
+    },
+    {
+      "phraseId": "map.spawn_near",
+      "locale": "en-US",
+      "text": "Spawn point nearby.",
+      "file": "map.spawn_near-en-0.wav",
+      "textSha256": "f3eb9560da0d74f493f282c2f095594679d65673bc5e69f8035e8a708065edd0",
+      "duration": 2.33
+    },
+    {
+      "phraseId": "map.spawn_passing",
+      "locale": "en-US",
+      "text": "Passing spawn point.",
+      "file": "map.spawn_passing-en-0.wav",
+      "textSha256": "d66830b3d65de7354d278e218a529139cebb3ea45247a098886e217e3f45de68",
+      "duration": 2.127
+    },
+    {
+      "phraseId": "map.objective_near",
+      "locale": "en-US",
+      "text": "Objective nearby.",
+      "file": "map.objective_near-en-0.wav",
+      "textSha256": "f4f63e68da580fb2333aa56872a13548d01a79e3081774fae8202d46259fbc23",
+      "duration": 2.361
+    },
+    {
+      "phraseId": "map.objective_passing",
+      "locale": "en-US",
+      "text": "Passing objective.",
+      "file": "map.objective_passing-en-0.wav",
+      "textSha256": "9494108bfbf11275876bd55e4bb05bef73ed332c7ce769911202cfbe3167e157",
+      "duration": 2.169
+    },
+    {
+      "phraseId": "recovery.overspeed",
+      "locale": "en-US",
+      "text": "Speed back within limits.",
+      "file": "recovery.overspeed-en-0.wav",
+      "textSha256": "f5a26e802b2e128476cccc5e611a0f956ac6d0f20de132b4a63bd5b95778e036",
+      "duration": 2.223
+    },
+    {
+      "phraseId": "recovery.low_speed",
+      "locale": "en-US",
+      "text": "Airspeed recovered.",
+      "file": "recovery.low_speed-en-0.wav",
+      "textSha256": "d6890dcd07e4491a1f6d9df049e8fe830d05769bb5976a0e02d8e1d90e4c2e00",
+      "duration": 2.094
+    },
+    {
+      "phraseId": "recovery.high_aoa",
+      "locale": "en-US",
+      "text": "Angle of attack recovered.",
+      "file": "recovery.high_aoa-en-0.wav",
+      "textSha256": "ca211faa1b7ee49d6522ff061bd49772067fdb608afa0f7ac0c18b787c6c3dfe",
+      "duration": 2.798
+    },
+    {
+      "phraseId": "recovery.high_g",
+      "locale": "en-US",
+      "text": "G-load normalized.",
+      "file": "recovery.high_g-en-0.wav",
+      "textSha256": "b82997cd7e62b4441ab47aaacf872b49a91d8c393b333ce450205454f1668c55",
+      "duration": 2.266
+    },
+    {
+      "phraseId": "recovery.oil_temp",
+      "locale": "en-US",
+      "text": "Oil temperature recovered.",
+      "file": "recovery.oil_temp-en-0.wav",
+      "textSha256": "2f1242bacebe56ff70a19f7925cc922f05a3474ccf97a119e34d3051977e72ba",
+      "duration": 2.629
+    },
+    {
+      "phraseId": "recovery.water_temp",
+      "locale": "en-US",
+      "text": "Water temperature recovered.",
+      "file": "recovery.water_temp-en-0.wav",
+      "textSha256": "8886455b4b72f8b4d7b84f72f1a180d00abe0ca405afd31c8d86ffc2a3f9bc7a",
+      "duration": 2.842
+    },
+    {
+      "phraseId": "recovery.speed_drop",
+      "locale": "en-US",
+      "text": "Speed loss easing.",
+      "file": "recovery.speed_drop-en-0.wav",
+      "textSha256": "3579b2ad6b98ff5ec60eacc008923db47d8509138801b77027f4786b11f60cf6",
+      "duration": 2.179
+    },
+    {
+      "phraseId": "recovery.stall_risk",
+      "locale": "en-US",
+      "text": "Stall risk reduced.",
+      "file": "recovery.stall_risk-en-0.wav",
+      "textSha256": "6a7e8fb87e2d2da2add3277113c7205e2d4c8f69229281c750e5ff28b32b9c3a",
+      "duration": 2.383
+    },
+    {
+      "phraseId": "flight.descent",
+      "locale": "en-US",
+      "text": "Descending.",
+      "file": "flight.descent-en-0.wav",
+      "textSha256": "ed5b9cb12a923d78c9cdb9a6f13ade215b015eef2468782968c0dbafa20aac6c",
+      "duration": 1.572
+    },
+    {
+      "phraseId": "flight.approach_state",
+      "locale": "en-US",
+      "text": "On approach. Check runway.",
+      "file": "flight.approach_state-en-0.wav",
+      "textSha256": "dab1176169b9a6d33b6ec6ed6536039b54dbac069b6af2bf10cded34e0a28c6a",
+      "duration": 2.591
+    },
+    {
+      "phraseId": "nav.rtb",
+      "locale": "en-US",
+      "text": "RTB. Heading home.",
+      "file": "nav.rtb-en-0.wav",
+      "textSha256": "df8136eeb6b11afc34fa2e8acc6ef6efbb59574f9e245ddfd5413dbf53474b32",
+      "duration": 2.676
+    },
+    {
+      "phraseId": "data.unknown",
+      "locale": "en-US",
+      "text": "I can't confirm that yet.",
+      "file": "data.unknown-en-0.wav",
+      "textSha256": "24dd34d13ab436dd48a8ec2ac75218c360448c3ab85b42db29791186c7156217",
+      "duration": 2.319
+    },
+    {
+      "phraseId": "flight.mach1_4",
+      "locale": "en-US",
+      "text": "Mach one point four.",
+      "file": "flight.mach1_4-en-0.wav",
+      "textSha256": "1c842d84b779385c56fe465401152d6df18e99edaa65f94bad22ced1e7217b46",
+      "duration": 2.442
+    },
+    {
+      "phraseId": "flight.mach1_5",
+      "locale": "en-US",
+      "text": "Mach one point five.",
+      "file": "flight.mach1_5-en-0.wav",
+      "textSha256": "52afa7caad98cb88bd2e90c4423ec0fceec7f4fa207483b1b7bf71ab8868fb8f",
+      "duration": 2.515
+    },
+    {
+      "phraseId": "flight.mach1_6",
+      "locale": "en-US",
+      "text": "Mach one point six.",
+      "file": "flight.mach1_6-en-0.wav",
+      "textSha256": "576b6f58ba55a45f940dc1ed6ab8e99c71ebd2fee8349c0f1db9cbc0fb32967f",
+      "duration": 2.393
+    },
+    {
+      "phraseId": "flight.mach1_7",
+      "locale": "en-US",
+      "text": "Mach one point seven.",
+      "file": "flight.mach1_7-en-0.wav",
+      "textSha256": "bfe1e0a895b3544acc87052f0a08764a4ba1ff9d007957401526edc43acf0db6",
+      "duration": 2.468
+    },
+    {
+      "phraseId": "flight.mach1_8",
+      "locale": "en-US",
+      "text": "Mach one point eight.",
+      "file": "flight.mach1_8-en-0.wav",
+      "textSha256": "ce63f1c0eee949eb99e12a733f699106ac5276633384035087d0bc06a2c40906",
+      "duration": 2.415
+    },
+    {
+      "phraseId": "flight.mach1_9",
+      "locale": "en-US",
+      "text": "Mach one point nine.",
+      "file": "flight.mach1_9-en-0.wav",
+      "textSha256": "a7d5ae2ed5da6d38ebbc18936978b575439ac37a9aae7794ad2d1ecc7598e842",
+      "duration": 2.494
+    },
+    {
+      "phraseId": "flight.mach2",
+      "locale": "en-US",
+      "text": "Mach two.",
+      "file": "flight.mach2-en-0.wav",
+      "textSha256": "d0fb0cb35379a8302bf3503f2c407d336877dbd0d50eee059825b78f368098f7",
+      "duration": 1.322
+    },
+    {
+      "phraseId": "flight.mach2_1",
+      "locale": "en-US",
+      "text": "Mach two point one.",
+      "file": "flight.mach2_1-en-0.wav",
+      "textSha256": "f19812c8540cd762508096ecdc5a8f10257cc1476f1a8c059c0b999cd60ac39e",
+      "duration": 2.333
+    },
+    {
+      "phraseId": "flight.mach2_2",
+      "locale": "en-US",
+      "text": "Mach two point two.",
+      "file": "flight.mach2_2-en-0.wav",
+      "textSha256": "fd60b6bb6e150a80fe07deb36095ca09230e50547af1a7370b9e81136b69d1b2",
+      "duration": 2.437
+    },
+    {
+      "phraseId": "flight.mach2_3",
+      "locale": "en-US",
+      "text": "Mach two point three.",
+      "file": "flight.mach2_3-en-0.wav",
+      "textSha256": "efc816545b915bcf4094e106cb87d5946b54c9de92984f6aacb974db40d2a1ea",
+      "duration": 2.456
+    },
+    {
+      "phraseId": "flight.mach2_4",
+      "locale": "en-US",
+      "text": "Mach two point four.",
+      "file": "flight.mach2_4-en-0.wav",
+      "textSha256": "6a5859e7a98435151cd95195a809ca5f94778cd3e1a8f16398d7004a2043eb81",
+      "duration": 2.441
+    },
+    {
+      "phraseId": "flight.mach2_5",
+      "locale": "en-US",
+      "text": "Mach two point five.",
+      "file": "flight.mach2_5-en-0.wav",
+      "textSha256": "90f7e3136798825d3da9c7d73d8e0603348fbdeeb74e5dfb601290e78b6864c4",
+      "duration": 2.513
+    },
+    {
+      "phraseId": "flight.mach2_6",
+      "locale": "en-US",
+      "text": "Mach two point six.",
+      "file": "flight.mach2_6-en-0.wav",
+      "textSha256": "bd41abe84d05839351666b4e1343669f05c96bedf7924c08423c9c4be498e7f9",
+      "duration": 2.391
+    },
+    {
+      "phraseId": "flight.mach2_7",
+      "locale": "en-US",
+      "text": "Mach two point seven.",
+      "file": "flight.mach2_7-en-0.wav",
+      "textSha256": "7664e44f655bc1eb76b0c99516d51540cdd8c88b170e76ba0a128481192f782f",
+      "duration": 2.466
+    },
+    {
+      "phraseId": "flight.mach2_8",
+      "locale": "en-US",
+      "text": "Mach two point eight.",
+      "file": "flight.mach2_8-en-0.wav",
+      "textSha256": "4f766f745aedee88519b4cf4bb71bf9200bd3d9ab185fd009e735ee89816845b",
+      "duration": 2.413
+    },
+    {
+      "phraseId": "flight.mach2_9",
+      "locale": "en-US",
+      "text": "Mach two point nine.",
+      "file": "flight.mach2_9-en-0.wav",
+      "textSha256": "d4fc604112cf6b7bf3744e9b6241b1f604f26dd3dde5667c4730857b2607f6ab",
+      "duration": 2.492
+    },
+    {
+      "phraseId": "flight.mach3",
+      "locale": "en-US",
+      "text": "Mach three.",
+      "file": "flight.mach3-en-0.wav",
+      "textSha256": "0dba4b1c61ac72e34fe172f07b7dd257a6555ccc7338863d48803b3e8e853d20",
+      "duration": 1.411
+    },
+    {
+      "phraseId": "flight.mach3_1",
+      "locale": "en-US",
+      "text": "Mach three point one.",
+      "file": "flight.mach3_1-en-0.wav",
+      "textSha256": "b810e42085346ebe8f85c67958746b701fb813cb673dd879293ad5c516d6d0a8",
+      "duration": 2.424
+    },
+    {
+      "phraseId": "flight.mach3_2",
+      "locale": "en-US",
+      "text": "Mach three point two.",
+      "file": "flight.mach3_2-en-0.wav",
+      "textSha256": "54e307316a35a6ca850b848dc58056db7e8f1c330cee6b28ae1e108df1a62800",
+      "duration": 2.528
+    },
+    {
+      "phraseId": "flight.mach3_3",
+      "locale": "en-US",
+      "text": "Mach three point three.",
+      "file": "flight.mach3_3-en-0.wav",
+      "textSha256": "4c94452e5bf0f8a9f2443537290fa33118753220bd5ce11e2b32847ce4fe5700",
+      "duration": 2.547
+    },
+    {
+      "phraseId": "flight.mach3_4",
+      "locale": "en-US",
+      "text": "Mach three point four.",
+      "file": "flight.mach3_4-en-0.wav",
+      "textSha256": "b7d3aacabb2c5c3bfd328d32ef4f4ffe7b56e0789c8a9126bc92860ef54cdbea",
+      "duration": 2.531
+    },
+    {
+      "phraseId": "flight.mach3_5",
+      "locale": "en-US",
+      "text": "Mach three point five.",
+      "file": "flight.mach3_5-en-0.wav",
+      "textSha256": "6ede378596880e0c150d4d3c79134c508a8b6a1a3820dda340e5fcc204009eef",
+      "duration": 2.604
+    },
+    {
+      "phraseId": "flight.mach3_6",
+      "locale": "en-US",
+      "text": "Mach three point six.",
+      "file": "flight.mach3_6-en-0.wav",
+      "textSha256": "d9a2d6ee8145ce0068af6b5cac8b909d0171474c082c4942be2a224d617d576e",
+      "duration": 2.481
+    },
+    {
+      "phraseId": "flight.mach3_7",
+      "locale": "en-US",
+      "text": "Mach three point seven.",
+      "file": "flight.mach3_7-en-0.wav",
+      "textSha256": "fa5176b78c5adc31ca0d2fc6248bb76660cdd1501d9eef22f4472fc8f52eefcb",
+      "duration": 2.557
+    },
+    {
+      "phraseId": "flight.mach3_8",
+      "locale": "en-US",
+      "text": "Mach three point eight.",
+      "file": "flight.mach3_8-en-0.wav",
+      "textSha256": "4023dd9e8996b97c4da01d9fa61c22c2805a3cdfa3a031416d656418500ff9bc",
+      "duration": 2.504
+    },
+    {
+      "phraseId": "flight.mach3_9",
+      "locale": "en-US",
+      "text": "Mach three point nine.",
+      "file": "flight.mach3_9-en-0.wav",
+      "textSha256": "00eb8cb1ee85c31545decb5c67b17de06aa4ce50c440bd7b0129bb920538dbc2",
+      "duration": 2.583
+    },
+    {
+      "phraseId": "flight.mach4",
+      "locale": "en-US",
+      "text": "Mach four.",
+      "file": "flight.mach4-en-0.wav",
+      "textSha256": "29e480002b7c1eae7806a51990d0667d89f7e9b25ed8e94f517edbc6bc473cd9",
+      "duration": 1.348
+    },
+    {
+      "phraseId": "flight.mach4_1",
+      "locale": "en-US",
+      "text": "Mach four point one.",
+      "file": "flight.mach4_1-en-0.wav",
+      "textSha256": "3cf2f3430bc95a43294ccce819a6831663e26cc2bbd498117620783672db925a",
+      "duration": 2.36
+    },
+    {
+      "phraseId": "flight.mach4_2",
+      "locale": "en-US",
+      "text": "Mach four point two.",
+      "file": "flight.mach4_2-en-0.wav",
+      "textSha256": "a6eb565a1cb9165d09ed69473f4265c5a80d64749c417cf889a9eff65dfc7f0a",
+      "duration": 2.464
+    },
+    {
+      "phraseId": "flight.mach4_3",
+      "locale": "en-US",
+      "text": "Mach four point three.",
+      "file": "flight.mach4_3-en-0.wav",
+      "textSha256": "4f8c50688835eff0f0f644a6d946ecab8c2b44c1910bc43c3a5dd675414bd86f",
+      "duration": 2.483
+    },
+    {
+      "phraseId": "flight.mach4_4",
+      "locale": "en-US",
+      "text": "Mach four point four.",
+      "file": "flight.mach4_4-en-0.wav",
+      "textSha256": "79ecb6faf6ed905bbc049a444f5430fe483a78c0c62cbe32811473c840f31eb9",
+      "duration": 2.467
+    },
+    {
+      "phraseId": "flight.mach4_5",
+      "locale": "en-US",
+      "text": "Mach four point five.",
+      "file": "flight.mach4_5-en-0.wav",
+      "textSha256": "a5effa756cbe96cd3ae1aa351fb4c4b107888b8144fe02db489770c6e7b6ebb5",
+      "duration": 2.54
+    },
+    {
+      "phraseId": "flight.mach4_6",
+      "locale": "en-US",
+      "text": "Mach four point six.",
+      "file": "flight.mach4_6-en-0.wav",
+      "textSha256": "f5f5e2ebf394495543f31ec1aeefdd2fd9cd7cee6f8c1a711c5de89bacc4b7fb",
+      "duration": 2.417
+    },
+    {
+      "phraseId": "flight.mach4_7",
+      "locale": "en-US",
+      "text": "Mach four point seven.",
+      "file": "flight.mach4_7-en-0.wav",
+      "textSha256": "46d4cee22b196784e38e462491619c08d1898688933b69db5fe8941523afa640",
+      "duration": 2.493
+    },
+    {
+      "phraseId": "flight.mach4_8",
+      "locale": "en-US",
+      "text": "Mach four point eight.",
+      "file": "flight.mach4_8-en-0.wav",
+      "textSha256": "75e040d60515b3988c7c02377962972bb3f8e67196e0ddc3058bbd836efb1851",
+      "duration": 2.44
+    },
+    {
+      "phraseId": "flight.mach4_9",
+      "locale": "en-US",
+      "text": "Mach four point nine.",
+      "file": "flight.mach4_9-en-0.wav",
+      "textSha256": "2962725c8051a5ea7f46699734ef85e10171c2e1dd5225d757da8ce5512abf30",
+      "duration": 2.519
+    },
+    {
+      "phraseId": "flight.mach5",
+      "locale": "en-US",
+      "text": "Mach five.",
+      "file": "flight.mach5-en-0.wav",
+      "textSha256": "0f3f5519feb53978b632f8643f1785a400a5b40a2483308dffe809122779f2cc",
+      "duration": 1.418
+    },
+    {
+      "phraseId": "flight.mach5_1",
+      "locale": "en-US",
+      "text": "Mach five point one.",
+      "file": "flight.mach5_1-en-0.wav",
+      "textSha256": "02308aa47f609b693322cbc83a580ee327d820f9124553ecf56151670cb388ca",
+      "duration": 2.431
+    },
+    {
+      "phraseId": "flight.mach5_2",
+      "locale": "en-US",
+      "text": "Mach five point two.",
+      "file": "flight.mach5_2-en-0.wav",
+      "textSha256": "ae1cac7cf585feb6f51d95f14322e39abfec2ab93e77f3685dd1026744bd8f94",
+      "duration": 2.535
+    },
+    {
+      "phraseId": "flight.mach5_3",
+      "locale": "en-US",
+      "text": "Mach five point three.",
+      "file": "flight.mach5_3-en-0.wav",
+      "textSha256": "88d08d08c9dcd3277e48c1656872c84b054caaac9a81e1930002d9255b3d8099",
+      "duration": 2.554
+    },
+    {
+      "phraseId": "flight.mach5_4",
+      "locale": "en-US",
+      "text": "Mach five point four.",
+      "file": "flight.mach5_4-en-0.wav",
+      "textSha256": "3cfc229bcc1b08ce1e9adc9f4bcf69e1a5e12029b5f2f91a8bc19adcd9ba752f",
+      "duration": 2.538
+    },
+    {
+      "phraseId": "flight.mach5_5",
+      "locale": "en-US",
+      "text": "Mach five point five.",
+      "file": "flight.mach5_5-en-0.wav",
+      "textSha256": "e958141c2405e20aa634c2986b0465cbfd04b0717f219057b6c1039b1021386d",
+      "duration": 2.611
+    },
+    {
+      "phraseId": "flight.mach5_6",
+      "locale": "en-US",
+      "text": "Mach five point six.",
+      "file": "flight.mach5_6-en-0.wav",
+      "textSha256": "f7052f478db2b4acb14e004c9d0afe7a6c54b73c267a5cb5557b5709047e2d76",
+      "duration": 2.488
+    },
+    {
+      "phraseId": "flight.mach5_7",
+      "locale": "en-US",
+      "text": "Mach five point seven.",
+      "file": "flight.mach5_7-en-0.wav",
+      "textSha256": "8d6a0865301b0c671378ab47c6b014dc1d5a13cba81f158fe801f61ac9d308da",
+      "duration": 2.564
+    },
+    {
+      "phraseId": "flight.mach5_8",
+      "locale": "en-US",
+      "text": "Mach five point eight.",
+      "file": "flight.mach5_8-en-0.wav",
+      "textSha256": "747ce40d07fced2d062ab0c0a25af481c9b751bc2430a746986ff95a5c765536",
+      "duration": 2.511
+    },
+    {
+      "phraseId": "flight.mach5_9",
+      "locale": "en-US",
+      "text": "Mach five point nine.",
+      "file": "flight.mach5_9-en-0.wav",
+      "textSha256": "eb11acc5314e6f470b297da1716aa21030b4a650ac30e8e794fb0112f310d8f9",
+      "duration": 2.59
+    },
+    {
+      "phraseId": "flight.mach6",
+      "locale": "en-US",
+      "text": "Mach six.",
+      "file": "flight.mach6-en-0.wav",
+      "textSha256": "0343d3d697a2616460c563ffe3a5d34c8e8cd1275460c6caddc96b8233965f21",
+      "duration": 1.279
+    },
+    {
+      "phraseId": "flight.mach6_1",
+      "locale": "en-US",
+      "text": "Mach six point one.",
+      "file": "flight.mach6_1-en-0.wav",
+      "textSha256": "438f0f53e45bf361a833a57c76ca526341a13a75b4167f6466262a4eae0fcd47",
+      "duration": 2.291
+    },
+    {
+      "phraseId": "flight.mach6_2",
+      "locale": "en-US",
+      "text": "Mach six point two.",
+      "file": "flight.mach6_2-en-0.wav",
+      "textSha256": "34feeb924df429be4e9c3304d899814192901de9e4e1b6a12582b14843b9bf68",
+      "duration": 2.395
+    },
+    {
+      "phraseId": "flight.mach6_3",
+      "locale": "en-US",
+      "text": "Mach six point three.",
+      "file": "flight.mach6_3-en-0.wav",
+      "textSha256": "605168905101408572154181c1a931cd3574e62bf39fb48947ba33686126378e",
+      "duration": 2.414
+    },
+    {
+      "phraseId": "flight.mach6_4",
+      "locale": "en-US",
+      "text": "Mach six point four.",
+      "file": "flight.mach6_4-en-0.wav",
+      "textSha256": "a985ddd12b928f076827b0c251e7ca5c76cf432913a94d49b3598b17276372f3",
+      "duration": 2.398
+    },
+    {
+      "phraseId": "flight.mach6_5",
+      "locale": "en-US",
+      "text": "Mach six point five.",
+      "file": "flight.mach6_5-en-0.wav",
+      "textSha256": "377d37dd0078d2c0a5c94ecf27e0a9df8488d9674dcb2e89918f86596c1f0534",
+      "duration": 2.471
+    },
+    {
+      "phraseId": "flight.mach6_6",
+      "locale": "en-US",
+      "text": "Mach six point six.",
+      "file": "flight.mach6_6-en-0.wav",
+      "textSha256": "74543bff0274c66443099aabe6ec6ec9070ca95a0540770c16271d8282f18d67",
+      "duration": 2.348
+    },
+    {
+      "phraseId": "flight.mach6_7",
+      "locale": "en-US",
+      "text": "Mach six point seven.",
+      "file": "flight.mach6_7-en-0.wav",
+      "textSha256": "c2450c41d2cc61d688fddf30c9b614d18c8e7c193aed017252d99a9ac5213baa",
+      "duration": 2.424
+    },
+    {
+      "phraseId": "flight.mach6_8",
+      "locale": "en-US",
+      "text": "Mach six point eight.",
+      "file": "flight.mach6_8-en-0.wav",
+      "textSha256": "438fcc2019f57bba86758d552782073df427c9984fae9f7522aae1b10db44a69",
+      "duration": 2.371
+    },
+    {
+      "phraseId": "flight.mach6_9",
+      "locale": "en-US",
+      "text": "Mach six point nine.",
+      "file": "flight.mach6_9-en-0.wav",
+      "textSha256": "181b9c5c876ae5008f13e9a8370b7f3fc3a27e6e23c648733845eb7db01dcaf7",
+      "duration": 2.45
+    },
+    {
+      "phraseId": "flight.mach7",
+      "locale": "en-US",
+      "text": "Mach seven.",
+      "file": "flight.mach7-en-0.wav",
+      "textSha256": "9925cdbbb0e297fb10984465d7b9c5b71c366bb37ac15ae46e52a41340038171",
+      "duration": 1.459
+    },
+    {
+      "phraseId": "flight.mach7_1",
+      "locale": "en-US",
+      "text": "Mach seven point one.",
+      "file": "flight.mach7_1-en-0.wav",
+      "textSha256": "21efdf624a74e9d79650b9835d10a7f41dc054b4d61606974bf39ad0fc8f4a67",
+      "duration": 2.471
+    },
+    {
+      "phraseId": "flight.mach7_2",
+      "locale": "en-US",
+      "text": "Mach seven point two.",
+      "file": "flight.mach7_2-en-0.wav",
+      "textSha256": "c4a65c0f85a9507c785af9fd55cd28ab9e315da5c24a41e2b240e13a170a9ac9",
+      "duration": 2.575
+    },
+    {
+      "phraseId": "flight.mach7_3",
+      "locale": "en-US",
+      "text": "Mach seven point three.",
+      "file": "flight.mach7_3-en-0.wav",
+      "textSha256": "c659f36a9718675351652f505884a25d2f6a8c4ce31c075ee1f6f9e46f9dc258",
+      "duration": 2.594
+    },
+    {
+      "phraseId": "flight.mach7_4",
+      "locale": "en-US",
+      "text": "Mach seven point four.",
+      "file": "flight.mach7_4-en-0.wav",
+      "textSha256": "7c0d7195fb8d8fb92b38be02e76f35f2544506350842bda00580bebda2598836",
+      "duration": 2.578
+    },
+    {
+      "phraseId": "flight.mach7_5",
+      "locale": "en-US",
+      "text": "Mach seven point five.",
+      "file": "flight.mach7_5-en-0.wav",
+      "textSha256": "e67fe66495a3b4975d3f57d644f5ae07a7b79b7b8cf2544410dc6d0753b14f40",
+      "duration": 2.651
+    },
+    {
+      "phraseId": "flight.mach7_6",
+      "locale": "en-US",
+      "text": "Mach seven point six.",
+      "file": "flight.mach7_6-en-0.wav",
+      "textSha256": "7fa95256e45106526a250360b66757ba33cd1d5333f50a93f1c8adfee55d69d2",
+      "duration": 2.528
+    },
+    {
+      "phraseId": "flight.mach7_7",
+      "locale": "en-US",
+      "text": "Mach seven point seven.",
+      "file": "flight.mach7_7-en-0.wav",
+      "textSha256": "29f46b7d7c4027b4ae79b9fa24a7b518f1cec00649ef543f8bcd6c5e4b7c64bb",
+      "duration": 2.604
+    },
+    {
+      "phraseId": "flight.mach7_8",
+      "locale": "en-US",
+      "text": "Mach seven point eight.",
+      "file": "flight.mach7_8-en-0.wav",
+      "textSha256": "24de0f19d15b00d2e4ea189f426304b3729f92ae26d178e1bbb11f30a0fd83c7",
+      "duration": 2.551
+    },
+    {
+      "phraseId": "flight.mach7_9",
+      "locale": "en-US",
+      "text": "Mach seven point nine.",
+      "file": "flight.mach7_9-en-0.wav",
+      "textSha256": "9b7fc006832a2b23ef05cd8a718c1da3c9856a0c359badddea1983ba17c63b35",
+      "duration": 2.63
+    },
+    {
+      "phraseId": "flight.mach8",
+      "locale": "en-US",
+      "text": "Mach eight.",
+      "file": "flight.mach8-en-0.wav",
+      "textSha256": "53b7feb4b79acabf77a389efa5ac81afb692d51b5eaa6193354dfc34e52f4a8a",
+      "duration": 1.337
+    },
+    {
+      "phraseId": "flight.mach8_1",
+      "locale": "en-US",
+      "text": "Mach eight point one.",
+      "file": "flight.mach8_1-en-0.wav",
+      "textSha256": "dc96436bcd60e63652368a842a13670d39cc00f835226076cffd11fa9776011d",
+      "duration": 2.349
+    },
+    {
+      "phraseId": "flight.mach8_2",
+      "locale": "en-US",
+      "text": "Mach eight point two.",
+      "file": "flight.mach8_2-en-0.wav",
+      "textSha256": "9f17f3c76308348d1e9d320c61d2616ca12bf096d75b7333ffc162af1bdf5ca6",
+      "duration": 2.453
+    },
+    {
+      "phraseId": "flight.mach8_3",
+      "locale": "en-US",
+      "text": "Mach eight point three.",
+      "file": "flight.mach8_3-en-0.wav",
+      "textSha256": "e0267be3acaf5ea5d73fdb66f0da64ef39813d3d5bdb2db8bc9d91f9e4cad48d",
+      "duration": 2.472
+    },
+    {
+      "phraseId": "flight.mach8_4",
+      "locale": "en-US",
+      "text": "Mach eight point four.",
+      "file": "flight.mach8_4-en-0.wav",
+      "textSha256": "8febf45cdbbbcdb4b386aa1240c98eb33eb7d9986044fd0494a1a98d840996f7",
+      "duration": 2.456
+    },
+    {
+      "phraseId": "flight.mach8_5",
+      "locale": "en-US",
+      "text": "Mach eight point five.",
+      "file": "flight.mach8_5-en-0.wav",
+      "textSha256": "96a229136168536f237688aea87571423eb79ecd431ad7c9d1875079ba10251e",
+      "duration": 2.529
+    },
+    {
+      "phraseId": "flight.mach8_6",
+      "locale": "en-US",
+      "text": "Mach eight point six.",
+      "file": "flight.mach8_6-en-0.wav",
+      "textSha256": "79750feef4e834c7cd11b583325c3e912427bd779a4b636c1688c3e20de641d4",
+      "duration": 2.406
+    },
+    {
+      "phraseId": "flight.mach8_7",
+      "locale": "en-US",
+      "text": "Mach eight point seven.",
+      "file": "flight.mach8_7-en-0.wav",
+      "textSha256": "40b516f1221e01462ca8d39ad965955030d8844c561b0359d3465154758db2f7",
+      "duration": 2.482
+    },
+    {
+      "phraseId": "flight.mach8_8",
+      "locale": "en-US",
+      "text": "Mach eight point eight.",
+      "file": "flight.mach8_8-en-0.wav",
+      "textSha256": "00d5cc675b8169a3e5127b0669d8c6edba7a314fdcd7d87ebb1ae9cc6edf230d",
+      "duration": 2.429
+    },
+    {
+      "phraseId": "flight.mach8_9",
+      "locale": "en-US",
+      "text": "Mach eight point nine.",
+      "file": "flight.mach8_9-en-0.wav",
+      "textSha256": "30aca9462e80a1e669e21bc1bda6015439609928a3c46a33d4c0984f592b6ff8",
+      "duration": 2.508
+    },
+    {
+      "phraseId": "flight.mach9",
+      "locale": "en-US",
+      "text": "Mach nine.",
+      "file": "flight.mach9-en-0.wav",
+      "textSha256": "ee953818ad066204c459389fd0ba2825fd0c2ad507e4994cfbe2d075720a7430",
+      "duration": 1.417
+    },
+    {
+      "phraseId": "flight.mach9_1",
+      "locale": "en-US",
+      "text": "Mach nine point one.",
+      "file": "flight.mach9_1-en-0.wav",
+      "textSha256": "43df16dc516b9d48ce692daf00e148311c83eba061a72a23740990efb3d160cd",
+      "duration": 2.43
+    },
+    {
+      "phraseId": "flight.mach9_2",
+      "locale": "en-US",
+      "text": "Mach nine point two.",
+      "file": "flight.mach9_2-en-0.wav",
+      "textSha256": "ce34ed08c6ddf5e93d9d9629091405a7a6e0a243dc99f39a9e4fe2e40ce414b5",
+      "duration": 2.534
+    },
+    {
+      "phraseId": "flight.mach9_3",
+      "locale": "en-US",
+      "text": "Mach nine point three.",
+      "file": "flight.mach9_3-en-0.wav",
+      "textSha256": "3f922bf6b0a6dc3d374cd6389a9cef2f19c38f02b5da0446ca3b1a1f3aaf1c65",
+      "duration": 2.553
+    },
+    {
+      "phraseId": "flight.mach9_4",
+      "locale": "en-US",
+      "text": "Mach nine point four.",
+      "file": "flight.mach9_4-en-0.wav",
+      "textSha256": "e87a60be7b056a6edcbe4f28d4c3f2b334fb6a1bae5de7a838e9ddaf12c8efc0",
+      "duration": 2.537
+    },
+    {
+      "phraseId": "flight.mach9_5",
+      "locale": "en-US",
+      "text": "Mach nine point five.",
+      "file": "flight.mach9_5-en-0.wav",
+      "textSha256": "bea09863cdf06cca685d7271a2d28c8ed88831e09f68e8bfc204f4b3b87ef714",
+      "duration": 2.61
+    },
+    {
+      "phraseId": "flight.mach9_6",
+      "locale": "en-US",
+      "text": "Mach nine point six.",
+      "file": "flight.mach9_6-en-0.wav",
+      "textSha256": "b74b77f3bc6ec551696afb761a2519e4c1f9866f87bd8799b1da016481af57cf",
+      "duration": 2.487
+    },
+    {
+      "phraseId": "flight.mach9_7",
+      "locale": "en-US",
+      "text": "Mach nine point seven.",
+      "file": "flight.mach9_7-en-0.wav",
+      "textSha256": "c4e6b9b484b5901e08c75d1b46823600f42945830df263b127b18ad3fdfc522a",
+      "duration": 2.563
+    },
+    {
+      "phraseId": "flight.mach9_8",
+      "locale": "en-US",
+      "text": "Mach nine point eight.",
+      "file": "flight.mach9_8-en-0.wav",
+      "textSha256": "d5f40328b4a4025fab04438bff3ea1d5b561544e95cc5e60a8fc57417dbb91be",
+      "duration": 2.51
+    },
+    {
+      "phraseId": "flight.mach9_9",
+      "locale": "en-US",
+      "text": "Mach nine point nine.",
+      "file": "flight.mach9_9-en-0.wav",
+      "textSha256": "58b5ea4abff8b5719b3ffaa4725959abf8ea18e2e4f7dbc879a6e17fc3094632",
+      "duration": 2.589
+    },
+    {
+      "phraseId": "flight.mach10",
+      "locale": "en-US",
+      "text": "Mach ten.",
+      "file": "flight.mach10-en-0.wav",
+      "textSha256": "04acc1591bfe50c7d1a18c55ebd88be86ef27267c50850e72a9c8f39e2d01341",
+      "duration": 1.339
+    }
+  ]
+}

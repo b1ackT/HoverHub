@@ -121,24 +121,25 @@ public partial class MainWindow
             hudWasGameFocused=game;
             if(capsulePointerInside)hudHoverHoldUntil=now.AddMilliseconds(900);
             bool held=capsulePointerInside || hudPinned || hudHoverHoldUntil>now;
-            bool locked=allowed && hudPinned && hudDetail && unifiedNotice!=null && (unifiedNotice.Category!="music" || MusicForNotice(unifiedNotice)!=null);
-            if(locked)foreach(var pending in hudPresentation.Items.ToArray())
+            bool locked=allowed && hudPinned && hudDetail && unifiedNotice is{Transient:false} && (unifiedNotice.Category!="music" || MusicForNotice(unifiedNotice)!=null);
+            if(locked)foreach(var pending in hudPresentation.Items.Where(x=>!x.Transient).ToArray())
                 hudPresentation.ExtendUntil(pending.Id,now.AddSeconds(Math.Max(1,information.History.FirstOrDefault(x=>x.Id==pending.Id)?.Seconds??3)));
-            var notice=locked?unifiedNotice:allowed?hudPresentation.Current(now):null;
-            if(notice==null && held && allowed && unifiedNotice!=null)
+            var current=allowed?hudPresentation.Current(now):null;
+            var notice=current?.Transient==true?current:locked?unifiedNotice:current;
+            if(notice==null && held && allowed && unifiedNotice is{Transient:false})
                 notice=unifiedNotice;
-            if(notice!=null && held)
+            if(notice is{Transient:false} && held)
             {
                 hudPresentation.ExtendUntil(notice.Id,now.AddSeconds(1));
                 notice=notice with { Until=notice.Until>now.AddSeconds(1)?notice.Until:now.AddSeconds(1) };
             }
             // Ambient history/edge state never replays expired notifications as fresh cards.
             // In-game previews remain brief, on the same shell, without opening details.
-            bool detail=hudDetail && notice!=null;
+            bool detail=hudDetail && notice is{Transient:false};
             if(notice==null){hudDetail=hudPinned=false;}
-            if(notice!=null && notice.Category!="music" && preferences.AmbientEnabled && preferences.AmbientPrivacy && !detail && notice.Category!="kill")
+            if(notice is{Transient:false} && notice.Category!="music" && preferences.AmbientEnabled && preferences.AmbientPrivacy && !detail && notice.Category!="kill")
                 notice=notice with {Source="",Title="有新通知",Body="点击展开详情"};
-            string kind=notice==null?"Idle":detail?"Expanded":notice.Category=="music"?"Music":notice.Category=="volume"?"Volume":"Message";
+            string kind=notice==null?"Idle":notice.Transient?"Feedback":detail?"Expanded":notice.Category=="music"?"Music":notice.Category=="volume"?"Volume":"Message";
             int unread=information.History.Where(x=>x.Unread && x.Category!="music" && x.Level!="ignore").Sum(x=>x.Count);
             bool wasActive=unifiedActive;
             unifiedKind=kind;unifiedNotice=notice;unifiedActive=notice!=null;
@@ -181,7 +182,7 @@ public partial class MainWindow
                 BaseHudContent.IsHitTestVisible=false;
                 SetHudOpacity(BaseHudContent,0,motion);
                 UnifiedHudHost.Visibility=Visibility.Visible;UnifiedHudHost.IsHitTestVisible=true;
-                UnifiedHudHost.Width=width;UnifiedHudHost.Height=height;UnifiedHudHost.BeginAnimation(OpacityProperty,null);UnifiedHudHost.Opacity=1;
+                UnifiedHudHost.Width=width;UnifiedHudHost.Height=height;SetHudOpacity(UnifiedHudHost,1,motion);
                 if(contentKey!=hudContentKey)
                 {
                     hudContentKey=contentKey;
@@ -213,7 +214,7 @@ public partial class MainWindow
                 unifiedKey=key;appearanceWidth=width;appearanceHeight=height;resizingAppearance=motion;
                 BaseHudContent.Width=hudRestSize.Width;
                 double radius=show?(detail?18:19)*preferences.CornerPercent/100:RestCorner(hudRestSize.Height);
-                hudMorph.Redirect(new(target,radius,((SolidColorBrush)FindResource("Surface")).Color,((SolidColorBrush)FindResource("Outline")).Color,preferences.WindowOpacityPercent/100),motion,
+                hudMorph.Redirect(new(target,radius,((SolidColorBrush)FindResource("Surface")).Color,((SolidColorBrush)FindResource("Outline")).Color,1),motion,
                     milliseconds:show?detail?AmbientDesign.Time("expand"):AmbientDesign.Time("peek"):preferences.DisplayMode=="expanded" && height>Height?AmbientDesign.Time("expand"):AmbientDesign.Time("collapse"),delay:!show && wasActive?90:0,expanding:show);
             }
             if(!show && capsuleNoticeRest!=null && !hudMorph.Running)capsuleNoticeRest=null;
@@ -225,8 +226,11 @@ public partial class MainWindow
         }
         finally {updatingUnified=false;}
     }
+    private static readonly DependencyProperty HudOpacityTargetProperty=DependencyProperty.RegisterAttached("HudOpacityTarget",typeof(double),typeof(MainWindow),new PropertyMetadata(double.NaN));
     private static void SetHudOpacity(UIElement element, double to, bool motion, double delay = 0)
     {
+        if((double)element.GetValue(HudOpacityTargetProperty)==to)return;
+        element.SetValue(HudOpacityTargetProperty,to);
         double current = element.Opacity;
         if(Math.Abs(current-to)<.001){element.BeginAnimation(OpacityProperty,null);element.Opacity=to;return;}
         element.BeginAnimation(OpacityProperty, null); element.Opacity = to;
@@ -243,7 +247,9 @@ public partial class MainWindow
     }
     private void ReplaceHudContent(FrameworkElement next, long version, bool motion, bool music, bool entering)
     {
-        Image? outgoing=motion?(stagedMusicFrame??CaptureHudFrame()):null;stagedMusicFrame=null;
+        FrameworkElement? outgoing=motion?(music?stagedMusicFrame??CaptureHudFrame():UnifiedHudHost.Children.OfType<FrameworkElement>().LastOrDefault()):null;stagedMusicFrame=null;
+        if(ReferenceEquals(outgoing,next))return;
+        if(outgoing!=null){outgoing.IsHitTestVisible=false;if(outgoing.ActualWidth>1)outgoing.Width=outgoing.ActualWidth;if(outgoing.ActualHeight>1)outgoing.Height=outgoing.ActualHeight;}
         UnifiedHudHost.Children.Clear();
         if (outgoing != null) UnifiedHudHost.Children.Add(outgoing);
         UnifiedHudHost.Children.Add(next);
@@ -252,11 +258,11 @@ public partial class MainWindow
         double duration = AmbientDesign.Time("crossfade");
         var direction = new TranslateTransform(0, music ? 0 : 4); if (music) direction.X = 4;
         next.RenderTransform = direction;
-        next.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(duration)) { BeginTime = TimeSpan.FromMilliseconds(entering ? 55 : 0), FillBehavior = FillBehavior.HoldEnd });
+        next.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(duration)) { BeginTime = TimeSpan.FromMilliseconds(entering ? 105 : 0), FillBehavior = FillBehavior.HoldEnd });
         direction.BeginAnimation(music ? TranslateTransform.XProperty : TranslateTransform.YProperty, new DoubleAnimation(4, 0, TimeSpan.FromMilliseconds(duration)) { EasingFunction = new CubicEase { EasingMode = music ? EasingMode.EaseInOut : EasingMode.EaseOut } });
         if (outgoing != null)
         {
-            var previous = outgoing; var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(duration));
+            var previous = outgoing; var fade = new DoubleAnimation(previous.Opacity, 0, TimeSpan.FromMilliseconds(duration));
             fade.Completed += (_, _) => { if (version == unifiedContentGeneration) UnifiedHudHost.Children.Remove(previous); };
             previous.BeginAnimation(OpacityProperty, fade);
             var slide = new TranslateTransform(); previous.RenderTransform = slide;

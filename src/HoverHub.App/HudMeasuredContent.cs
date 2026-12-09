@@ -19,6 +19,7 @@ public partial class MainWindow
 
     private (FrameworkElement Content,HudSizeDecision Size) MeasureHudContent(HudNotice notice,Rect rest,Rect work,bool detail,bool game,int unread)
     {
+        if(notice.Transient){detail=false;unread=0;}
         bool music=notice.Category=="music";
         var state=music?MusicForNotice(notice):null;
         var model=state==null?null:GetMusicViewModel(state);
@@ -28,17 +29,17 @@ public partial class MainWindow
             model?.SessionId??"",model?.HasProgress??false,model?.HasControlMessage??false,
             detail && !music?information.Revision:0);
         if(key==measuredHudKey && measuredHudContent!=null && measuredHudSize!=null)return(measuredHudContent,measuredHudSize);
-        HudSizePolicy policy=music || notice.Category is "system-state" or "volume"?HudSizePolicy.StableTemplate:
+        HudSizePolicy policy=notice.Transient||music || notice.Category is "system-state" or "volume"?HudSizePolicy.StableTemplate:
             detail || game?HudSizePolicy.Progressive:HudSizePolicy.AdaptiveContent;
-        double maxWidth=music?Math.Max(380,rest.Width):detail?640:game?400:480;
-        double maxHeight=detail?Math.Min(640,work.Height*.8):game?120:180;
+        double maxWidth=Math.Max(rest.Width,notice.Transient?400:music?380:detail?640:game?400:480);
+        double maxHeight=notice.Transient?100:detail?Math.Min(640,work.Height*.8):game?120:180;
         var content=music?BuildMusicCard(notice,Math.Max(280,rest.Width),detail):BuildMeasuredNotice(notice,detail,unread,maxHeight);
         var available=new Size(Math.Max(1,work.Width-16),Math.Max(1,work.Height-16));
         // Measure on this HWND's visual tree so inherited font, language and DPI match reveal.
         hudMeasureHost.Children.Add(content);
         HudSizeDecision decision;
         try { decision=HudSizeResolver.Resolve(content,new(policy,available,Math.Max(280,rest.Width),
-            detail?360:260,maxWidth,48,maxHeight,VisualTreeHelper.GetDpi(this).DpiScaleX)); }
+            detail?360:260,maxWidth,Math.Min(maxHeight,Math.Max(48,rest.Height)),maxHeight,VisualTreeHelper.GetDpi(this).DpiScaleX)); }
         finally { hudMeasureHost.Children.Remove(content); }
         measuredHudKey=key;measuredHudContent=content;measuredHudSize=decision;hudMeasureCount++;measuredHudRevision++;
         return(content,decision);
@@ -46,7 +47,8 @@ public partial class MainWindow
 
     private FrameworkElement BuildMeasuredNotice(HudNotice notice,bool detail,int unread,double maxHeight)
     {
-        var stack=new StackPanel{Margin=new Thickness(14,10,14,10),VerticalAlignment=VerticalAlignment.Top};
+        if(notice.Transient)return BuildFeedbackCard(notice);
+        var stack=new StackPanel{Margin=new Thickness(16,12,16,12),VerticalAlignment=VerticalAlignment.Top};
         var header=new Grid();header.ColumnDefinitions.Add(new(){Width=new GridLength(48)});header.ColumnDefinitions.Add(new());header.ColumnDefinitions.Add(new(){Width=new GridLength(30)});
         var icon=new Border{Width=36,Height=36,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left,
             Background=(Brush)FindResource("SurfaceSecondary"),CornerRadius=new CornerRadius(8),Child=AmbientDesign.Icon(notice.Category=="kill"?"radar":"notification",18)};
@@ -55,10 +57,12 @@ public partial class MainWindow
         header.Children.Add(icon);
         var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,8,0)};
         string source=notice.Source.StartsWith("system:",StringComparison.Ordinal)?notice.Source[7..]:notice.Source.StartsWith("preview:",StringComparison.Ordinal)?"预览":notice.Source;
-        text.Children.Add(new TextBlock{Text=source+(unread>0?$" · {unread} 条未读":""),FontSize=10,Foreground=(Brush)FindResource("Muted"),TextTrimming=TextTrimming.CharacterEllipsis});
-        text.Children.Add(new TextBlock{Text=string.IsNullOrWhiteSpace(notice.Title)?"新通知":notice.Title,FontSize=13,FontWeight=FontWeights.SemiBold,
+        if(notice.Category is "manual" or "operation")source="HoverHub";
+        if(source.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))source=source[..^4];
+        text.Children.Add(new TextBlock{Text=(source.Length>40?source[..40]+"…":source)+(unread>1?$"  ·  {unread} 条未读":""),FontSize=10,Foreground=(Brush)FindResource("Muted"),TextTrimming=TextTrimming.CharacterEllipsis});
+        text.Children.Add(new TextBlock{Text=string.IsNullOrWhiteSpace(notice.Title)?"新通知":notice.Title,FontSize=14,FontWeight=FontWeights.SemiBold,
             TextWrapping=TextWrapping.Wrap,LineHeight=18,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,MaxHeight=36,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,3,0,0),Foreground=(Brush)FindResource("TextPrimary")});
-        if(!detail && !string.IsNullOrWhiteSpace(notice.Body))text.Children.Add(new TextBlock{Text=notice.Body,FontSize=11,TextWrapping=TextWrapping.Wrap,
+        if(!detail && !string.IsNullOrWhiteSpace(notice.Body))text.Children.Add(new TextBlock{Text=notice.Body,FontSize=12,TextWrapping=TextWrapping.Wrap,
             LineHeight=15,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,MaxHeight=30,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,3,0,0),Foreground=(Brush)FindResource("TextSecondary")});
         text.Cursor=System.Windows.Input.Cursors.Hand;text.ToolTip="点击查看详情 · 右键收起";
         text.MouseLeftButtonUp+=(_,e)=>{hudDetail=!detail;hudPinned=hudDetail;RefreshUnifiedHud();e.Handled=true;};

@@ -11,4 +11,9 @@
   <ItemGroup><PackageReference Include="MailKit" Version="4.18.2" /><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" /><PackageReference Include="System.Speech" Version="10.0.0" /></ItemGroup>
   <ItemGroup><Using Remove="System.Windows.Forms" /><Using Remove="System.Drawing" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Assets/Ambient/*" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Assets/Aircraft/f15.mesh.json" /></ItemGroup>
+  <ItemGroup><None Update="Assets/Aircraft/LICENSE.txt;Assets/Aircraft/README.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><None Update="Assets/VoicePacks/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><None Include="../../presets/aircraft-performance.json" Link="Samples/aircraft-performance.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><None Include="../../presets/copilot-authoring-example.json" Link="Samples/copilot-authoring-example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
 </Project>

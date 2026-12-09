@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "name": "Flight Assistant",
+  "tickHz": 5,
+  "nodes": [
+    {
+      "id": "3dff80454ff44200bad74bc0f5ed3cfd",
+      "type": "Action",
+      "name": "telemetry.lost",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.lost"
+      },
+      "position": {
+        "x": 770,
+        "y": 20
+      },
+      "children": []
+    },
+    {
+      "id": "23547161b2ba4f9aab57b6a8c58ddcf1",
+      "type": "OnTelemetryLost",
+      "name": "\u4EEA\u8868\u4E2D\u65AD",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 20
+      },
+      "children": [
+        "3dff80454ff44200bad74bc0f5ed3cfd"
+      ]
+    },
+    {
+      "id": "9f3f8f4f051444c998a0c7a55f832538",
+      "type": "Action",
+      "name": "telemetry.restored",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.restored"
+      },
+      "position": {
+        "x": 770,
+        "y": 140
+      },
+      "children": []
+    },
+    {
+      "id": "89c6532ae3a048b69bd2ee5395f325da",
+      "type": "OnTelemetryRestored",
+      "name": "\u4EEA\u8868\u6062\u590D",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 140
+      },
+      "children": [
+        "9f3f8f4f051444c998a0c7a55f832538"
+      ]
+    },
+    {
+      "id": "a8c7032e90564084be5d69b1d090f5b8",
+      "type": "Condition",
+      "name": "\u5B9E\u65F6\u6709\u6548",
+      "parameters": {
+        "variable": "telemetry.valid",
+        "operator": "IsTrue"
+      },
+      "position": {
+        "x": 1270,
+        "y": 260
+      },
+      "children": []
+    },
+    {
+      "id": "75cb3c46999543d88d3dd0c7df4a94d3",
+      "type": "StateEquals",
+      "name": "Climb",
+      "parameters": {
+        "variable": "flight.phase",
+        "operator": "Equal",
+        "value": "Climb"
+      },
+      "position": {
+        "x": 1270,
+        "y": 380
+      },
+      "children": []
+    },
+    {
+      "id": "5b40953f19f64a02a4dc2a589c223167",
+      "type": "AND",
+      "name": "\u6709\u6548\u9065\u6D4B\uFF0B\u9636\u6BB5",
+      "parameters": {},
+      "position": {
+        "x": 1020,
+        "y": 320
+      },
+      "children": [
+        "a8c7032e90564084be5d69b1d090f5b8",
+        "75cb3c46999543d88d3dd0c7df4a94d3"
+      ]
+    },
+    {
+      "id": "f648d72193fd4755a8518d6b6e4ff557",
+      "type": "Duration",
+      "name": "\u8FDE\u7EED\u72B6\u6001\u786E\u8BA4",
+      "parameters": {
+        "seconds": 60
+      },
+      "position": {
+        "x": 770,
+        "y": 320
+      },
+      "children": [
+        "5b40953f19f64a02a4dc2a589c223167"
+      ]
+    },
+    {
+      "id": "15c163fc921544dfb119b6fee1d11dce",
+      "type": "Action",
+      "name": "flight.long_climb",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "flight.long_climb"
+      },
+      "position": {
+        "x": 1020,
+        "y": 500
+      },
+      "children": []
+    },
+    {
+      "id": "269e064edd994540b8738fd206dc5ac3",
+      "type": "Cooldown",
+      "name": "\u60C5\u5883\u64AD\u62A5\u95F4\u9694",
+      "parameters": {
+        "seconds": 180
+      },
+      "position": {
+        "x": 770,
+        "y": 500
+      },
+      "children": [
+        "15c163fc921544dfb119b6fee1d11dce"
+      ]
+    },
+    {
+      "id": "2ca6a0616d194fabb45700f93f73f1ca",
+      "type": "Sequence",
+      "name": "\u6301\u7EED Climb \u00B7 60s",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 410
+      },
+      "children": [
+        "f648d72193fd4755a8518d6b6e4ff557",
+        "269e064edd994540b8738fd206dc5ac3"
+      ]
+    },
+    {
+      "id": "902a0716eeb64fd5b6a163be9a1f1dc6",
+      "type": "Compare",
+      "name": "\u71C3\u6CB9\u9608\u503C\uFF08\u53EF\u7F16\u8F91\uFF09",
+      "parameters": {
+        "variable": "aircraft.fuel_percent",
+        "operator": "LessThan",
+        "value": 10
+      },
+      "position": {
+        "x": 770,
+        "y": 620
+      },
+      "children": []
+    },
+    {
+      "id": "14a7c11c544141eda2124e7bb4a6cfc4",
+      "type": "Action",
+      "name": "fuel.low",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "fuel.low"
+      },
+      "position": {
+        "x": 1020,
+        "y": 740
+      },
+      "children": []
+    },
+    {
+      "id": "f66ab7b3f99540f28383e31869d9dde7",
+      "type": "Cooldown",
+      "name": "\u63D0\u9192\u95F4\u9694",
+      "parameters": {
+        "seconds": 180
+      },
+      "position": {
+        "x": 770,
+        "y": 740
+      },
+      "children": [
+        "14a7c11c544141eda2124e7bb4a6cfc4"
+      ]
+    },
+    {
+      "id": "6f5a4234db2a4bf89fbb13250b5734e5",
+      "type": "Sequence",
+      "name": "\u71C3\u6CB9\u76D1\u63A7",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 680
+      },
+      "children": [
+        "902a0716eeb64fd5b6a163be9a1f1dc6",
+        "f66ab7b3f99540f28383e31869d9dde7"
+      ]
+    },
+    {
+      "id": "663f8ab37dd74826a4164f8fac0b0017",
+      "type": "StateEquals",
+      "name": "\u8FD4\u822A",
+      "parameters": {
+        "variable": "copilot.assistance",
+        "operator": "Equal",
+        "value": "RTB"
+      },
+      "position": {
+        "x": 1020,
+        "y": 860
+      },
+      "children": []
+    },
+    {
+      "id": "efc7585809574859b32449b1c3a121a4",
+      "type": "StateEquals",
+      "name": "\u964D\u843D",
+      "parameters": {
+        "variable": "copilot.assistance",
+        "operator": "Equal",
+        "value": "Landing"
+      },
+      "position": {
+        "x": 1020,
+        "y": 980
+      },
+      "children": []
+    },
+    {
+      "id": "cd6a8da3df3642c3a3740f37e72bccd4",
+      "type": "OR",
+      "name": "\u8FD4\u822A\u6216\u964D\u843D",
+      "parameters": {},
+      "position": {
+        "x": 770,
+        "y": 920
+      },
+      "children": [
+        "663f8ab37dd74826a4164f8fac0b0017",
+        "efc7585809574859b32449b1c3a121a4"
+      ]
+    },
+    {
+      "id": "8b55f3f05d434a3f8187b2a1be171a23",
+      "type": "Action",
+      "name": "\u5DF2\u9009\u673A\u573A\u5F15\u5BFC",
+      "parameters": {
+        "action": "ShowAirportGuidance"
+      },
+      "position": {
+        "x": 770,
+        "y": 1100
+      },
+      "children": []
+    },
+    {
+      "id": "50839e3043d74e9b9d601abd6b63dd8a",
+      "type": "Sequence",
+      "name": "\u8F85\u52A9\u72B6\u6001\u8054\u52A8",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 1010
+      },
+      "children": [
+        "cd6a8da3df3642c3a3740f37e72bccd4",
+        "8b55f3f05d434a3f8187b2a1be171a23"
+      ]
+    },
+    {
+      "id": "d400a5fd3785437a8f2ceb54f86c76fa",
+      "type": "Parallel",
+      "name": "\u72EC\u7ACB\u76D1\u63A7\u5206\u652F",
+      "parameters": {
+        "policy": "Monitor"
+      },
+      "position": {
+        "x": 270,
+        "y": 452
+      },
+      "children": [
+        "23547161b2ba4f9aab57b6a8c58ddcf1",
+        "89c6532ae3a048b69bd2ee5395f325da",
+        "2ca6a0616d194fabb45700f93f73f1ca",
+        "6f5a4234db2a4bf89fbb13250b5734e5",
+        "50839e3043d74e9b9d601abd6b63dd8a"
+      ]
+    },
+    {
+      "id": "ffaaf0ec34b64109a26bc5f31a80fe2a",
+      "type": "Root",
+      "name": "Copilot V0.3",
+      "parameters": {},
+      "position": {
+        "x": 20,
+        "y": 452
+      },
+      "children": [
+        "d400a5fd3785437a8f2ceb54f86c76fa"
+      ]
+    }
+  ],
+  "subtrees": {}
+}

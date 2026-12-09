@@ -10,6 +10,7 @@ namespace HoverHub.App;
 internal sealed class RadarSurface : FrameworkElement
 {
     internal bool ShowVisual { get; set; }
+    internal double BackgroundAlpha { get; set; }=1;
     internal VisualGhostPresentation? Visual { get; set; }
     internal bool PositionEditing { get; set; }
     internal long DrawCount { get; private set; }
@@ -45,8 +46,7 @@ internal sealed class RadarSurface : FrameworkElement
     {
         double size = 220, cx = size / 2, cy = size / 2, radius = size * .36;
         Brush Brush(byte r, byte g, byte b, double opacity = 1) => new SolidColorBrush(Color.FromArgb((byte)(255 * opacity), r, g, b));
-        var mint = Brush(113, 215, 190); var grid = new Pen(Brush(75, 130, 125, .35), .6);
-        dc.DrawRoundedRectangle(Brush(9, 20, 28, .92), new Pen(Brush(94, 123, 134, .6), .7), new Rect(0, 0, size, size), 16 * Corners / 100, 16 * Corners / 100);
+        var mint = Brush(113, 215, 190); var grid = new Pen(Brush(75, 130, 125, .35*BackgroundAlpha), .6);
         void Text(string value, double x, double y, double font, Brush brush)
         { dc.DrawText(new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), font, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, y)); }
         if (PositionEditing)
@@ -83,7 +83,6 @@ internal sealed class RadarSurface : FrameworkElement
     private void DrawVisualMap(DrawingContext dc)
     {
         var mint=new SolidColorBrush(Color.FromRgb(113,215,190));
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(240,9,20,28)),new Pen(Brushes.SlateGray,.6),new Rect(0,0,220,220),16*Corners/100,16*Corners/100);
         void Text(string value,double y,double font)=>dc.DrawText(new FormattedText(value,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font,mint,VisualTreeHelper.GetDpi(this).PixelsPerDip),new Point(9,y));
         Text("SCREEN MAP · LOCAL PIXELS",7,9);
         var frame=Visual; Rect imageRect=new(10,27,200,174);

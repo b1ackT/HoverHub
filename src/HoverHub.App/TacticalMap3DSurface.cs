@@ -14,6 +14,8 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
     private AirRadarContact[] contacts=[];
     private TacticalCamera camera=new();
     internal bool Interactive { get; set; }=true;
+    internal bool ShowMapImage { get; set; }
+    internal double BackgroundAlpha { get; set; }=1;
     internal event Action<TacticalCamera>? CameraChanged;
     private Point dragPoint;
     private bool rolling;
@@ -58,7 +60,6 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
     {
         double width=ActualWidth,height=ActualHeight;if(width<1 || height<1)return;
         dc.PushClip(new RectangleGeometry(new Rect(0,0,width,height),10,10));
-        dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(13,23,31)),null,new Rect(0,0,width,height));
         void Text(string text,Point point,double font,Brush brush)=>dc.DrawText(new FormattedText(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font,brush,VisualTreeHelper.GetDpi(this).PixelsPerDip),point);
         Text(terrain==null?"3D TACTICAL · 平面基准":"3D 等高线 · "+terrain.Map,new(9,8),10,Brushes.LightSeaGreen);
         var meters=AirRadarProjection.MapMeters(snapshot);
@@ -77,12 +78,11 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
         if(Math.Abs(matrix.Determinant)>1e-8)
         {
             dc.PushTransform(new MatrixTransform(matrix));
-            if(image!=null){dc.PushOpacity(.8);dc.DrawImage(image,new Rect(0,0,1,1));dc.Pop();}
-            else dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(24,49,59)),null,new Rect(0,0,1,1));
+            if(image!=null && ShowMapImage){dc.PushOpacity(.8*BackgroundAlpha);dc.DrawImage(image,new Rect(0,0,1,1));dc.Pop();}
             dc.Pop();
         }
         Text($"×{camera.Zoom:0.##} · "+(camera.FollowPlayer?"围绕自身":"地图中心"),new(9,24),9,Brushes.LightSlateGray);
-        var grid=new Pen(new SolidColorBrush(Color.FromArgb(90,130,170,180)),.6);
+        var grid=new Pen(new SolidColorBrush(Color.FromArgb((byte)(90*BackgroundAlpha),130,170,180)),.6);
         for(int i=0;i<=8;i++){dc.DrawLine(grid,P(i/8d,0,0),P(i/8d,1,0));dc.DrawLine(grid,P(0,i/8d,0),P(1,i/8d,0));}
         if(terrain!=null)
         {

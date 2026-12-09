@@ -57,6 +57,8 @@ public sealed class InformationCenter
     public void MarkRead(string? source = null)
     { foreach (var entry in history.Where(x => source == null || x.Source == source)) { entry.Unread = false; entry.Dismissed = true; } }
     public void Clear() => history.Clear();
+    public void RemoveLegacyFeedback()
+    { if(history.RemoveAll(x=>x.Category is "copilot-aircraft" or "kill" or "feedback" or "combat-feedback")>0)Revision++; }
     public void Restore(IEnumerable<InformationEntry> entries)
     {
         history.Clear();

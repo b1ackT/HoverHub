@@ -1,0 +1,587 @@
+{
+  "schemaVersion": 1,
+  "name": "Cockpit Companion",
+  "tickHz": 5,
+  "nodes": [
+    {
+      "id": "46803acd7f0d49fdbe1d46d786997523",
+      "type": "Action",
+      "name": "telemetry.lost",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.lost"
+      },
+      "position": {
+        "x": 770,
+        "y": 20
+      },
+      "children": []
+    },
+    {
+      "id": "beff019291174a889c3fa62ffb037ccc",
+      "type": "OnTelemetryLost",
+      "name": "\u4EEA\u8868\u4E2D\u65AD",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 20
+      },
+      "children": [
+        "46803acd7f0d49fdbe1d46d786997523"
+      ]
+    },
+    {
+      "id": "f2c8eb285f78462295e40a0b1214aebc",
+      "type": "Action",
+      "name": "telemetry.restored",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.restored"
+      },
+      "position": {
+        "x": 770,
+        "y": 140
+      },
+      "children": []
+    },
+    {
+      "id": "3c642b0aefaf4dadb35883096f590185",
+      "type": "OnTelemetryRestored",
+      "name": "\u4EEA\u8868\u6062\u590D",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 140
+      },
+      "children": [
+        "f2c8eb285f78462295e40a0b1214aebc"
+      ]
+    },
+    {
+      "id": "77222b127b3c4cd2a22f3dc6504dd95a",
+      "type": "Condition",
+      "name": "\u5B9E\u65F6\u6709\u6548",
+      "parameters": {
+        "variable": "telemetry.valid",
+        "operator": "IsTrue"
+      },
+      "position": {
+        "x": 1270,
+        "y": 260
+      },
+      "children": []
+    },
+    {
+      "id": "606d6faf69fb489da77cc294e0f67a62",
+      "type": "StateEquals",
+      "name": "Climb",
+      "parameters": {
+        "variable": "flight.phase",
+        "operator": "Equal",
+        "value": "Climb"
+      },
+      "position": {
+        "x": 1270,
+        "y": 380
+      },
+      "children": []
+    },
+    {
+      "id": "4c97327bc197477bae0763ddb5a38f21",
+      "type": "AND",
+      "name": "\u6709\u6548\u9065\u6D4B\uFF0B\u9636\u6BB5",
+      "parameters": {},
+      "position": {
+        "x": 1020,
+        "y": 320
+      },
+      "children": [
+        "77222b127b3c4cd2a22f3dc6504dd95a",
+        "606d6faf69fb489da77cc294e0f67a62"
+      ]
+    },
+    {
+      "id": "bea17356ebb645e79ae7423c0af90a3d",
+      "type": "Duration",
+      "name": "\u8FDE\u7EED\u72B6\u6001\u786E\u8BA4",
+      "parameters": {
+        "seconds": 60
+      },
+      "position": {
+        "x": 770,
+        "y": 320
+      },
+      "children": [
+        "4c97327bc197477bae0763ddb5a38f21"
+      ]
+    },
+    {
+      "id": "c0a255dd4ad54d269e5195ee4b970eca",
+      "type": "Action",
+      "name": "flight.long_climb",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "flight.long_climb"
+      },
+      "position": {
+        "x": 1020,
+        "y": 500
+      },
+      "children": []
+    },
+    {
+      "id": "8c4c473c1f954d49afd362d3b5a0a832",
+      "type": "Cooldown",
+      "name": "\u60C5\u5883\u64AD\u62A5\u95F4\u9694",
+      "parameters": {
+        "seconds": 180
+      },
+      "position": {
+        "x": 770,
+        "y": 500
+      },
+      "children": [
+        "c0a255dd4ad54d269e5195ee4b970eca"
+      ]
+    },
+    {
+      "id": "6e7d77e5485f4a8db8e0f26aea3e39d8",
+      "type": "Sequence",
+      "name": "\u6301\u7EED Climb \u00B7 60s",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 410
+      },
+      "children": [
+        "bea17356ebb645e79ae7423c0af90a3d",
+        "8c4c473c1f954d49afd362d3b5a0a832"
+      ]
+    },
+    {
+      "id": "1f5cf88bdb3b4cdabc67eb5f77d2152b",
+      "type": "Condition",
+      "name": "\u5B9E\u65F6\u6709\u6548",
+      "parameters": {
+        "variable": "telemetry.valid",
+        "operator": "IsTrue"
+      },
+      "position": {
+        "x": 1270,
+        "y": 620
+      },
+      "children": []
+    },
+    {
+      "id": "4f2ead1ae3b54037a03cdd7ccc2ce19a",
+      "type": "StateEquals",
+      "name": "Descent",
+      "parameters": {
+        "variable": "flight.phase",
+        "operator": "Equal",
+        "value": "Descent"
+      },
+      "position": {
+        "x": 1270,
+        "y": 740
+      },
+      "children": []
+    },
+    {
+      "id": "df0cf8e1a3654559a17b714d9bcaf1dd",
+      "type": "AND",
+      "name": "\u6709\u6548\u9065\u6D4B\uFF0B\u9636\u6BB5",
+      "parameters": {},
+      "position": {
+        "x": 1020,
+        "y": 680
+      },
+      "children": [
+        "1f5cf88bdb3b4cdabc67eb5f77d2152b",
+        "4f2ead1ae3b54037a03cdd7ccc2ce19a"
+      ]
+    },
+    {
+      "id": "0a6991c9a9ac48328df0d1e4414b38fc",
+      "type": "Duration",
+      "name": "\u8FDE\u7EED\u72B6\u6001\u786E\u8BA4",
+      "parameters": {
+        "seconds": 45
+      },
+      "position": {
+        "x": 770,
+        "y": 680
+      },
+      "children": [
+        "df0cf8e1a3654559a17b714d9bcaf1dd"
+      ]
+    },
+    {
+      "id": "fb1699bca8c34d4f8c91a1887c3ad1f1",
+      "type": "Action",
+      "name": "flight.long_descent",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "flight.long_descent"
+      },
+      "position": {
+        "x": 1020,
+        "y": 860
+      },
+      "children": []
+    },
+    {
+      "id": "0ee5e78893584170a1871d9f928b5a07",
+      "type": "Cooldown",
+      "name": "\u60C5\u5883\u64AD\u62A5\u95F4\u9694",
+      "parameters": {
+        "seconds": 180
+      },
+      "position": {
+        "x": 770,
+        "y": 860
+      },
+      "children": [
+        "fb1699bca8c34d4f8c91a1887c3ad1f1"
+      ]
+    },
+    {
+      "id": "c7611fa291654bfd8612bbc62e88ebfb",
+      "type": "Sequence",
+      "name": "\u6301\u7EED Descent \u00B7 45s",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 770
+      },
+      "children": [
+        "0a6991c9a9ac48328df0d1e4414b38fc",
+        "0ee5e78893584170a1871d9f928b5a07"
+      ]
+    },
+    {
+      "id": "d1376c7a0211434d9a60cb0e819c4582",
+      "type": "Condition",
+      "name": "\u5B9E\u65F6\u6709\u6548",
+      "parameters": {
+        "variable": "telemetry.valid",
+        "operator": "IsTrue"
+      },
+      "position": {
+        "x": 1270,
+        "y": 980
+      },
+      "children": []
+    },
+    {
+      "id": "024382497e7b456da54e891b83a25b85",
+      "type": "StateEquals",
+      "name": "Cruise",
+      "parameters": {
+        "variable": "flight.phase",
+        "operator": "Equal",
+        "value": "Cruise"
+      },
+      "position": {
+        "x": 1270,
+        "y": 1100
+      },
+      "children": []
+    },
+    {
+      "id": "22832f6664bc4efa8bd66dbd8b310091",
+      "type": "AND",
+      "name": "\u6709\u6548\u9065\u6D4B\uFF0B\u9636\u6BB5",
+      "parameters": {},
+      "position": {
+        "x": 1020,
+        "y": 1040
+      },
+      "children": [
+        "d1376c7a0211434d9a60cb0e819c4582",
+        "024382497e7b456da54e891b83a25b85"
+      ]
+    },
+    {
+      "id": "9e587812467142cf9bc114f304ae2c1f",
+      "type": "Duration",
+      "name": "\u8FDE\u7EED\u72B6\u6001\u786E\u8BA4",
+      "parameters": {
+        "seconds": 180
+      },
+      "position": {
+        "x": 770,
+        "y": 1040
+      },
+      "children": [
+        "22832f6664bc4efa8bd66dbd8b310091"
+      ]
+    },
+    {
+      "id": "54849b4debe34ee28acf7ff8a06abb4f",
+      "type": "Action",
+      "name": "flight.steady_cruise",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "flight.steady_cruise"
+      },
+      "position": {
+        "x": 1020,
+        "y": 1220
+      },
+      "children": []
+    },
+    {
+      "id": "b1897595fd1141e0a3f1b4b9aff1298c",
+      "type": "Cooldown",
+      "name": "\u60C5\u5883\u64AD\u62A5\u95F4\u9694",
+      "parameters": {
+        "seconds": 180
+      },
+      "position": {
+        "x": 770,
+        "y": 1220
+      },
+      "children": [
+        "54849b4debe34ee28acf7ff8a06abb4f"
+      ]
+    },
+    {
+      "id": "6a1c4c09db5d4227a011b63349301c78",
+      "type": "Sequence",
+      "name": "\u6301\u7EED Cruise \u00B7 180s",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 1130
+      },
+      "children": [
+        "9e587812467142cf9bc114f304ae2c1f",
+        "b1897595fd1141e0a3f1b4b9aff1298c"
+      ]
+    },
+    {
+      "id": "5ee7384cacc14a6b82cc487d64ee7a9a",
+      "type": "Action",
+      "name": "combat.confirmed",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "combat.confirmed"
+      },
+      "position": {
+        "x": 770,
+        "y": 1340
+      },
+      "children": []
+    },
+    {
+      "id": "d77a114f1b2c4c909ddb36c132981152",
+      "type": "OnKillConfirmed",
+      "name": "\u786E\u8BA4\u6218\u679C",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 1340
+      },
+      "children": [
+        "5ee7384cacc14a6b82cc487d64ee7a9a"
+      ]
+    },
+    {
+      "id": "325594186dfe45078473a1df8af3863a",
+      "type": "StateEquals",
+      "name": "\u5DF2\u6301\u7EED\u786E\u8BA4\u7684\u63A8\u6D4B\u5DE1\u822A",
+      "parameters": {
+        "variable": "flight.phase",
+        "operator": "Equal",
+        "value": "Cruise"
+      },
+      "position": {
+        "x": 770,
+        "y": 1460
+      },
+      "children": []
+    },
+    {
+      "id": "08136406d7e344029192d6905b0c0af6",
+      "type": "Action",
+      "name": "flight.cruise",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "flight.cruise"
+      },
+      "position": {
+        "x": 1020,
+        "y": 1580
+      },
+      "children": []
+    },
+    {
+      "id": "e64c502d7b0f4bcfbcd997aaab892473",
+      "type": "Cooldown",
+      "name": "\u4F4E\u9891\u53CD\u9988",
+      "parameters": {
+        "seconds": 180
+      },
+      "position": {
+        "x": 770,
+        "y": 1580
+      },
+      "children": [
+        "08136406d7e344029192d6905b0c0af6"
+      ]
+    },
+    {
+      "id": "f170f322aa6546cf9d1486b3b7b541ae",
+      "type": "Sequence",
+      "name": "\u5DE1\u822A\u60C5\u5883\u53CD\u9988",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 1520
+      },
+      "children": [
+        "325594186dfe45078473a1df8af3863a",
+        "e64c502d7b0f4bcfbcd997aaab892473"
+      ]
+    },
+    {
+      "id": "63be2154cf33485e94f8478f51e580fb",
+      "type": "Condition",
+      "name": "Engaging \u4F30\u8BA1\u6210\u7ACB",
+      "parameters": {
+        "variable": "combat.engaging",
+        "operator": "IsTrue"
+      },
+      "position": {
+        "x": 1020,
+        "y": 1700
+      },
+      "children": []
+    },
+    {
+      "id": "132b2e2c68b047599b7968aaf5b23d28",
+      "type": "Duration",
+      "name": "\u4EA4\u6218\u60C5\u5883\u6301\u7EED\u786E\u8BA4",
+      "parameters": {
+        "seconds": 1
+      },
+      "position": {
+        "x": 770,
+        "y": 1700
+      },
+      "children": [
+        "63be2154cf33485e94f8478f51e580fb"
+      ]
+    },
+    {
+      "id": "cfb8579d2e6d4079b35b5b22565b8cee",
+      "type": "Action",
+      "name": "Engaging",
+      "parameters": {
+        "action": "ShowFeedback",
+        "text": "Engaging \u00B7 \u5927\u5E45\u673A\u52A8\uFF0B\u5DF2\u6838\u5BF9\u52A0\u529B"
+      },
+      "position": {
+        "x": 1270,
+        "y": 1820
+      },
+      "children": []
+    },
+    {
+      "id": "6e8c052ed75b4eb39922c45e03e78721",
+      "type": "Action",
+      "name": "combat.engaging",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "combat.engaging"
+      },
+      "position": {
+        "x": 1270,
+        "y": 1940
+      },
+      "children": []
+    },
+    {
+      "id": "e3a093d3231144fa9aff23fad589a5ee",
+      "type": "Parallel",
+      "name": "HUD\uFF0B\u8BED\u97F3\u53CD\u9988",
+      "parameters": {
+        "policy": "All"
+      },
+      "position": {
+        "x": 1020,
+        "y": 1880
+      },
+      "children": [
+        "cfb8579d2e6d4079b35b5b22565b8cee",
+        "6e8c052ed75b4eb39922c45e03e78721"
+      ]
+    },
+    {
+      "id": "e84e1b41f732407193eae8f8e918fa7f",
+      "type": "Cooldown",
+      "name": "\u4EA4\u6218\u53F0\u8BCD\u95F4\u9694",
+      "parameters": {
+        "seconds": 60
+      },
+      "position": {
+        "x": 770,
+        "y": 1880
+      },
+      "children": [
+        "e3a093d3231144fa9aff23fad589a5ee"
+      ]
+    },
+    {
+      "id": "2662650dd05b46e2b69d79b9d7155be6",
+      "type": "Sequence",
+      "name": "Engaging \u00B7 \u5927\u5E45\u673A\u52A8\uFF0B\u52A0\u529B\u6307\u4EE4",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 1790
+      },
+      "children": [
+        "132b2e2c68b047599b7968aaf5b23d28",
+        "e84e1b41f732407193eae8f8e918fa7f"
+      ]
+    },
+    {
+      "id": "ee4f099bdbee4f59843d44904fc22414",
+      "type": "Parallel",
+      "name": "\u72EC\u7ACB\u76D1\u63A7\u5206\u652F",
+      "parameters": {
+        "policy": "Monitor"
+      },
+      "position": {
+        "x": 270,
+        "y": 890
+      },
+      "children": [
+        "beff019291174a889c3fa62ffb037ccc",
+        "3c642b0aefaf4dadb35883096f590185",
+        "6e7d77e5485f4a8db8e0f26aea3e39d8",
+        "c7611fa291654bfd8612bbc62e88ebfb",
+        "6a1c4c09db5d4227a011b63349301c78",
+        "d77a114f1b2c4c909ddb36c132981152",
+        "f170f322aa6546cf9d1486b3b7b541ae",
+        "2662650dd05b46e2b69d79b9d7155be6"
+      ]
+    },
+    {
+      "id": "5bc805c494e543ef830fab2c62ab9851",
+      "type": "Root",
+      "name": "Copilot V0.3",
+      "parameters": {},
+      "position": {
+        "x": 20,
+        "y": 890
+      },
+      "children": [
+        "ee4f099bdbee4f59843d44904fc22414"
+      ]
+    }
+  ],
+  "subtrees": {}
+}

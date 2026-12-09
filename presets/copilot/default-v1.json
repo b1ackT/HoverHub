@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "name": "Copilot",
+  "tickHz": 5,
+  "nodes": [
+    {
+      "id": "8284b39fb4634c9fac0f82cd4e48aa76",
+      "type": "Condition",
+      "name": "\u9065\u6D4B\u65E0\u6548",
+      "parameters": {
+        "variable": "telemetry.valid",
+        "operator": "IsFalse"
+      },
+      "position": {
+        "x": 770,
+        "y": 20
+      },
+      "children": []
+    },
+    {
+      "id": "cdda8ccb5f02411fa2ca8b1b2e896056",
+      "type": "Action",
+      "name": "\u65AD\u7EBF\u63D0\u9192",
+      "parameters": {
+        "action": "ShowNotification",
+        "text": "\u9065\u6D4B\u65E0\u6548\uFF0C\u5B9E\u65F6\u5F15\u5BFC\u5DF2\u6682\u505C\u3002"
+      },
+      "position": {
+        "x": 1020,
+        "y": 140
+      },
+      "children": []
+    },
+    {
+      "id": "973a91019c5a4b75a7d832e1b2168e43",
+      "type": "Once",
+      "name": "\u672C\u6B21\u8FD0\u884C\u4E00\u6B21",
+      "parameters": {},
+      "position": {
+        "x": 770,
+        "y": 140
+      },
+      "children": [
+        "cdda8ccb5f02411fa2ca8b1b2e896056"
+      ]
+    },
+    {
+      "id": "b554539032a6441b89f30421b828a56e",
+      "type": "Sequence",
+      "name": "Telemetry Monitor",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 80
+      },
+      "children": [
+        "8284b39fb4634c9fac0f82cd4e48aa76",
+        "973a91019c5a4b75a7d832e1b2168e43"
+      ]
+    },
+    {
+      "id": "e92a4166c5b4400892da1009b0386f48",
+      "type": "Condition",
+      "name": "\u964D\u843D\u6A21\u5F0F",
+      "parameters": {
+        "variable": "copilot.mode",
+        "operator": "Equal",
+        "value": "landing"
+      },
+      "position": {
+        "x": 1020,
+        "y": 260
+      },
+      "children": []
+    },
+    {
+      "id": "a7b8a0d37603425db3dcdfb5ac3c561c",
+      "type": "Action",
+      "name": "\u673A\u573A\u5F15\u5BFC",
+      "parameters": {
+        "action": "ShowAirportGuidance"
+      },
+      "position": {
+        "x": 1020,
+        "y": 380
+      },
+      "children": []
+    },
+    {
+      "id": "30fb31166ec04df0ae898c50b3d9c312",
+      "type": "Sequence",
+      "name": "Landing Mode",
+      "parameters": {},
+      "position": {
+        "x": 770,
+        "y": 320
+      },
+      "children": [
+        "e92a4166c5b4400892da1009b0386f48",
+        "a7b8a0d37603425db3dcdfb5ac3c561c"
+      ]
+    },
+    {
+      "id": "93d69e2d617e43089fd8d5c236851741",
+      "type": "Condition",
+      "name": "\u8D77\u98DE\u9636\u6BB5",
+      "parameters": {
+        "variable": "flight.phase",
+        "operator": "Equal",
+        "value": "Takeoff"
+      },
+      "position": {
+        "x": 1020,
+        "y": 500
+      },
+      "children": []
+    },
+    {
+      "id": "3381b310a52043c5af6bc6842f7639e3",
+      "type": "Action",
+      "name": "\u8D77\u98DE HUD",
+      "parameters": {
+        "action": "ShowHUDModule",
+        "module": "warthunder"
+      },
+      "position": {
+        "x": 1020,
+        "y": 620
+      },
+      "children": []
+    },
+    {
+      "id": "618b49ace066451bab8ca6ea9c2fdd89",
+      "type": "Sequence",
+      "name": "Takeoff",
+      "parameters": {},
+      "position": {
+        "x": 770,
+        "y": 560
+      },
+      "children": [
+        "93d69e2d617e43089fd8d5c236851741",
+        "3381b310a52043c5af6bc6842f7639e3"
+      ]
+    },
+    {
+      "id": "bd109ff74d824b439d9c74d3b49ed23d",
+      "type": "Action",
+      "name": "\u9ED8\u8BA4 HUD",
+      "parameters": {
+        "action": "ShowHUDModule",
+        "module": "warthunder"
+      },
+      "position": {
+        "x": 770,
+        "y": 740
+      },
+      "children": []
+    },
+    {
+      "id": "7e1d767f909641c2bbae76148380605e",
+      "type": "Selector",
+      "name": "Flight Information",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 540
+      },
+      "children": [
+        "30fb31166ec04df0ae898c50b3d9c312",
+        "618b49ace066451bab8ca6ea9c2fdd89",
+        "bd109ff74d824b439d9c74d3b49ed23d"
+      ]
+    },
+    {
+      "id": "ae0e057048d749c4a54e615e3331bf7b",
+      "type": "Condition",
+      "name": "\u71C3\u6CB9\u6570\u636E\u6709\u6548",
+      "parameters": {
+        "variable": "aircraft.fuel_percent",
+        "operator": "IsValid"
+      },
+      "position": {
+        "x": 770,
+        "y": 860
+      },
+      "children": []
+    },
+    {
+      "id": "86716f8930844baca1297a62a9e62fa4",
+      "type": "Condition",
+      "name": "\u4F4E\u71C3\u6CB9\u9608\u503C",
+      "parameters": {
+        "variable": "aircraft.fuel_percent",
+        "operator": "LessThan",
+        "value": 20
+      },
+      "position": {
+        "x": 770,
+        "y": 980
+      },
+      "children": []
+    },
+    {
+      "id": "e34ef9492f6e4564a4df938dd9fcdaff",
+      "type": "Action",
+      "name": "\u71C3\u6CB9\u63D0\u9192",
+      "parameters": {
+        "action": "ShowNotification",
+        "text": "\u71C3\u6CB9\u4F4E\u4E8E\u8BBE\u5B9A\u9608\u503C\uFF0C\u8BF7\u5173\u6CE8\u8FD4\u822A\u3002",
+        "cooldown": 60
+      },
+      "position": {
+        "x": 1020,
+        "y": 1100
+      },
+      "children": []
+    },
+    {
+      "id": "ef4fd18048834d22a8d27ec282a19608",
+      "type": "Cooldown",
+      "name": "\u63D0\u793A\u95F4\u9694",
+      "parameters": {
+        "seconds": 60
+      },
+      "position": {
+        "x": 770,
+        "y": 1100
+      },
+      "children": [
+        "e34ef9492f6e4564a4df938dd9fcdaff"
+      ]
+    },
+    {
+      "id": "dbd1a4368ea44f50a4b9be7e89b1b9a3",
+      "type": "Sequence",
+      "name": "Aircraft Monitor",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 980
+      },
+      "children": [
+        "ae0e057048d749c4a54e615e3331bf7b",
+        "86716f8930844baca1297a62a9e62fa4",
+        "ef4fd18048834d22a8d27ec282a19608"
+      ]
+    },
+    {
+      "id": "5c155d966c84421baaec8223690e45ee",
+      "type": "Parallel",
+      "name": "\u72EC\u7ACB\u670D\u52A1\u5206\u652F",
+      "parameters": {
+        "policy": "Monitor"
+      },
+      "position": {
+        "x": 270,
+        "y": 533.3333333333334
+      },
+      "children": [
+        "b554539032a6441b89f30421b828a56e",
+        "7e1d767f909641c2bbae76148380605e",
+        "dbd1a4368ea44f50a4b9be7e89b1b9a3"
+      ]
+    },
+    {
+      "id": "c3f55425daff4f318a5eb7267a3d344e",
+      "type": "Root",
+      "name": "Copilot V0.1",
+      "parameters": {},
+      "position": {
+        "x": 20,
+        "y": 533.3333333333334
+      },
+      "children": [
+        "5c155d966c84421baaec8223690e45ee"
+      ]
+    }
+  ],
+  "subtrees": {}
+}

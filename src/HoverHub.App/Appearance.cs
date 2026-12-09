@@ -98,6 +98,7 @@ public partial class MainWindow
 
     private void SetView(string mode, bool animate = true)
     {
+        if(mode!="expanded")SetKeyboardEditing(false);
         if(widgetResizeEditing && mode!="capsule") SetWidgetResizeEditing(false);
         if (editingLayout) return;
         if(IsLoaded && mode!="expanded" && preferences.DisplayMode=="expanded")SuppressHoverAfterCollapse();
@@ -124,7 +125,7 @@ public partial class MainWindow
         CaptureBaseTransition(animate);
         preferences.Module = module;
         MainTileEditorHost.Visibility=Visibility.Collapsed;
-        if (module != "warthunder") { SuspendMinimap();radarWindow?.Hide();StopAirRadar();StopRwr(); }
+        if (module != "warthunder") { SuspendRunwayApproach();SuspendMinimap();radarWindow?.Hide();StopAirRadar();StopRwr(); }
         else UpdateMinimap();
         foreach (var (name, panel, tab) in new (string, FrameworkElement, Button)[]
         {
@@ -140,7 +141,7 @@ public partial class MainWindow
         if (module == "activity" && !preferences.Compact) AcknowledgeNotifications();
         UpdateWarThunderPanel();
         ContentScroll.ScrollToTop();
-        if(module=="settings" && mainTileEditorReady){OpenMainTileEditor();MainHudSettings.IsExpanded=true;}
+        if(module=="settings" && mainTileEditorReady){OpenMainTileEditor();SelectEditorSection(true);}
         ResizeAppearance(animate); UpdateSummary(); PlayBaseTransition(animate);
         if (IsLoaded) preferences.Save();
     }

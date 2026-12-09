@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using HoverHub.Core;
@@ -8,35 +8,53 @@ namespace HoverHub.App;
 public partial class MainWindow
 {
     private bool syncingWindowVisuals;
+    private bool hoverSurfaceActive;
+    private readonly DispatcherTimer surfaceHoverTimer=new(){Interval=TimeSpan.FromMilliseconds(100)};
+    private double SurfaceAlpha(Window window)=>preferences.HoverSurfaceReveal && (window==this?hoverSurfaceActive || window.IsMouseOver:window.IsMouseOver)
+        ?Math.Max(preferences.WindowOpacityPercent,preferences.HoverSurfacePercent)/100:preferences.WindowOpacityPercent/100;
     private readonly DispatcherTimer visualSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private void InitializeWindowVisuals()
     {
+        preferences.HoverSurfacePercent=double.IsFinite(preferences.HoverSurfacePercent)?Math.Clamp(preferences.HoverSurfacePercent,0,100):85;
+        SurfaceTransparency.Initialize(()=>preferences.WindowOpacityPercent/100,SurfaceAlpha);
+        surfaceHoverTimer.Tick+=(_,_)=>
+        {
+            bool hover=false;
+            if(IsVisible && preferences.HoverSurfaceReveal && Native.GetCursorPos(out var p) && Native.GetWindowRect(handle,out var rect))hover=p.X>=rect.Left && p.X<rect.Right && p.Y>=rect.Top && p.Y<rect.Bottom;
+            if(hover==hoverSurfaceActive)return;hoverSurfaceActive=hover;SurfaceTransparency.Apply(this,SurfaceAlpha(this));
+        };
+        IsVisibleChanged+=(_,_)=>UpdateSurfaceHoverTimer();Closed+=(_,_)=>surfaceHoverTimer.Stop();
         if (!double.IsFinite(preferences.WindowOpacityPercent)) preferences.WindowOpacityPercent = 100;
-        preferences.WindowOpacityPercent = Math.Clamp(preferences.WindowOpacityPercent, 20, 100);
+        preferences.WindowOpacityPercent = Math.Clamp(preferences.WindowOpacityPercent, 0, 100);
         visualSaveTimer.Tick += (_, _) => { visualSaveTimer.Stop(); preferences.Save(); };
         ApplyWindowVisuals();
     }
     private void ApplyWindowVisuals()
     {
-        if (hudMorph == null) Opacity = preferences.WindowOpacityPercent / 100;
+        UpdateSurfaceHoverTimer();
+        if (hudMorph == null) Opacity = 1;
         else RefreshUnifiedHud(true, true);
-        webWindow?.ApplyVisuals(preferences.WindowOpacityPercent, preferences.WebContentOnly);
-        if (fileLockWindow != null) fileLockWindow.Opacity = preferences.WindowOpacityPercent / 100;
-        foreach (var window in attachedDiagnostics) window.Opacity = preferences.WindowOpacityPercent / 100;
-        foreach (var window in screenPulses) window.Opacity = preferences.WindowOpacityPercent / 100;
+        if(webWindow!=null)webWindow.ApplyVisuals(SurfaceAlpha(webWindow)*100,preferences.WebContentOnly);
+        if (fileLockWindow != null) SurfaceTransparency.Apply(fileLockWindow,SurfaceAlpha(fileLockWindow));
+        foreach (var window in attachedDiagnostics) SurfaceTransparency.Apply(window,SurfaceAlpha(window));
         TickAmbient();
         ApplyRadarVisuals(); ApplyMinimapVisuals();
+        if(IsLoaded)UpdateTacticalMaps();
+        SurfaceTransparency.Apply(this,SurfaceAlpha(this));
+        if(approachWindow!=null)approachWindow.Opacity=1;
         syncingWindowVisuals = true;
         WindowOpacitySlider.Value = preferences.WindowOpacityPercent;
         OpacityValueText.Text = $"{preferences.WindowOpacityPercent:F0}%";
         WebContentButton.Content = preferences.WebContentOnly ? "纯内容：开启" : "纯内容：关闭";
         syncingWindowVisuals = false;
     }
+    private void UpdateSurfaceHoverTimer()
+    {if(IsVisible && preferences.HoverSurfaceReveal && preferences.WindowOpacityPercent<preferences.HoverSurfacePercent)surfaceHoverTimer.Start();else{surfaceHoverTimer.Stop();hoverSurfaceActive=false;}}
     private void RegisterWindowVisualCommands()
     {
-        router.Register("ui.opacity", "设置全部窗口不透明度 20–100%", (r, ct) => OnUi(r, () =>
+        router.Register("ui.opacity", "设置背景表面不透明度 0–100%，保留文字", (r, ct) => OnUi(r, () =>
         {
-            if (!TryNumber(r, "value", out double value) || value is < 20 or > 100) return CommandResult.Fail(r, "invalid_arguments", "不透明度应为 20–100。");
+            if (!TryNumber(r, "value", out double value) || value is < 0 or > 100) return CommandResult.Fail(r, "invalid_arguments", "背景不透明度应为 0–100。");
             visualSaveTimer.Stop(); preferences.WindowOpacityPercent = Math.Round(value); ApplyWindowVisuals(); preferences.Save();
             return CommandResult.Ok(r, "全部窗口不透明度已保存。");
         }, ct));

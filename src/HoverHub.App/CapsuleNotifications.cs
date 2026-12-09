@@ -18,13 +18,14 @@ public partial class MainWindow
         bool show = IsVisible && preferences.DisplayMode == "capsule" && !editingLayout && !widgetResizeEditing && !hudLayoutSuspended
             && !preferences.InformationQuiet;
         var notice = unifiedNotice;
-        if (preferences.AmbientEnabled)
+        if (preferences.AmbientEnabled && notice?.Transient!=true)
         {
             if (ambient.Stage is not (AmbientStage.Peek or AmbientStage.Detail))
                 notice = ambient.Deferred ? null : hudPresentation.Current(DateTimeOffset.UtcNow);
             if (notice != null && preferences.AmbientPrivacy && ambient.Stage != AmbientStage.Detail)
                 notice = notice with { Source="",Title="有新通知",Body="悬停查看，点击微型 HUD 展开详情" };
         }
+        if(notice?.Transient==true){capsuleNotice=notice;CapsuleNoticeOverlay.Visibility=Visibility.Collapsed;capsuleReadClock.Clear();capsuleScrollPlan="";return;}
         capsuleNotice = show ? notice : null;
         show &= notice != null;
         if (!show)

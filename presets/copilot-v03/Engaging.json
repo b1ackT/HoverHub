@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "name": "Engaging",
+  "tickHz": 5,
+  "nodes": [
+    {
+      "id": "9845820e332743abb4974d5dac908ce2",
+      "type": "Action",
+      "name": "telemetry.lost",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.lost"
+      },
+      "position": {
+        "x": 770,
+        "y": 20
+      },
+      "children": []
+    },
+    {
+      "id": "fcc6ff44170648c997335c32990f8d6e",
+      "type": "OnTelemetryLost",
+      "name": "\u4EEA\u8868\u4E2D\u65AD",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 20
+      },
+      "children": [
+        "9845820e332743abb4974d5dac908ce2"
+      ]
+    },
+    {
+      "id": "51189d15d62c49b398f0adde44de4cb1",
+      "type": "Action",
+      "name": "telemetry.restored",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.restored"
+      },
+      "position": {
+        "x": 770,
+        "y": 140
+      },
+      "children": []
+    },
+    {
+      "id": "3544a8ce3f1445dda14f1ba300abbefb",
+      "type": "OnTelemetryRestored",
+      "name": "\u4EEA\u8868\u6062\u590D",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 140
+      },
+      "children": [
+        "51189d15d62c49b398f0adde44de4cb1"
+      ]
+    },
+    {
+      "id": "a2c09debc7fd4935895dd84f59a7b705",
+      "type": "Condition",
+      "name": "Engaging \u4F30\u8BA1\u6210\u7ACB",
+      "parameters": {
+        "variable": "combat.engaging",
+        "operator": "IsTrue"
+      },
+      "position": {
+        "x": 1020,
+        "y": 260
+      },
+      "children": []
+    },
+    {
+      "id": "ba28123087c04fbf8511acd73e4683eb",
+      "type": "Duration",
+      "name": "\u4EA4\u6218\u60C5\u5883\u6301\u7EED\u786E\u8BA4",
+      "parameters": {
+        "seconds": 1
+      },
+      "position": {
+        "x": 770,
+        "y": 260
+      },
+      "children": [
+        "a2c09debc7fd4935895dd84f59a7b705"
+      ]
+    },
+    {
+      "id": "1caf82d8f96d4602b96cc3796bc826d0",
+      "type": "Action",
+      "name": "Engaging",
+      "parameters": {
+        "action": "ShowFeedback",
+        "text": "Engaging \u00B7 \u5927\u5E45\u673A\u52A8\uFF0B\u5DF2\u6838\u5BF9\u52A0\u529B"
+      },
+      "position": {
+        "x": 1270,
+        "y": 380
+      },
+      "children": []
+    },
+    {
+      "id": "dd7956abbc514006a124dcd328889fb4",
+      "type": "Action",
+      "name": "combat.engaging",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "combat.engaging"
+      },
+      "position": {
+        "x": 1270,
+        "y": 500
+      },
+      "children": []
+    },
+    {
+      "id": "c6b9dbd3027742599a7ba4f5161aa3c6",
+      "type": "Parallel",
+      "name": "HUD\uFF0B\u8BED\u97F3\u53CD\u9988",
+      "parameters": {
+        "policy": "All"
+      },
+      "position": {
+        "x": 1020,
+        "y": 440
+      },
+      "children": [
+        "1caf82d8f96d4602b96cc3796bc826d0",
+        "dd7956abbc514006a124dcd328889fb4"
+      ]
+    },
+    {
+      "id": "fea5a9b817a9431b9ad71c54416c07ba",
+      "type": "Cooldown",
+      "name": "\u4EA4\u6218\u53F0\u8BCD\u95F4\u9694",
+      "parameters": {
+        "seconds": 60
+      },
+      "position": {
+        "x": 770,
+        "y": 440
+      },
+      "children": [
+        "c6b9dbd3027742599a7ba4f5161aa3c6"
+      ]
+    },
+    {
+      "id": "ced39b40b3424678b6b600bb2dc54770",
+      "type": "Sequence",
+      "name": "Engaging \u00B7 \u5927\u5E45\u673A\u52A8\uFF0B\u52A0\u529B\u6307\u4EE4",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 350
+      },
+      "children": [
+        "ba28123087c04fbf8511acd73e4683eb",
+        "fea5a9b817a9431b9ad71c54416c07ba"
+      ]
+    },
+    {
+      "id": "2dd3f6383b734d6ea21426cae4744037",
+      "type": "Parallel",
+      "name": "\u72EC\u7ACB\u76D1\u63A7\u5206\u652F",
+      "parameters": {
+        "policy": "Monitor"
+      },
+      "position": {
+        "x": 270,
+        "y": 170
+      },
+      "children": [
+        "fcc6ff44170648c997335c32990f8d6e",
+        "3544a8ce3f1445dda14f1ba300abbefb",
+        "ced39b40b3424678b6b600bb2dc54770"
+      ]
+    },
+    {
+      "id": "970f45e8c03b4d398e4078f8b0f21302",
+      "type": "Root",
+      "name": "Copilot V0.3",
+      "parameters": {},
+      "position": {
+        "x": 20,
+        "y": 170
+      },
+      "children": [
+        "2dd3f6383b734d6ea21426cae4744037"
+      ]
+    }
+  ],
+  "subtrees": {}
+}

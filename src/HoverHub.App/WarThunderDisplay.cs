@@ -31,7 +31,7 @@ public partial class MainWindow
         ("aoa","迎角","飞机 · °"),("fuel","剩余燃油","飞机 · kg"),("gear","起落架","飞机 · %"),
         ("flaps","襟翼","飞机 · %"),("airbrake","减速板","飞机 · %"),
         ("position","地图坐标","地图"),("direction","方向向量","地图 · 原值"),("blue","蓝方载具","地图"),("red","红方载具","地图 · 历史不提供敌人"),
-        ("mission","任务状态","系统"),("refresh","实际刷新率","系统 · Hz"),("kills","本次连接击毁","已核对试驾")
+        ("mission","任务状态","系统"),("refresh","轮询刷新率","系统 · Hz，不代表每个接口均返回新数据"),("kills","本次连接击毁","已核对试驾")
     ];
     private List<WarThunderDisplayField> WtDisplayFields(bool air)=>air
         ? preferences.WarThunderAirFields??=[new(){Key="ias"},new(){Key="altitude"},new(){Key="mach"},new(){Key="load"}]
@@ -49,6 +49,10 @@ public partial class MainWindow
         }
         var button=new Button { Content="＋ 编辑 8111 组件",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,8) };
         button.Click+=(_,_)=>OpenMainTileEditor();WarThunderDataEditor.Children.Add(button);
+        var repairAlert=new CheckBox {Content="维修完成时提醒（胶囊＋提示音）",IsChecked=preferences.WarThunderRepairAlert,Margin=new Thickness(0,0,0,8)};
+        repairAlert.Checked+=(_,_)=>{preferences.WarThunderRepairAlert=true;preferences.Save();};
+        repairAlert.Unchecked+=(_,_)=>{preferences.WarThunderRepairAlert=false;preferences.Save();};
+        WarThunderDataEditor.Children.Add(repairAlert);
         router.Register("radar.widgets.status","读取地面／飞机的独立组件配置",(r,ct)=>OnUi(r,()=>CommandResult.Ok(r,"8111 组件",new{ground=preferences.WarThunderGroundFields,air=preferences.WarThunderAirFields}),ct));
         if(preferences.Module=="settings")OpenMainTileEditor();
     }
@@ -157,6 +161,7 @@ public partial class MainWindow
     }
     private void OpenMainTileEditor()
     {
+        SelectEditorSection(false,false);
         SetMiniHud(false);SetView("expanded");MainTileEditorHost.Visibility=Visibility.Visible;
         tileEditorAir=WtAir;
         foreach(var panel in new FrameworkElement[]{MediaPanel,VideoPanel,ActivityPanel,WarThunderPanel,SettingsPanel})panel.Visibility=Visibility.Collapsed;
@@ -170,6 +175,11 @@ public partial class MainWindow
     private void BuildMainTileEditor()
     {
         MainTileEditorBody.Children.Clear();bool wt=preferences.Module=="warthunder";
+        if(!wt)
+        {
+            var warEditor=new Button {Content="编辑战雷 8111 组件（含维修剩余时间）",Margin=new Thickness(0,0,0,8)};
+            warEditor.Click+=(_,_)=>{SetModule("warthunder");OpenMainTileEditor();};MainTileEditorBody.Children.Add(warEditor);
+        }
         if(wt)MainTileEditorBody.Children.Add(new TextBlock{Text="胶囊按顺序显示前 3 个可读状态；原始字段仅供详情／诊断查看。",FontSize=11,Foreground=(Brush)FindResource("TextSecondary"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)});
         if(wt)
         {

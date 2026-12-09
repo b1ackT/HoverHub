@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "name": "Map Explorer",
+  "tickHz": 5,
+  "nodes": [
+    {
+      "id": "2059c0376b494a04b08e51076706d73e",
+      "type": "Action",
+      "name": "telemetry.lost",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.lost"
+      },
+      "position": {
+        "x": 770,
+        "y": 20
+      },
+      "children": []
+    },
+    {
+      "id": "0753452df0cb4328a16c4bf63ba921d1",
+      "type": "OnTelemetryLost",
+      "name": "\u4EEA\u8868\u4E2D\u65AD",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 20
+      },
+      "children": [
+        "2059c0376b494a04b08e51076706d73e"
+      ]
+    },
+    {
+      "id": "1ff1c9c4cbec485ba33e893c8e442bb0",
+      "type": "Action",
+      "name": "telemetry.restored",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.restored"
+      },
+      "position": {
+        "x": 770,
+        "y": 140
+      },
+      "children": []
+    },
+    {
+      "id": "4eaed75b32394322b9e5763d72c00cf6",
+      "type": "OnTelemetryRestored",
+      "name": "\u4EEA\u8868\u6062\u590D",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 140
+      },
+      "children": [
+        "1ff1c9c4cbec485ba33e893c8e442bb0"
+      ]
+    },
+    {
+      "id": "1116a6c26ead4c5b9147be2073eff2a9",
+      "type": "Action",
+      "name": "\u8BB0\u5F55\u5730\u56FE\u6807\u8BB0",
+      "parameters": {
+        "action": "SaveSample"
+      },
+      "position": {
+        "x": 770,
+        "y": 260
+      },
+      "children": []
+    },
+    {
+      "id": "7bac4a1cd06a44b0901e71e3b79cb947",
+      "type": "OnMapChanged",
+      "name": "\u5730\u56FE\u53D8\u5316",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 260
+      },
+      "children": [
+        "1116a6c26ead4c5b9147be2073eff2a9"
+      ]
+    },
+    {
+      "id": "2ef47eab3d11439789b30a0a84477439",
+      "type": "Parallel",
+      "name": "\u72EC\u7ACB\u76D1\u63A7\u5206\u652F",
+      "parameters": {
+        "policy": "Monitor"
+      },
+      "position": {
+        "x": 270,
+        "y": 140
+      },
+      "children": [
+        "0753452df0cb4328a16c4bf63ba921d1",
+        "4eaed75b32394322b9e5763d72c00cf6",
+        "7bac4a1cd06a44b0901e71e3b79cb947"
+      ]
+    },
+    {
+      "id": "61a858dee1ad4131aeaa895f90f77983",
+      "type": "Root",
+      "name": "Copilot V0.3",
+      "parameters": {},
+      "position": {
+        "x": 20,
+        "y": 140
+      },
+      "children": [
+        "2ef47eab3d11439789b30a0a84477439"
+      ]
+    }
+  ],
+  "subtrees": {}
+}

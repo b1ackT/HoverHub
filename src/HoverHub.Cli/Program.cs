@@ -6,6 +6,13 @@ if (args.Length == 0 || args[0] is "--help" or "help")
     Console.WriteLine("""
     HoverHub CLI — 先启动 HoverHub.App
       hover system.status
+      hover copilot.authoring.capabilities
+      hover copilot.authoring.export --path C:\path\copilot-backup.json
+      hover copilot.authoring.validate --path C:\path\copilot.json
+      hover copilot.authoring.apply --path C:\path\copilot.json
+      hover copilot.authoring.run --value on|off
+      hover copilot.authoring.state --machine climb --value long_climb
+      hover copilot.authoring.speak --id long_climb
       hover system.capabilities
       hover system.activity
       hover overlay.show | overlay.hide | overlay.toggle | overlay.compact
@@ -35,6 +42,9 @@ if (args.Length == 0 || args[0] is "--help" or "help")
       hover hud.widget.move --id <模块ID> --index 0
       hover hud.widget.configure --id <模块ID> --fontScale 1.2 --span 2 --label on
       hover hud.widgets.configure --columns 0 --font 12 --scale on --autoHeight on
+      hover hud.combat.status | hover hud.combat.preview --rating double
+      hover hud.combat.configure --markerSeconds 0.25 --infoSeconds 1.6 --marker x --infoIcon none
+      hover hud.combat.configure --markerImage C:\icons\hit.png --showInfo on
       hover hud.presentation.status
       hover hud.preview --type music --title "歌曲名称" --body "歌手" --seconds 6
       hover hud.detail --value on|off

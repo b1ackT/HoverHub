@@ -158,7 +158,7 @@ public partial class MainWindow
         });
         Button("删除所选账号及凭据", () => { if (list.SelectedItem is MailAccount a) { MailSecret(a.Id).Delete(); mailOptions.Accounts.Remove(a); Changed(); status.Text = "账号已删除。"; } });
         nint tracked = 0;
-        window.Opacity = preferences.WindowOpacityPercent / 100;
+        window.Opacity = 1;
         window.SourceInitialized += (_,_) => { tracked = new System.Windows.Interop.WindowInteropHelper(window).Handle; foreground?.Track(tracked); foreground?.AllowActivation(tracked,true); };
         window.Closed += (_,_) => { foreground?.Untrack(tracked); password.Clear(); mailAccountWindow = null; };
         window.Show();

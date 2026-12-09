@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -15,9 +15,17 @@ using HoverHub.Core;
 internal sealed class MorphChecks : Application
 {
     private static bool mapMarkersOnly;
+    private static bool runwayOnly;
+    private static bool behaviorOnly;
+    private static bool attitudeOnly;
     private static bool tileGalleryOnly;
     private static bool islandOnly,ambientKitOnly,motionStabilityOnly,contentSizingOnly,lyricScrollOnly;
     private static bool copilotOnly;
+    private static bool voiceOnly;
+    private static bool aircraftImportOnly;
+    private static bool stateLaneOnly;
+    private static bool authoringOnly;
+    private static bool combatFeedbackOnly;
     private static bool isolated;
     private static bool dogtagsOnly;
     private static bool minimapOnly;
@@ -40,10 +48,18 @@ internal sealed class MorphChecks : Application
     {
         mapMarkersOnly = args.Contains("--map-markers");
         tileGalleryOnly = args.Contains("--tile-gallery");
+        runwayOnly = args.Contains("--runway");
+        behaviorOnly = args.Contains("--behavior");
+        attitudeOnly = args.Contains("--attitude");
         islandOnly = args.Contains("--island");ambientKitOnly=args.Contains("--ambient-kit");motionStabilityOnly=args.Contains("--motion-stability");
         lyricScrollOnly=args.Contains("--lyrics-scroll");
         contentSizingOnly=args.Contains("--content-sizing");
         copilotOnly = args.Contains("--copilot");
+        voiceOnly = args.Contains("--voice");
+        aircraftImportOnly = args.Contains("--aircraft-import");
+        stateLaneOnly = args.Contains("--state-lane");
+        authoringOnly = args.Contains("--authoring");
+        combatFeedbackOnly = args.Contains("--combat-feedback");
         isolated = args.Contains("--isolated");
         dogtagsOnly = args.Contains("--dogtags");
         minimapOnly = args.Contains("--minimap");
@@ -97,6 +113,251 @@ internal sealed class MorphChecks : Application
             async Task Snapshot(string name)
             {
                 await Call("ui.snapshot", new { path = Path.Combine(images, name + ".png"), scale = "1" });
+            }
+            if(combatFeedbackOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();Get<System.Windows.Threading.DispatcherTimer>("copilotTimer").Stop();Preference("CopilotEnabled",false);Preference("HudFeedbackSeconds",1.2d);
+                Preference("CapsuleWidth",520d);Preference("CapsuleHeight",60d);typeof(MainWindow).GetMethod("ResizeAppearance",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[false]);await Task.Delay(150);
+                await Call("information.publish",new{title="检查另一台电脑生成的内容",body="模块编辑器已打开。现在可以逐项添加、排序和调整组件；通知详情沿用同一个 HUD 向下展开。",level="important",seconds="6"});await Task.Delay(420);await Snapshot("notification-refined");
+                int history=Get<InformationCenter>("information").History.Count;await Call("hud.feedback",new{title="Over G!",body="7.5 G"});await Task.Delay(350);
+                Check(Get<HudNotice>("unifiedNotice").Transient&&Get<InformationCenter>("information").History.Count==history,"Feedback entered history or failed to use main HUD");Check(window.Width>=519&&window.Height>=59,"Feedback shrank the user's existing capsule");await Snapshot("flight-feedback");
+                Field("capsulePointerInside").SetValue(window,true);await Task.Delay(1500);
+                typeof(MainWindow).GetMethod("RefreshUnifiedHud",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[true,false]);
+                Check(!Get<HudNotice>("unifiedNotice").Transient,"Hover/scroll clock kept short feedback alive");
+                Check(Get<InformationCenter>("information").History.Count==history,"Feedback polluted notification history");
+                Field("capsulePointerInside").SetValue(window,false);await Call("hud.combat.configure",new{markerSeconds=.2,infoSeconds=.8,marker="diamond",infoIcon="star"});await Call("hud.combat.preview",new{rating="streak5"});await Task.Delay(120);
+                var fx=Get<Window>("combatFeedbackWindow");Check(fx.IsVisible&&!fx.ShowActivated&&!fx.IsHitTestVisible,"Combat overlay can steal focus or mouse input");
+                var bitmap=new RenderTargetBitmap((int)fx.Width,(int)fx.Height,96,96,PixelFormats.Pbgra32);bitmap.Render(fx);var pixels=new byte[(int)fx.Width*(int)fx.Height*4];bitmap.CopyPixels(pixels,(int)fx.Width*4,0);int transparent=Enumerable.Range(0,pixels.Length/4).Count(i=>pixels[i*4+3]==0);Check(transparent>pixels.Length/4*.65&&pixels[3]==0,"Combat effect retained a background panel");var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bitmap));using(var stream=File.Create(Path.Combine(images,"combat-marker.png")))png.Save(stream);
+
+                Grid Layer(string name)=>(Grid)fx.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(fx)!;
+                await Task.Delay(200);Check(fx.IsVisible&&Layer("markerLayer").Opacity==0&&Layer("infoLayer").Opacity>0,"Marker/info lifetimes are coupled");
+                await Task.Delay(600);Check(!fx.IsVisible,"Combat information failed to expire");
+                await Call("hud.combat.configure",new{markerSeconds=.9,infoSeconds=.4});await Call("hud.combat.preview");await Task.Delay(500);
+                Check(fx.IsVisible&&Layer("infoLayer").Opacity==0&&Layer("markerLayer").Opacity>0,"Short info hid longer marker");
+                await Call("hud.combat.preview");await Task.Delay(500);Check(fx.IsVisible,"Old animation hid newest effect");await Task.Delay(500);Check(!fx.IsVisible,"Newest marker did not expire");
+                var rejected=await router.ExecuteAsync(CommandRequest.Create("hud.combat.configure",new{markerSeconds=-1}));Check(!rejected.Success,"Invalid duration accepted");
+                Check((await Call("hud.combat.status")).GetProperty("options").GetProperty("markerSeconds").GetDouble()==.9,"Rejected options modified preferences");
+                string custom=Path.Combine(images,"combat-marker.png");await Call("hud.combat.configure",new{markerImage=custom});await Call("hud.combat.preview");await Task.Delay(90);Check(fx.IsVisible,"Custom PNG failed");
+                string invalid=Path.Combine(images,"invalid.png");File.WriteAllText(invalid,"invalid");Check(!(await router.ExecuteAsync(CommandRequest.Create("hud.combat.configure",new{infoImage=invalid}))).Success,"Invalid PNG accepted");
+                await Task.Delay(1000);
+
+                Preference("WarThunderPlayerName","Pilot");var process=typeof(MainWindow).GetMethod("ProcessHudKillFeedback",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                var kill=new WarThunderHudEvent("damage",1,10,"Pilot (F-15E) 击落了 Enemy (Su-30SM2)");
+                void Feed(WarThunderHudEvent item)=>process.Invoke(window,[new WarThunderSnapshot(DateTimeOffset.UtcNow,new(false,"","",null,null,null,null,null),null,[],"combat-test",false,false,"running",0,1,[new("hudmsg","available",[])],[item])]);
+                Feed(kill);Feed(kill with{Id=2,ServerTime=20});Feed(kill with{Id=2,ServerTime=20});var counter=Get<CombatAccoladeTracker>("combatAccolades");Check(counter.ObservedStreak==1,"Historical/duplicate kill changed rating");Feed(kill with{Id=3,ServerTime=25});Check(counter.RapidKills==2,"Host did not rate rapid kills");
+                Feed(kill with{Id=4,ServerTime=27,Message="Enemy (Su-30SM2) 击落了 Pilot (F-15E)"});Check(counter.ObservedStreak==0&&counter.StreakStartKnown,"Host ignored own death");
+                Get<CancellationTokenSource>("lifetime").Cancel();await Task.Delay(250);Preference("CopilotEnabled",true);Preference("CopilotVoiceLocale","en-US");var queue=Get<CopilotQueue>("copilotQueue");queue.Clear();var registry=BlackboardRegistry.Flight();var now=DateTimeOffset.UtcNow;
+                BoardSnapshot G(double t,double g)=>registry.Snapshot(now.AddSeconds(t),("telemetry.valid",true,"test",BoardValidity.Valid),("aircraft.type","test","test",BoardValidity.Valid),("flight.load",g,"test",BoardValidity.Valid));
+                var observe=typeof(MainWindow).GetMethod("ObserveAircraftAlerts",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                observe.Invoke(window,[G(0,8),0d]);observe.Invoke(window,[G(.6,8),.6d]);
+                var over=queue.Take(DateTimeOffset.UtcNow,true,false,"natural");Check(over?.Text=="Over G!","Over G voice not submitted");queue.Complete(over!.Id,true);observe.Invoke(window,[G(1,1),1d]);
+                Check(queue.Count==0,"G recovery speech still queued");
+                Console.WriteLine("PASS WPF feedback: shared capsule, short lifetime despite hover/scroll, notification history isolation/restoration, no-focus click-through kill effect, expiry, Over G and no recovery speech.");return;
+            }
+            if(authoringOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();Get<System.Windows.Threading.DispatcherTimer>("copilotTimer").Stop();Preference("CopilotEnabled",true);Preference("CopilotMuted",false);Preference("CopilotVolume",0);
+                var path=Path.GetFullPath("presets/copilot-authoring-example.json");
+                await Call("copilot.authoring.validate",new{path});await Call("copilot.authoring.apply",new{path});
+                var caps=await Call("copilot.authoring.capabilities");
+                Check(caps.GetProperty("variables").EnumerateArray().Any(x=>x.GetProperty("key").GetString()=="custom.climb.state"),"Custom variable not exposed");
+                Check(caps.GetProperty("actions").EnumerateArray().Any(x=>x.GetProperty("id").GetString()=="SpeakCustom"),"Custom speech action not exposed");
+                string persisted=File.ReadAllText(Path.Combine(data,"copilot-authoring.json"));
+                var bad=CopilotAuthoring.Parse(persisted) with{Speech=[]};string badPath=Path.Combine(data,"bad-authoring.json");File.WriteAllText(badPath,CopilotAuthoring.Serialize(bad));
+                var failure=await router.ExecuteAsync(CommandRequest.Create("copilot.authoring.apply",new{path=badPath}));
+                Check(!failure.Success&&persisted==File.ReadAllText(Path.Combine(data,"copilot-authoring.json")),"Invalid package changed active/saved config");
+                var exportPath=Path.Combine(data,"export.json");await Call("copilot.authoring.export",new{path=exportPath});Check(CopilotAuthoring.Parse(File.ReadAllText(exportPath)).Machines.Single().Id=="climb","Export lost state machine");
+                await Call("copilot.authoring.run",new{value="on"});Check(Get<bool>("behaviorEnabled"),"Run API failed");await Call("copilot.authoring.run",new{value="off"});
+                Check(!Get<bool>("behaviorEnabled"),"Pause API failed");
+                var force=await router.ExecuteAsync(CommandRequest.Create("copilot.authoring.state",new{machine="climb",value="long_climb"}));Check(!force.Success,"State forcing bypassed missing telemetry");
+                var package=CopilotAuthoring.Parse(persisted);var noTelemetry=package with{Speech=package.Speech.Select(s=>s with{RequiresTelemetry=false}).ToArray()};
+                typeof(MainWindow).GetMethod("ApplyAuthoring",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[noTelemetry,true]);
+                var queue=Get<CopilotQueue>("copilotQueue");queue.Clear();await Call("copilot.authoring.speak",new{id="long_climb"});Check(queue.Count==1,"Speech API bypassed/failed unified queue");
+                Console.WriteLine("PASS WPF authoring APIs: capabilities, validate/apply, registered custom variables, export/persistence, invalid-package rollback, run/pause, telemetry-gated forcing and queued custom speech.");return;
+            }
+            if(stateLaneOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();Get<System.Windows.Threading.DispatcherTimer>("copilotTimer").Stop();Preference("CopilotEnabled",false);
+                Field("warThunderEnabled").SetValue(window,true);
+                Preference("WarThunderObservedFields",new List<string>{"indicator:speed_01"});
+                var values=new Dictionary<string,string>{{"IAS, km/h","724"},{"TAS, km/h","881"},{"H, m","3898"},{"Vy, m/s","16"},{"Ny","7.53"},{"M","0.75"},{"Mfuel, kg","4218"}};
+                var sample=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(false,"","",null,null,null,null,null),null,[],"map",true,true,"running",0,0,[new("state","available",values.Keys.ToArray(),null,true),new("indicators","available",["valid"],null,false)],[],new Dictionary<string,string>{{"valid","false"}},null,values);
+                typeof(MainWindow).GetMethod("ApplyWarThunderSnapshot",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[sample]);
+                Check((bool)typeof(MainWindow).GetProperty("WtAir",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(window)!,"State-only HUD not using aircraft widgets");
+                string FieldValue(string key)=>(string)typeof(MainWindow).GetMethod("WtFieldValue",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[key])!;
+                Check(FieldValue("ias").Contains("724")&&FieldValue("altitude").Contains("3898"),"HUD hides valid state flight values");
+                var raw=Get<Dictionary<string,TextBlock>>("warThunderRawViews");
+                Check(raw["state:IAS, km/h"].Text.Contains("724")&&raw["indicator:speed_01"].Text.Contains("暂无数据"),"Raw state/indicator lanes crossed or old fields removed");
+                await Task.Delay(350);var b=Get<BoardSnapshot>("behaviorSnapshot");
+                Check(b.Bool("telemetry.valid")&&b.Get("flight.ias") is{Value:724d,Validity:BoardValidity.Valid}&&b.Text("aircraft.type")==null&&b.Get("flight.heading")?.Value==null,"Copilot telemetry still tied to map/model or invented missing data");
+                sample=sample with{Time=DateTimeOffset.UtcNow,StateValid=false};typeof(MainWindow).GetMethod("ApplyWarThunderSnapshot",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[sample]);
+                Check(!FieldValue("ias").Contains("724")&&!raw["state:IAS, km/h"].Text.Contains("724"),"Invalid state retained last reading");
+                Console.WriteLine("PASS WPF state-only fallback: aircraft widgets, independent raw lanes, retained historical field names, live Copilot values without model/map and invalid-state clearing.");return;
+            }
+            if(aircraftImportOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();Get<System.Windows.Threading.DispatcherTimer>("copilotTimer").Stop();
+                var method=typeof(MainWindow).GetMethod("ImportAircraftData",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                int Import(string json)=>(int)method.Invoke(window,[json])!;
+                var row=AircraftPerformanceCatalog.BuiltIn[1] with{IasLimitKmh=1500,Aliases=["import-test"]};
+                Check(Import(AircraftPerformanceCatalog.Export([row]))==1,"App import failed");
+                var active=Get<AircraftPerformanceData[]>("aircraftPerformanceData");
+                Check(active.Single().IasLimitKmh==1500,"App import not activated");
+                string saved=File.ReadAllText(Path.Combine(data,"layout.json"));
+                using(var json=JsonDocument.Parse(saved))Check(json.RootElement.GetProperty("CopilotAircraftData")[0].GetProperty("IasLimitKmh").GetDouble()==1500,"Import not persisted");
+                try{Import("{\"speedUnit\":\"knots\",\"aircraft\":[]}");throw new Exception("Bad file accepted");}
+                catch(TargetInvocationException ex)when(ex.InnerException is InvalidDataException){}
+                Check(ReferenceEquals(active,Get<AircraftPerformanceData[]>("aircraftPerformanceData"))&&saved==File.ReadAllText(Path.Combine(data,"layout.json")),"Invalid import changed running/saved data");
+                var testLog=typeof(MainWindow).Assembly.GetType("HoverHub.App.FileLog")!.GetProperty("TestDirectoryOverride",BindingFlags.Static|BindingFlags.NonPublic)!;
+                string blocked=Path.Combine(data,"blocked-save");File.WriteAllText(blocked,"file instead of directory");testLog.SetValue(null,blocked);
+                try
+                {
+                    try{Import(AircraftPerformanceCatalog.Export(AircraftPerformanceCatalog.BuiltIn));throw new Exception("Failed save accepted");}
+                    catch(TargetInvocationException ex)when(ex.InnerException is IOException){}
+                    Check(ReferenceEquals(active,Get<AircraftPerformanceData[]>("aircraftPerformanceData")),"Failed save replaced running data");
+                    Check(((AircraftPerformanceData[])preferences.GetType().GetProperty("CopilotAircraftData")!.GetValue(preferences)!).Single().IasLimitKmh==1500,"Failed save did not roll back preferences");
+                }
+                finally{testLog.SetValue(null,data);}
+                var reloaded=preferences.GetType().GetMethod("Load",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,null)!;
+                Check(((AircraftPerformanceData[])preferences.GetType().GetProperty("CopilotAircraftData")!.GetValue(reloaded)!).Single().Id=="f_15e","Restart loses imported library");
+                Console.WriteLine("PASS WPF aircraft import: activation, persistence/reload, invalid-file rejection, failed-save rollback and original library preservation.");return;
+            }
+            if(voiceOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();Get<System.Windows.Threading.DispatcherTimer>("copilotTimer").Stop();
+                Preference("CopilotEnabled",true);Preference("CopilotMuted",false);Preference("CopilotVolume",0);var speaker=new RecordingCopilotSpeech();Field("copilotSpeech").SetValue(window,speaker);
+                string Command(string text,double confidence=1)=> (string)typeof(MainWindow).GetMethod("ExecuteLocalVoice",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[text,confidence,false])!;
+                var interaction=Get<CopilotInteractionState>("voiceInteraction");Command("RTB");Check(interaction.Current.Assistance==AssistanceState.RTB,"RTB failed");Command("Landing",.7);Check(interaction.Current.Assistance==AssistanceState.RTB,"Low confidence changed assistance");Command("Landing");Check(interaction.Current.Assistance==AssistanceState.Landing,"Landing failed");Command("Radio silence");Check(interaction.Current.Radio==RadioState.Silent,"Silence failed");Command("Cancel navigation");Check(interaction.Current.Assistance==AssistanceState.Normal&&interaction.Current.Radio==RadioState.Silent,"Cancel coupled independent states");
+                var queue=Get<CopilotQueue>("copilotQueue");queue.Clear();string offline=Command("Status report");Check(offline.Contains("不可用")||offline.Contains("没有可用"),"Offline data fabricated");Check(queue.Count==1,"Offline reply was suppressed");Command("Resume radio");Check(interaction.Current.Radio==RadioState.Active,"Resume failed");queue.Clear();
+                Field("warThunderEnabled").SetValue(window,true);var sample=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(true,"voice-test","air",null,null,null,null,null),new("aircraft","Player","",.5,.5,0,-1),[],"voice-map",true,true,"running",0,0,[new("state","available",[])],[],null,null,new Dictionary<string,string>{{"H, m","1500"},{"IAS, km/h","300"},{"TAS, km/h","350"},{"Vy, m/s","0"},{"Mfuel, kg","40"},{"Mfuel0, kg","100"}});
+                typeof(MainWindow).GetMethod("FeedBehaviorTelemetry",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[sample]);await Task.Delay(300);Check(Command("Status report").Contains("1500"),"Command did not use live board");
+                queue.Clear();Command("Fuel check");var tick=typeof(MainWindow).GetMethod("TickCopilot",BindingFlags.NonPublic|BindingFlags.Instance)!;tick.Invoke(window,null);await Task.Delay(30);Check(speaker.Texts.Count==1,"Unified scheduler did not play request");
+                var critical=Get<CopilotVoiceBank>("voiceBank").Create("fuel.critical","zh-CN",DateTimeOffset.UtcNow)!;queue.Submit(critical);tick.Invoke(window,null);await Task.Delay(30);tick.Invoke(window,null);await Task.Delay(30);Check(speaker.Cancelled>0&&speaker.Texts.Count==2,"Critical did not preempt query");
+                typeof(MainWindow).GetMethod("CancelCopilotWork",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);await Task.Delay(30);queue.Clear();
+                var node=new BehaviorNode{Type=BehaviorNodeType.Action,Name="BT test",Parameters=new(){{"action",JsonSerializer.SerializeToElement("Speak")},{"phrase",JsonSerializer.SerializeToElement("telemetry.restored")}}};var dispatcher=Get<CopilotActionDispatcher>("behaviorActions");var work=dispatcher.Dispatch(node,Get<BoardSnapshot>("behaviorSnapshot"),0,CancellationToken.None);await Task.Delay(30);Check(queue.Count==1&&speaker.Texts.Count==2,"Behavior speech bypassed shared queue");
+                queue.Clear();Check(!(await work).Success,"Cleared queue reported fake completion");
+                Field("aircraftAlertProfiles").SetValue(window,new Dictionary<string,AircraftAlertProfile>{{"voice-test",new(){MaxIas=200}}});
+                for(int i=0;i<7;i++){typeof(MainWindow).GetMethod("FeedBehaviorTelemetry",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[sample with{Time=DateTimeOffset.UtcNow}]);await Task.Delay(220);}
+                Check(Get<BoardSnapshot>("behaviorSnapshot").Bool("warnings.overspeed"),"Aircraft alert adapter did not update Blackboard");
+                var alerts=await Call("copilot.alerts.status");Check(alerts.GetProperty("states").EnumerateArray().Any(s=>s.GetProperty("id").GetString()=="overspeed"&&s.GetProperty("active").ValueKind==JsonValueKind.True),"Alert diagnostic state missing");
+                typeof(MainWindow).GetMethod("FeedBehaviorTelemetry",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[sample with{Time=DateTimeOffset.UtcNow.AddSeconds(-5)}]);await Task.Delay(300);Check(Get<BoardSnapshot>("behaviorSnapshot").Get("warnings.overspeed")?.Value==null,"Stale aircraft warning remained valid");queue.Clear();
+                Field("aircraftAlertProfiles").SetValue(window,new Dictionary<string,AircraftAlertProfile>{{"voice-test",new(){AfterburnerThrottleVerified=true}}});
+                var maneuver=sample with{StateValues=new Dictionary<string,string>(sample.StateValues!){{"Ny","4"},{"throttle 1, %","110"},{"Wx, deg/s","0"},{"Wy, deg/s","0"},{"Wz, deg/s","0"}}};
+                for(int i=0;i<14;i++){typeof(MainWindow).GetMethod("FeedBehaviorTelemetry",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[maneuver with{Time=DateTimeOffset.UtcNow}]);await Task.Delay(220);}
+                Check(Get<BoardSnapshot>("behaviorSnapshot").Bool("combat.engaging")&&Get<BoardSnapshot>("behaviorSnapshot").Bool("aircraft.afterburner_requested"),"Real adapter did not derive independent Engaging context");
+                var unavailable=Get<BlackboardRegistry>("behaviorBoard").Snapshot(DateTimeOffset.UtcNow,("telemetry.valid",true,"test",BoardValidity.Valid));var guarded=new BehaviorNode{Type=BehaviorNodeType.Action,Name="guard",Parameters=new(){{"action",JsonSerializer.SerializeToElement("Speak")},{"phrase",JsonSerializer.SerializeToElement("combat.engaging")}}};
+                Check(!(await dispatcher.Dispatch(guarded,unavailable,10,CancellationToken.None)).Success,"Engaging voice bypassed fact requirement");
+                await Call("copilot.behavior.editor");await Task.Delay(100);var editor=Get<Window>("behaviorEditor");var search=(TextBox)editor.GetType().GetField("search",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(editor)!;search.Text="OnTelemetry";Check(FindVisual<ComboBox>(editor).Any(x=>x.Items.Cast<object>().Any(v=>v.ToString()=="Cockpit Companion")),"Preset picker missing");
+                var documentField=editor.GetType().GetField("document",BindingFlags.NonPublic|BindingFlags.Instance)!;int beforeTemplate=((BehaviorTreeDefinition)documentField.GetValue(editor)!).Nodes.Count;
+                editor.GetType().GetMethod("AddSustainedTemplate",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(editor,["Climb",60d,"flight.long_climb"]);var edited=(BehaviorTreeDefinition)documentField.GetValue(editor)!;Check(edited.Nodes.Count>beforeTemplate&&BehaviorTreeValidator.Validate(edited,Get<BlackboardRegistry>("behaviorBoard"),dispatcher.Definitions).Length==0,"Continuous climb template invalid");
+                editor.GetType().GetMethod("History",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(editor,[editor.GetType().GetField("undo",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(editor),editor.GetType().GetField("redo",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(editor)]);Check(((BehaviorTreeDefinition)documentField.GetValue(editor)!).Nodes.Count==beforeTemplate,"Template undo did not undo the entire insert");
+                editor.GetType().GetMethod("AddSustainedTemplate",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(editor,["Engaging",1d,"combat.engaging"]);edited=(BehaviorTreeDefinition)documentField.GetValue(editor)!;Check(edited.Nodes.Any(n=>n.Text("variable")=="combat.engaging")&&BehaviorTreeValidator.Validate(edited,Get<BlackboardRegistry>("behaviorBoard"),dispatcher.Definitions).Length==0,"Engaging editor template invalid");
+                var pixels=new RenderTargetBitmap(1240,840,96,96,PixelFormats.Pbgra32);pixels.Render(editor);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(pixels));using(var file=File.Create(Path.Combine(images,"copilot-v03-editor.png")))png.Save(file);editor.Close();
+                Console.WriteLine("PASS V0.3 real WPF command path, RTB/Landing/cancel/radio separation, confidence gate, offline/live reports, one shared speech sink, critical preemption, behavior enqueue/cancel and editor preset/search UI.");return;
+            }
+            if(attitudeOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();Field("warThunderEnabled").SetValue(window,true);
+                var sample=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(true,"pose","air",0,0,0,0,0),new("aircraft","Player","",.5,.5,0,-1),[],"pose-map",true,true,"running",0,0,[new("state","available",[])],[],new Dictionary<string,string>{{"aviahorizon_pitch","-10"},{"aviahorizon_roll","-20"},{"compass","0"}},null,new Dictionary<string,string>{{"H, m","1000"},{"TAS, km/h","300"},{"IAS, km/h","280"},{"Vy, m/s","10"}}){RunwayBounds=new(0,0,10000,20000)};
+                Field("warThunderSnapshot").SetValue(window,sample);var type=typeof(MainWindow).Assembly.GetType("HoverHub.App.AircraftAttitudeWindow")!;var overlay=(Window)Activator.CreateInstance(type,true)!;overlay.Left=overlay.Top=-20000;Field("attitudeWindow").SetValue(window,overlay);Get<CheckBox>("attitudeShow").IsChecked=true;
+                Check(Get<AircraftAttitudeFrame>("attitudeFrame").TrackHeading==null,"First sample fabricated track.");await Task.Delay(350);
+                sample=sample with{Time=DateTimeOffset.UtcNow,Player=sample.Player! with{X=.51}};typeof(MainWindow).GetMethod("UpdateAircraftAttitude",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[sample]);await Task.Delay(140);
+                var frame=Get<AircraftAttitudeFrame>("attitudeFrame");Check(frame.Heading==0 && Math.Abs(frame.TrackHeading!.Value-90)<.01 && frame.Pitch==10 && frame.Roll==20,"3D attitude did not separate nose from ground track.");
+                Check(overlay.IsVisible && !overlay.ShowActivated && !overlay.IsHitTestVisible,"3D attitude window can steal game input.");
+                var rotation=type.GetMethod("Rotation",BindingFlags.NonPublic|BindingFlags.Static)!;var q=(System.Windows.Media.Media3D.Quaternion)rotation.Invoke(null,[0d,10d,0d])!;var transform=new System.Windows.Media.Media3D.RotateTransform3D(new System.Windows.Media.Media3D.QuaternionRotation3D(q));Check(transform.Transform(new System.Windows.Media.Media3D.Vector3D(0,0,1)).Y>0,"Positive pitch tips nose down.");
+                q=(System.Windows.Media.Media3D.Quaternion)rotation.Invoke(null,[0d,0d,20d])!;transform=new(new System.Windows.Media.Media3D.QuaternionRotation3D(q));Check(transform.Transform(new System.Windows.Media.Media3D.Vector3D(1,0,0)).Y<0,"Positive bank raises right wing.");
+                var camera=type.GetField("camera",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(overlay)!;var before=(System.Windows.Media.Media3D.Point3D)camera.GetType().GetProperty("Position")!.GetValue(camera)!;type.GetProperty("CameraMode",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(overlay,1);type.GetMethod("SetFrame",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(overlay,[frame with{Heading=90},false]);Check((System.Windows.Media.Media3D.Point3D)camera.GetType().GetProperty("Position")!.GetValue(camera)!!=before,"Follow camera is static.");
+                type.GetProperty("CameraMode",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(overlay,0);type.GetMethod("SetFrame",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(overlay,[frame,false]);await Task.Delay(60);
+                var bitmap=new RenderTargetBitmap(430,390,96,96,PixelFormats.Pbgra32);bitmap.Render(overlay);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));using(var file=File.Create(Path.Combine(images,"aircraft-attitude-3d.png")))encoder.Save(file);
+                var invalid=sample with{Time=DateTimeOffset.UtcNow,MapValid=false,Player=null};typeof(MainWindow).GetMethod("UpdateAircraftAttitude",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[invalid]);Check(Get<AircraftAttitudeFrame>("attitudeFrame").TrackHeading==null,"Missing map retained course.");var green=(System.Windows.Media.Media3D.ModelVisual3D)type.GetField("track",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(overlay)!;Check(green.Content==null,"Unknown course was replaced by nose arrow.");
+                Get<CheckBox>("attitudeShow").IsChecked=false;Check(!overlay.IsVisible,"Independent attitude window did not close.");Console.WriteLine("PASS independent 3D aircraft pose, source convention, measured course separation, quaternion signs, following camera, nonactivation, unavailable-track clearing and disable cleanup.");return;
+            }
+            if(behaviorOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                await Call("ui.opacity",new{value="25"});await Task.Delay(250);
+                Check(window.Opacity==1 && Math.Abs(Get<Border>("ShellBorder").Background.Opacity-.25)<.01 && Get<TextBlock>("StatusText").Opacity==1 && Get<TextBlock>("StatusText").Foreground.Opacity==1,"Surface opacity faded text/window or missed background.");
+                Preference("HoverSurfacePercent",70d);Field("hoverSurfaceActive").SetValue(window,true);typeof(MainWindow).GetMethod("ApplyWindowVisuals",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);Check(Math.Abs(Get<Border>("ShellBorder").Background.Opacity-.7)<.01 && window.Opacity==1,"Hover reveal did not respect configured background alpha.");Field("hoverSurfaceActive").SetValue(window,false);typeof(MainWindow).GetMethod("ApplyWindowVisuals",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);Check(Math.Abs(Get<Border>("ShellBorder").Background.Opacity-.25)<.01,"Hover exit did not restore base alpha.");
+                foreach(string menuName in new[]{"settingsPages","warThunderPages"})
+                {var menus=Get<object>(menuName);var pages=(IReadOnlyDictionary<string,StackPanel>)menus.GetType().GetProperty("Pages",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(menus)!;Check(pages.Count>=5 && pages.Values.Count(x=>x.Visibility==Visibility.Visible)==1,"Menus were not split into independent pages.");}
+                var warMenus=Get<object>("warThunderPages");warMenus.GetType().GetMethod("Select",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(warMenus,["导航"]);Check(warMenus.GetType().GetProperty("Selected",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(warMenus)?.ToString()=="导航","Navigation menu could not be selected.");
+                await Call("ui.module",new{value="settings"});Check(Get<StackPanel>("MainTileEditorBody").Visibility==Visibility.Collapsed && Get<Expander>("MainHudSettings").IsExpanded,"Preferences still mix widget editor and all settings in one page.");
+                await Call("ui.opacity",new{value="0"});Check(window.Opacity==1 && Get<Border>("ShellBorder").Background.Opacity==0 && Get<TextBlock>("StatusText").Foreground.Opacity==1,"Zero background opacity hid text.");
+                await Call("ui.opacity.reset");await Call("ui.module",new{value="warthunder"});
+                Field("warThunderEnabled").SetValue(window,true);
+                var sample=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(true,"behavior-aircraft","air",0,0,0,0,0),new("aircraft","Player","",.5,.5,0,-1),[],"map",true,true,"running",0,0,[new("state","available",[])],[],null,null,new Dictionary<string,string>{{"H, m","1500"},{"IAS, km/h","300"},{"TAS, km/h","350"},{"Vy, m/s","0"},{"Mfuel, kg","10"},{"Mfuel0, kg","100"}});
+                typeof(MainWindow).GetMethod("FeedBehaviorTelemetry",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[sample]);await Task.Delay(300);
+                Check(Get<BoardSnapshot>("behaviorSnapshot").Bool("telemetry.valid") && (double)Get<BoardSnapshot>("behaviorSnapshot").Get("aircraft.fuel_percent")!.Value! ==10,"Real telemetry adapter did not update typed board.");
+                await Call("copilot.behavior.editor");await Task.Delay(300);var editor=Get<Window>("behaviorEditor");
+                object E(string name)=>editor.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(editor)!;
+                void Method(string name,params object?[] a)=>editor.GetType().GetMethod(name,BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(editor,a);
+                int initial=((BehaviorTreeDefinition)E("document")).Nodes.Count;Method("AddNode",BehaviorNodeType.Action,new Point(120,180));Check(((BehaviorTreeDefinition)E("document")).Nodes.Count==initial+1,"Node creation failed.");Method("Copy");Check(((BehaviorTreeDefinition)E("document")).Nodes.Count==initial+2,"Copy failed.");Method("Delete");Method("History",E("undo"),E("redo"));Check(((BehaviorTreeDefinition)E("document")).Nodes.Count==initial+2,"Undo failed.");Method("History",E("redo"),E("undo"));
+                Method("Save",true);Check(!Get<bool>("behaviorEnabled"),"Invalid orphan tree was run.");
+                editor.GetType().GetField("document",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(editor,DefaultCopilotTree.Create());Method("Draw");
+                var definition=(BehaviorTreeDefinition)E("document");var threshold=definition.Nodes.First(n=>n.Name=="低燃油阈值");threshold.Parameters["value"]=JsonSerializer.SerializeToElement(5);Method("Save",false);
+                Check(File.Exists(Path.Combine(data,"copilot-behavior-v1.json")),"Behavior persistence missing.");
+                ((CheckBox)E("simToggle")).IsChecked=true;Method("ApplySimulation");Method("Save",true);await Task.Delay(650);
+                var runtime=Get<BehaviorTreeRuntime>("behaviorRuntime");Check(runtime.Traces[threshold.Id].Status==BehaviorStatus.Failure,"Simulation threshold not applied.");
+                threshold.Parameters["value"]=JsonSerializer.SerializeToElement(25);await Task.Delay(250);Check(runtime.Traces[threshold.Id].Status==BehaviorStatus.Failure,"Draft edit mutated active tree.");Method("Save",true);await Task.Delay(650);
+                Check(runtime.Traces[threshold.Id].Status==BehaviorStatus.Success && Get<BoardSnapshot>("behaviorSnapshot").Simulated,"Validated tree did not atomically replace running version.");
+                Check(((string[])typeof(MainWindow).GetMethod("BehaviorLogs",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null)!).Any(x=>x.Contains("模拟动作 ShowNotification")),"Simulated action was not dispatched.");
+                editor.GetType().GetField("selected",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(editor,threshold);Method("Draw");await Task.Delay(50);var pixels=new RenderTargetBitmap(1240,840,96,96,PixelFormats.Pbgra32);pixels.Render(editor);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(pixels));using(var f=File.Create(Path.Combine(images,"copilot-behavior-editor.png")))encoder.Save(f);
+                ((CheckBox)E("simToggle")).IsChecked=false;Method("ApplySimulation");Check(!Get<bool>("behaviorEnabled"),"Mode switch did not pause actions.");
+                typeof(MainWindow).GetMethod("FeedBehaviorTelemetry",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[sample with{Time=DateTimeOffset.UtcNow.AddSeconds(-5)}]);await Task.Delay(300);Check(!Get<BoardSnapshot>("behaviorSnapshot").Bool("telemetry.valid") && Get<BoardSnapshot>("behaviorSnapshot").Get("flight.altitude")!.Value==null,"Expired telemetry remained live.");
+                editor.Close();Console.WriteLine("PASS background-only opacity, real telemetry Blackboard, executable editor create/copy/delete/undo/redo, validation, JSON persistence, simulation dispatch, threshold changes, atomic runtime isolation and stale-data suspension.");return;
+            }
+            if(runwayOnly)
+            {
+                Get<System.Windows.Threading.DispatcherTimer>("timer").Stop();
+                Check(Get<CheckBox>("runwayAuto").IsChecked==true,"Nearest-airport detection is not enabled by default.");Get<CheckBox>("runwayAuto").IsChecked=false;
+                await Call("ui.module",new{value="warthunder"});Field("warThunderEnabled").SetValue(window,true);
+                var runway=new RunwaySegment(.5,.5,.5,.4);
+                var sample=new WarThunderSnapshot(DateTimeOffset.UtcNow,new(true,"test-aircraft","air",0,0,0,0,0),new("aircraft","Player","",.5,.48,0,-1),[],"runway-map",true,true,"running",0,0,[new("map_obj.json","available",[])],[],null,null,new Dictionary<string,string>{{"H, m","300"},{"TAS, km/h","0"}}){Runways=[runway],RunwayBounds=new(-1000,2000,9000,22000)};
+                void Update(WarThunderSnapshot s){Field("warThunderSnapshot").SetValue(window,s);typeof(MainWindow).GetMethod("UpdateRunwayApproach",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,[s]);}
+                Update(sample);var picker=Get<ComboBox>("runwayPicker");
+                Check(picker.Items.Count==1 && picker.SelectedIndex==-1,"Runway must be manually selected.");
+                picker.SelectedIndex=0;
+                Check(Get<ApproachReading>("runwayReading").HeightError==null,"Uncalibrated height guessed.");
+                typeof(MainWindow).GetMethod("CalibrateRunway",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(window,null);
+                Check(Get<Dictionary<string,double>>("runwayElevations")[runway.Key]==300,"Stopped-runway altitude calibration failed.");
+                sample=sample with{Time=DateTimeOffset.UtcNow,Player=sample.Player! with{X=.49,Y=.6},StateValues=new Dictionary<string,string>{{"H, m","505"},{"TAS, km/h","250"}}};Update(sample);
+                var reading=Get<ApproachReading>("runwayReading");Check(reading.Distance==2000 && Math.Abs(reading.Lateral+100)<.001 && reading.HeightError>90,"Three readings wrong after calibration.");
+                var overlayType=typeof(MainWindow).Assembly.GetType("HoverHub.App.ApproachWindow")!;
+                var overlay=(Window)Activator.CreateInstance(overlayType,true)!;overlay.Left=-20000;overlay.Top=-20000;Field("approachWindow").SetValue(window,overlay);
+                Get<CheckBox>("runwayShow").IsChecked=true;await Task.Delay(100);
+                Check(overlay.IsVisible && !overlay.ShowActivated && !overlay.Focusable && !overlay.IsHitTestVisible,"Approach overlay can steal game input.");
+                var scene=overlay.GetType().GetField("routeScene",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(overlay)!;var viewport=(Viewport3D)scene.GetType().GetProperty("Viewport",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(scene)!;Check(viewport.Children.Count>=4 && (int)scene.GetType().GetProperty("GateCount",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(scene)!>0,"Landing navigation is not a real 3D model/corridor scene.");
+                var steering=(System.Windows.Media.Media3D.QuaternionRotation3D)scene.GetType().GetField("steering",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(scene)!;var arrowVector=new System.Windows.Media.Media3D.RotateTransform3D(steering).Transform(new System.Windows.Media.Media3D.Vector3D(0,0,1));Check(arrowVector.X>0 && arrowVector.Z<0,"3D right-turn cue was mirrored by camera coordinates.");
+                var originalBounds=new Rect(overlay.Left,overlay.Top,overlay.Width,overlay.Height);var fullscreen=overlay.GetType().GetMethod("SetFullscreen",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                fullscreen.Invoke(overlay,[true,new System.Windows.Interop.WindowInteropHelper(window).Handle]);Check(overlay.Width>originalBounds.Width && overlay.Height>originalBounds.Height,"Full-screen landing HUD did not expand to monitor.");fullscreen.Invoke(overlay,[false,new System.Windows.Interop.WindowInteropHelper(window).Handle]);Check(Math.Abs(overlay.Width-originalBounds.Width)<.1,"Full-screen landing HUD did not restore window bounds.");
+                Check(Get<LandingGuidance>("landingGuidance").PathCues.Count>0,"Aircraft guidance frames missing.");
+                var bitmap=new RenderTargetBitmap(480,340,96,96,PixelFormats.Pbgra32);bitmap.Render(overlay);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bitmap));using(var file=File.Create(Path.Combine(images,"runway-aircraft-relative-high-left.png")))png.Save(file);
+                var corner=new byte[4];bitmap.CopyPixels(new Int32Rect(0,0,1,1),corner,4,0);Check(corner[3]==0,"Landing HUD background is not transparent.");
+                var framePixels=new byte[480*340*4];bitmap.CopyPixels(framePixels,480*4,0);Check(Enumerable.Range(0,480*340).Count(i=>framePixels[i*4]>framePixels[i*4+2]*1.5 && framePixels[i*4]>framePixels[i*4+1]*1.15)>100,"Large blue route frames missing.");
+                Check(Enumerable.Range(0,480*340).Count(i=>framePixels[i*4+1]>framePixels[i*4]*1.5 && framePixels[i*4+1]>framePixels[i*4+2]*1.5)>20,"Green fly-direction arrow missing.");
+                Preference("LandingGuideDistanceKm",2d);Update(sample with{Time=DateTimeOffset.UtcNow,Player=sample.Player! with{Y=.9}});Check(Get<LandingGuidance>("landingGuidance").PathCues.Count==0 && Get<LandingGuidance>("landingGuidance").Phase.Contains("返航方向"),"Landing frames active too far from airport.");Update(sample with{Time=DateTimeOffset.UtcNow,Player=sample.Player! with{Y=.58}});Check(Get<LandingGuidance>("landingGuidance").PathCues.Count>0,"Landing frames did not activate when close.");Preference("LandingGuideDistanceKm",10d);Update(sample with{Time=DateTimeOffset.UtcNow});
+                foreach(string typeName in new[]{"MinimapSurface","RadarSurface","TacticalMap3DSurface"})
+                {
+                    var type=typeof(MainWindow).Assembly.GetType("HoverHub.App."+typeName)!;var surface=(FrameworkElement)Activator.CreateInstance(type,true)!;
+                    surface.Width=surface.Height=300;surface.Measure(new Size(300,300));surface.Arrange(new Rect(0,0,300,300));
+                    var pixels=new RenderTargetBitmap(300,300,96,96,PixelFormats.Pbgra32);pixels.Render(surface);var bytes=new byte[300*300*4];pixels.CopyPixels(bytes,1200,0);
+                    int transparent=Enumerable.Range(0,90000).Count(i=>bytes[i*4+3]==0);Check(transparent>72000,typeName+" retained an opaque panel background.");
+                }
+                var path=Get<LandingPath>("landingPath");var before=Get<LandingGuidance>("landingGuidance");
+                Update(sample with{Time=DateTimeOffset.UtcNow,Player=sample.Player! with{Dx=1,Dy=0}});
+                Check(Get<LandingGuidance>("landingGuidance").Runway.Display.X<before.Runway.Display.X && Get<LandingPath>("landingPath")==path,"Turn did not move marker or shifted world path.");
+                Update(sample with{Time=DateTimeOffset.UtcNow,Runways=[new(.7,.7,.8,.8)]});
+                Check(Get<RunwaySegment>("selectedRunway")==runway && Get<LandingPath>("landingPath")==path,"Target airport switched when source list changed.");
+                Update(sample with{Time=DateTimeOffset.UtcNow,Player=null});Check(Field("runwayReading").GetValue(window)==null,"Missing player retained old guidance.");
+                Update(sample with{Time=DateTimeOffset.UtcNow.AddSeconds(-5)});Check(Field("runwayReading").GetValue(window)==null,"Stale sample retained guidance.");
+                Update(sample with{Time=DateTimeOffset.UtcNow,MapKey="new-map"});Check(Get<Dictionary<string,double>>("runwayElevations").Count==0 && picker.SelectedIndex==-1,"Map switch retained runway calibration/selection.");
+                Update(sample with{Time=DateTimeOffset.UtcNow});picker.SelectedIndex=0;Get<CheckBox>("runwayShow").IsChecked=false;Check(!overlay.IsVisible,"Disabled approach overlay stayed visible.");
+                Update(sample with{Time=DateTimeOffset.UtcNow,MapKey="airport-only",Runways=[],Airfields=[new(.7,.7)]});picker.SelectedIndex=0;
+                Check(Get<LandingGuidance>("landingGuidance").Reading==null,"Point-only airport guessed runway deviations.");
+                Update(sample with{Time=DateTimeOffset.UtcNow,Player=sample.Player! with{Dx=null,Dy=null}});Check(Field("landingGuidance").GetValue(window)==null,"Missing heading retained directional guidance.");
+                Get<CheckBox>("runwayAuto").IsChecked=true;Update(sample with{Time=DateTimeOffset.UtcNow,MapKey="auto-airport"});Check(Get<RunwaySegment>("selectedRunway")==runway,"Nearest airport was not automatically selected.");
+                Update(sample with{Time=DateTimeOffset.UtcNow,MapKey="auto-airport",Runways=[runway,new(.49,.61,.49,.62)]});Check(Get<RunwaySegment>("selectedRunway")==runway,"Locked nearest airport switched while flying.");
+                Console.WriteLine("PASS runway manual selection, stopped calibration, live readings, nonactivating/click-through overlay, invalid/stale clearing, map-change reset and disable cleanup.");return;
             }
             if(lyricScrollOnly)
             {
@@ -152,7 +413,7 @@ internal sealed class MorphChecks : Application
                 await Call("hud.detail",new{value="off"});await Call("ui.opacity",new{value="75"});
                 long alpha=(await Call("hud.presentation.status")).GetProperty("opacityApplications").GetInt64();
                 await Call("hud.preview",new{type="message",title="透明度保持",body="正文不跟随形变淡出",seconds="60"});await Task.Delay(100);
-                Check(Math.Abs(window.Opacity-.75)<.001,"Morph faded the whole window.");await Task.Delay(330);
+                Check(Math.Abs(window.Opacity-1)<.001,"Background opacity faded the whole window.");await Task.Delay(330);
                 Check((await Call("hud.presentation.status")).GetProperty("opacityApplications").GetInt64()==alpha,"Morph repeatedly assigned global opacity.");
                 await Call("ui.opacity.reset");await Call("hud.detail",new{value="on"});await Task.Delay(400);
                 await Snapshot("measured-short-detail");
@@ -359,6 +620,9 @@ internal sealed class MorphChecks : Application
                 await Call("hud.widgets.open");await Task.Delay(300);
                 Check(Get<StackPanel>("MainTileEditorHost").Visibility==Visibility.Visible && Get<StackPanel>("WarThunderPanel").Visibility==Visibility.Collapsed,"Editor did not merge into the main HUD content.");
                 var editor=Get<FrameworkElement>("mainTileEditor");
+                Check(Get<Button>("SettingsTab").Visibility==Visibility.Visible,"Preferences navigation is hidden.");
+                var choices=(System.Collections.IEnumerable)typeof(MainWindow).GetMethod("WtChoices",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,null)!;
+                Check(choices.Cast<object>().Any(x=>x.GetType().GetProperty("Key")!.GetValue(x)?.ToString()=="indicator:repair_time"),"Repair time missing without active repair.");
                 void Click(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Click(Descendants<Button>(editor).First(x=>x.Content?.ToString()=="＋ 添加组件"));await Task.Delay(200);
                 Check(Descendants<Button>(editor).Any(x=>x.Content?.ToString()=="发动机转速\n仪表原始字段" && x.ToolTip?.ToString()?.Contains("indicator/rpm")==true),"Gallery lacked translated raw field/original-key help.");
@@ -567,7 +831,10 @@ internal sealed class MorphChecks : Application
                 Check(state.GetProperty("count").GetInt32()==10 && state.GetProperty("queued").GetInt32()==1,"Ten kills were lost or queued as ten speeches.");
                 tick.Invoke(window,null); await Task.Delay(30);
                 Check(speech.Texts.Count==1 && Windows.Count==windowCount && Get<TextBlock>("WarThunderCapsuleText").ToolTip.ToString()!.Contains("10次"),$"Caption mismatch: spoken={speech.Texts.Count}; windows={Windows.Count}/{windowCount} [{string.Join(",",Windows.Cast<Window>().Select(x=>x.Title))}]; caption={Get<TextBlock>("WarThunderCapsuleText").Text}; state={await Call("copilot.status")}");
-                Check(Get<TextBlock>("WarThunderCapsuleText").Visibility==Visibility.Visible && Math.Abs(window.Width-originalBounds.Width)<1 && Math.Abs(window.Height-originalBounds.Height)<1,"Caption was hidden or changed capsule geometry.");
+                // Confirmed kills intentionally expand the same HUD; isolate the speech caption
+                // from that existing notification before checking compact caption geometry.
+                await Call("information.clear");await Task.Delay(350);
+                Check(Get<TextBlock>("WarThunderCapsuleText").Visibility==Visibility.Visible && Math.Abs(window.Width-originalBounds.Width)<1 && Math.Abs(window.Height-originalBounds.Height)<1,$"Caption was hidden or changed capsule geometry: {Get<TextBlock>("WarThunderCapsuleText").Visibility}, {originalBounds.Width}x{originalBounds.Height} -> {window.Width}x{window.Height}.");
                 await Snapshot("copilot-caption-isolated");
                 Get<Button>("CopilotMuteButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Task.Delay(40);
                 Check(speech.Cancelled>0,"Mute failed to interrupt speech.");

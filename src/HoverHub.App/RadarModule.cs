@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
@@ -61,7 +61,8 @@ public partial class MainWindow
         if (radarWindow == null) return;
         radarWindow.Width = preferences.RadarSize*(visualGhostSettings.Enabled ? 2 : 1); radarWindow.Height=preferences.RadarSize;
         radarWindow.Surface.ShowVisual=visualGhostSettings.Enabled;
-        radarWindow.Opacity = preferences.WindowOpacityPercent / 100 * preferences.RadarOpacity / 100;
+        radarWindow.Opacity = 1;
+        radarWindow.Surface.BackgroundAlpha=preferences.WindowOpacityPercent/100*preferences.RadarOpacity/100;
         radarWindow.Surface.MapRadius = preferences.RadarMapRadius;
         radarWindow.Surface.Corners = preferences.CornerPercent;
         var work = preferences.RadarPositionCustom
@@ -154,7 +155,7 @@ public partial class MainWindow
         if (RadarSizeSlider == null) return; syncingRadar = true;
         RadarRangeSlider.Value = preferences.RadarMapRadius; RadarOwnOverlayCheck.IsChecked = preferences.RadarOwnOverlay;
         RadarSizeSlider.Value = preferences.RadarSize; RadarOpacitySlider.Value = preferences.RadarOpacity; RadarGhostSlider.Value = preferences.RadarGhostSeconds;
-        RadarOptionsLabel.Text = $"尺寸 {preferences.RadarSize:F0} · 透明度 {preferences.RadarOpacity:F0}% · Ghost {preferences.RadarGhostSeconds:F0}s · 范围 {preferences.RadarMapRadius:P0}";
+        RadarOptionsLabel.Text = $"尺寸 {preferences.RadarSize:F0} · 网格不透明度 {preferences.RadarOpacity:F0}% · Ghost {preferences.RadarGhostSeconds:F0}s · 范围 {preferences.RadarMapRadius:P0}";
         RadarLeftInput.Text = (radarWindow?.Left ?? preferences.RadarLeft).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
         RadarTopInput.Text = (radarWindow?.Top ?? preferences.RadarTop).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
         RadarPositionEditButton.Content = radarPositionEditing ? "完成定位" : "拖动定位";

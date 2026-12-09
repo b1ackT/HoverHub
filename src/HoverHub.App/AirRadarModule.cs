@@ -203,6 +203,8 @@ public partial class MainWindow
     }
     private void UpdateTacticalMaps()
     {
+        tacticalMapPreview.ShowMapImage=preferences.WarThunderMapBackdrop;
+        tacticalMapPreview.BackgroundAlpha=preferences.WindowOpacityPercent/100;
         var coverage=AirRadarProjection.Coverage(airRadarSettings.Calibration,warThunderEnabled?warThunderSnapshot:null,airRadarEnabled && airRadarSettings.AxesConfirmed);
         tacticalMapPreview.RwrBearings=rwrBearings;
         minimapWindow?.SetRwrBearings(rwrBearings);

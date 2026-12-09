@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "name": "Long climb example",
+  "machines": [
+    {
+      "id": "climb",
+      "name": "\u6301\u7EED\u722C\u5347",
+      "initial": "normal",
+      "states": [
+        "normal",
+        "long_climb"
+      ],
+      "requiresTelemetry": true,
+      "transitions": [
+        {
+          "from": "normal",
+          "to": "long_climb",
+          "confirmSeconds": 60,
+          "all": [
+            {
+              "id": "enter",
+              "type": "Compare",
+              "name": "Node",
+              "parameters": {
+                "variable": "flight.vertical_speed",
+                "operator": "GreaterThan",
+                "value": 3
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "from": "long_climb",
+          "to": "normal",
+          "confirmSeconds": 2,
+          "all": [
+            {
+              "id": "exit",
+              "type": "Compare",
+              "name": "Node",
+              "parameters": {
+                "variable": "flight.vertical_speed",
+                "operator": "LessThan",
+                "value": 1
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "speech": [
+    {
+      "id": "long_climb",
+      "text": "Still climbing. Keep our energy in check.",
+      "locale": "en-US",
+      "audioPath": null,
+      "priority": 30,
+      "cooldownSeconds": 60,
+      "ttlSeconds": 15,
+      "requiresTelemetry": true
+    }
+  ],
+  "tree": {
+    "schemaVersion": 1,
+    "name": "Custom long climb",
+    "tickHz": 5,
+    "nodes": [
+      {
+        "id": "root",
+        "type": "Root",
+        "name": "Custom Copilot",
+        "parameters": {},
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "children": [
+          "monitor"
+        ]
+      },
+      {
+        "id": "monitor",
+        "type": "Parallel",
+        "name": "Monitor",
+        "parameters": {
+          "policy": "Monitor"
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "children": [
+          "sequence"
+        ]
+      },
+      {
+        "id": "sequence",
+        "type": "Sequence",
+        "name": "Long climb voice",
+        "parameters": {},
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "children": [
+          "check",
+          "cooldown"
+        ]
+      },
+      {
+        "id": "check",
+        "type": "Compare",
+        "name": "Node",
+        "parameters": {
+          "variable": "custom.climb.state",
+          "operator": "Equal",
+          "value": "long_climb"
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "children": []
+      },
+      {
+        "id": "cooldown",
+        "type": "Cooldown",
+        "name": "Node",
+        "parameters": {
+          "seconds": 60
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "children": [
+          "say"
+        ]
+      },
+      {
+        "id": "say",
+        "type": "Action",
+        "name": "Climb report",
+        "parameters": {
+          "action": "SpeakCustom",
+          "speech": "long_climb"
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "children": []
+      }
+    ],
+    "subtrees": {}
+  }
+}

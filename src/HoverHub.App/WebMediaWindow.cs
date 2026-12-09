@@ -88,7 +88,7 @@ internal sealed class WebMediaWindow : Window
     }
     internal void ApplyVisuals(double opacityPercent, bool contentOnly)
     {
-        Opacity = Math.Clamp(opacityPercent, 20, 100) / 100; ContentOnly = contentOnly;
+        Opacity = 1;SurfaceTransparency.Apply(this,Math.Clamp(opacityPercent,0,100)/100);ContentOnly = contentOnly;
         chromeSurface.Visibility = contentOnly ? Visibility.Collapsed : Visibility.Visible;
         restoreSurface.Visibility = contentOnly ? Visibility.Visible : Visibility.Collapsed;
     }

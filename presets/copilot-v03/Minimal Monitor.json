@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "name": "Minimal Monitor",
+  "tickHz": 5,
+  "nodes": [
+    {
+      "id": "a35f728204fd4d7f97d9e208d4d0ff55",
+      "type": "Action",
+      "name": "telemetry.lost",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.lost"
+      },
+      "position": {
+        "x": 770,
+        "y": 20
+      },
+      "children": []
+    },
+    {
+      "id": "107961634092431ab56c46976914e0e0",
+      "type": "OnTelemetryLost",
+      "name": "\u4EEA\u8868\u4E2D\u65AD",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 20
+      },
+      "children": [
+        "a35f728204fd4d7f97d9e208d4d0ff55"
+      ]
+    },
+    {
+      "id": "d5144142ebf442958a494cb6d7bc3576",
+      "type": "Action",
+      "name": "telemetry.restored",
+      "parameters": {
+        "action": "Speak",
+        "phrase": "telemetry.restored"
+      },
+      "position": {
+        "x": 770,
+        "y": 140
+      },
+      "children": []
+    },
+    {
+      "id": "73785707b2cf4f6eb19f9ec06afdb610",
+      "type": "OnTelemetryRestored",
+      "name": "\u4EEA\u8868\u6062\u590D",
+      "parameters": {},
+      "position": {
+        "x": 520,
+        "y": 140
+      },
+      "children": [
+        "d5144142ebf442958a494cb6d7bc3576"
+      ]
+    },
+    {
+      "id": "92b403d73fba4773863bade8f2450253",
+      "type": "Parallel",
+      "name": "\u72EC\u7ACB\u76D1\u63A7\u5206\u652F",
+      "parameters": {
+        "policy": "Monitor"
+      },
+      "position": {
+        "x": 270,
+        "y": 80
+      },
+      "children": [
+        "107961634092431ab56c46976914e0e0",
+        "73785707b2cf4f6eb19f9ec06afdb610"
+      ]
+    },
+    {
+      "id": "04c8ef1748804d089a2e7f25ad78a4c6",
+      "type": "Root",
+      "name": "Copilot V0.3",
+      "parameters": {},
+      "position": {
+        "x": 20,
+        "y": 80
+      },
+      "children": [
+        "92b403d73fba4773863bade8f2450253"
+      ]
+    }
+  ],
+  "subtrees": {}
+}

@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "speedUnit": "km/h",
+  "altitudeUnit": "m",
+  "aircraft": [
+    {
+      "id": "f_15ex",
+      "name": "F-15EX",
+      "aliases": [],
+      "source": "https://wiki.warthunder.com/unit/f_15ex",
+      "mode": "RB-reference",
+      "maxSpeedKmh": 2718,
+      "atAltitudeM": 10668,
+      "iasLimitKmh": 1629,
+      "machLimit": 2.55,
+      "iasWarningMarginKmh": 50,
+      "machWarningMargin": 0.05
+    },
+    {
+      "id": "f_15e",
+      "name": "F-15E",
+      "aliases": [],
+      "source": "https://wiki.warthunder.com/unit/f_15e",
+      "mode": "RB-reference",
+      "maxSpeedKmh": 2718,
+      "atAltitudeM": 10668,
+      "iasLimitKmh": 1629,
+      "machLimit": 2.55,
+      "iasWarningMarginKmh": 50,
+      "machWarningMargin": 0.05
+    },
+    {
+      "id": "su_30sm2",
+      "name": "Su-30SM2",
+      "aliases": [],
+      "source": "https://wiki.warthunder.com/unit/su_30sm2",
+      "mode": "RB-reference",
+      "maxSpeedKmh": 2304,
+      "atAltitudeM": 12000,
+      "iasLimitKmh": 1540,
+      "machLimit": 2.1,
+      "iasWarningMarginKmh": 50,
+      "machWarningMargin": 0.05
+    },
+    {
+      "id": "j_10c",
+      "name": "J-10C",
+      "aliases": [],
+      "source": "https://wiki.warthunder.com/unit/j_10c",
+      "mode": "RB-reference",
+      "maxSpeedKmh": 2203,
+      "atAltitudeM": 12000,
+      "iasLimitKmh": 1543,
+      "machLimit": 2.1,
+      "iasWarningMarginKmh": 50,
+      "machWarningMargin": 0.05
+    },
+    {
+      "id": "ef_2000_block_10",
+      "name": "EF-2000",
+      "aliases": [],
+      "source": "https://wiki.warthunder.com/unit/ef_2000_block_10",
+      "mode": "RB-reference",
+      "maxSpeedKmh": 2149,
+      "atAltitudeM": 11000,
+      "iasLimitKmh": 1607,
+      "machLimit": 2.46,
+      "iasWarningMarginKmh": 50,
+      "machWarningMargin": 0.05
+    },
+    {
+      "id": "rafale_c_f3",
+      "name": "Rafale C F3",
+      "aliases": [],
+      "source": "https://wiki.warthunder.com/unit/rafale_c_f3",
+      "mode": "RB-reference",
+      "maxSpeedKmh": 1908,
+      "atAltitudeM": 12000,
+      "iasLimitKmh": 1458,
+      "machLimit": 2,
+      "iasWarningMarginKmh": 50,
+      "machWarningMargin": 0.05
+    }
+  ]
+}

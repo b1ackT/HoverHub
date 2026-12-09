@@ -47,8 +47,10 @@ public partial class MainWindow
         var work=SystemParameters.WorkArea;
         minimapWindow.Width=minimapWindow.GuideMode ? Math.Min(work.Width,Math.Max(460,preferences.MinimapSize)) : preferences.MinimapSize;
         minimapWindow.Height=minimapWindow.GuideMode ? Math.Min(work.Height,Math.Max(560,preferences.MinimapSize)) : preferences.MinimapSize;
-        minimapWindow.Opacity=preferences.WindowOpacityPercent/100;
+        minimapWindow.Opacity=1;
         minimapWindow.Surface.Corners=preferences.CornerPercent;
+        minimapWindow.Surface.ShowMapImage=preferences.WarThunderMapBackdrop;minimapWindow.Surface.InvalidateVisual();
+        minimapWindow.Surface.BackgroundAlpha=preferences.WindowOpacityPercent/100;
         var bounds=preferences.MinimapPositionCustom ? new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight) : work;
         minimapWindow.Left=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapLeft : work.Right-minimapWindow.Width-20,bounds.Left,Math.Max(bounds.Left,bounds.Right-minimapWindow.Width));
         minimapWindow.Top=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapTop : work.Bottom-minimapWindow.Height-20,bounds.Top,Math.Max(bounds.Top,bounds.Bottom-minimapWindow.Height));
@@ -71,7 +73,7 @@ public partial class MainWindow
         }
         if(key.Length>0 && minimapWindow.Surface.MapImage==null && !minimapLoading && DateTimeOffset.UtcNow>=minimapRetry)
             _=LoadMinimapImage(key);
-        MinimapStatusText.Text=minimapWindow.GuideMode ? "Minimap 教学模式 · 返回实时小地图恢复鼠标穿透" : key.Length==0 ? "等待连接有效地图；可先连接 8111 数据。" : minimapWindow.Surface.MapImage==null ? "底图加载中或暂不可用；保留地图对象网格。" : "地图底图已加载 · 与 Ghost 独立显示";
+        MinimapStatusText.Text=minimapWindow.GuideMode ? "Minimap 教学模式 · 返回实时小地图恢复鼠标穿透" : key.Length==0 ? "等待连接有效地图；可先连接 8111 数据。" : minimapWindow.Surface.MapImage==null ? "底图加载中或暂不可用；保留地图对象网格。" : snapshot?.OwnPositionAvailable!=true?"底图已加载 · 游戏未返回自身位置，定位／导航不可用":"地图底图已加载 · 与 Ghost 独立显示";
         if(!minimapWindow.IsVisible) minimapWindow.Show();
         minimapWindow.Surface.InvalidateVisual();
     }

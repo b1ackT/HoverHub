@@ -14,6 +14,8 @@ internal static class Native
         keybd_event(key, 0, 2, 0); keybd_event(0x5B, 0, 2, 0);
     }
     internal const long NoActivate = 0x08000000, ToolWindow = 0x80;
+    [StructLayout(LayoutKind.Sequential)] internal struct CursorPoint{internal int X,Y;}
+    [DllImport("user32.dll")] internal static extern bool GetCursorPos(out CursorPoint point);
     internal delegate void WinEvent(nint hook, uint ev, nint hwnd, int objectId, int childId, uint threadId, uint time);
     [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(nint hwnd, StringBuilder text, int capacity);

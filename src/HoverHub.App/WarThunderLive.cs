@@ -16,6 +16,7 @@ public partial class MainWindow
     private double warThunderLastReadMs;
     private double WarThunderPositionHz => warThunderSampleTimes.Count < 2 ? 0 : (warThunderSampleTimes.Count-1) / Math.Max(.001,(warThunderSampleTimes.Last()-warThunderSampleTimes.Peek()).TotalSeconds);
     private WarThunderSnapshot? warThunderSnapshot;
+    private readonly WarThunderRepairTracker repairTracker=new();
     private bool warThunderTestDrive, warThunderKillPrimed;
     private string warThunderBoundMap = "", warThunderBoundVehicle = "", warThunderProfileNote = "";
     private int warThunderNearAlerts;
@@ -56,10 +57,13 @@ public partial class MainWindow
     }
     private void StopWarThunder()
     {
+        SuspendRunwayApproach();
+        SuspendAircraftAttitude();
         StopWarThunderChat();StopAirRadar();StopRwr();
         CancelCopilotWork();
         ++warThunderEpoch; warThunderEnabled = false; warThunderTestDrive = false; warThunderTimer.Stop(); warThunderAnimation.Stop(); warThunderCancellation?.Cancel(); warThunderCancellation?.Dispose(); warThunderCancellation = null;
-        SuspendMinimap();
+        FeedBehaviorTelemetry(null);SuspendMinimap();
+        combatFeedbackWindow?.Hide();
         if (radarWindow != null) radarWindow.Surface.LiveMode = false;
         if (WarThunderLiveButton != null) WarThunderLiveButton.Content = "连接 8111 · 实时自身数据";
         UpdateWarThunderPanel();UpdateTacticalMaps();
@@ -84,6 +88,14 @@ public partial class MainWindow
     private void ApplyWarThunderSnapshot(WarThunderSnapshot snapshot)
     {
         var previous = warThunderSnapshot; warThunderSnapshot = snapshot;
+        UpdateRunwayApproach(snapshot);
+        UpdateAircraftAttitude(snapshot);
+        FeedBehaviorTelemetry(snapshot);
+        if(repairTracker.Observe(snapshot) && preferences.WarThunderRepairAlert)
+        {
+            PublishFeedback("warthunder:repair","维修完成","可以继续行动。");
+            if(!preferences.InformationQuiet)System.Media.SystemSounds.Asterisk.Play();
+        }
         ProcessHudKillFeedback(snapshot);ProcessDogtags(snapshot);
         ProcessCopilot(snapshot);
         ProcessTeamStreaks(snapshot); ProcessPlayerStats(snapshot);
@@ -154,7 +166,7 @@ public partial class MainWindow
     private static string DescribeWarThunder(WarThunderSnapshot snapshot, bool trial = false)
     {
         string own = snapshot.Vehicle.Valid ? "自身载具：可用 · " + snapshot.Vehicle.Type.Replace("tankModels/", "") : "自身载具：当前不可用";
-        return own + $"\n自身地图位置：{(snapshot.OwnPositionAvailable ? "可用" : "不可用")} · 接口对象 {snapshot.Objects.Length} 个\nstate：{(snapshot.StateValid ? "有效" : "无效（载具状态优先使用 indicators）")} · 任务 {snapshot.MissionStatus}\nHUD 消息 {snapshot.HudEvents}／伤害消息 {snapshot.DamageEvents}（不等于本人击杀）" + (trial ? "\n当前试驾标记已核对；本人击杀取决于确认昵称与已验证中文事件。" : "\n敌方／可见性／稳定 ID 未验证：真实 Ghost、近距和击杀计数暂不启用。");
+        return own + $"\n自身地图位置：{(snapshot.OwnPositionAvailable ? "可用" : "不可用")} · 接口对象 {snapshot.Objects.Length} 个\nstate：{(snapshot.StateValid ? "有效（独立于 indicators）" : "无效")} · 任务 {snapshot.MissionStatus}\nHUD 消息 {snapshot.HudEvents}／伤害消息 {snapshot.DamageEvents}（不等于本人击杀）" + (trial ? "\n当前试驾标记已核对；本人击杀取决于确认昵称与已验证中文事件。" : "\n敌方／可见性／稳定 ID 未验证：真实 Ghost、近距和击杀计数暂不启用。");
     }
     private void RenderWarThunder()
     {

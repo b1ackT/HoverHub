@@ -73,6 +73,24 @@ internal sealed class Preferences
     public string AmbientColor { get; set; } = "#BCCFBE";
     public string[] AmbientGameProcesses { get; set; } = ["aces"];
     public bool CopilotEnabled { get; set; }
+    public string CopilotVoiceLocale {get;set;}="zh-CN";
+    public bool CopilotCriticalBreaksSilence {get;set;}=true;
+    public bool CopilotRecordFlight {get;set;}
+    public double CopilotFuelLowPercent {get;set;}=10;
+    public double CopilotFuelCriticalPercent {get;set;}=3;
+    public int CopilotFuelPolicyVersion {get;set;}
+    public double HudFeedbackSeconds {get;set;}=1.2;
+    public bool CombatHitMarker {get;set;}=true;
+    public CombatOverlayOptions CombatOverlay {get;set;}=new();
+    public bool CopilotAircraftAlerts {get;set;}=true;
+    public bool CopilotContextVoice {get;set;}=true;
+    public bool CopilotNotificationVoice {get;set;}=true;
+    public bool CopilotMapVoice {get;set;}=true;
+    public string CopilotAudioMode {get;set;}="recordings-first";
+    public string CopilotSystemVoice {get;set;}="";
+    public int CopilotSpeechRate {get;set;}=-1;
+    public Dictionary<string,HoverHub.Core.AircraftAlertProfile> CopilotAircraftProfiles {get;set;}=[];
+    public HoverHub.Core.AircraftPerformanceData[] CopilotAircraftData {get;set;}=[];
     public bool CopilotMuted { get; set; }
     public bool CopilotMicEnabled { get; set; }
     public bool CopilotCloudConsent { get; set; }
@@ -94,6 +112,13 @@ internal sealed class Preferences
     public double RadarSize { get; set; } = 220;
     public double RadarMapRadius { get; set; } = .5;
     public string WarThunderPlayerName { get; set; } = "";
+    public bool WarThunderRepairAlert { get; set; } = true;
+    public bool WarThunderMapBackdrop { get; set; }
+    public bool AutoNearestAirport { get; set; }=true;
+    public bool AutoRunwayDirection { get; set; }=true;
+    public double LandingGuideDistanceKm { get; set; }=10;
+    public bool HoverSurfaceReveal { get; set; }=true;
+    public double HoverSurfacePercent { get; set; }=85;
     public bool WarThunderChatEnabled { get; set; }
     public bool WarThunderChatAutoTranslate { get; set; }
     public bool WarThunderChatHud { get; set; }
@@ -128,14 +153,16 @@ internal sealed class Preferences
         try { return JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FilePath)) ?? new(); }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }
-    internal void Save()
+    internal void Save() => TrySave();
+    internal bool TrySave()
     {
         try
         {
             Directory.CreateDirectory(FileLog.DirectoryPath);
             File.WriteAllText(FilePath + ".tmp", JsonSerializer.Serialize(this));
             File.Move(FilePath + ".tmp", FilePath, true);
+            return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { FileLog.Write("layout", ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { FileLog.Write("layout", ex.Message); return false; }
     }
 }

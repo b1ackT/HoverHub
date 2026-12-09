@@ -73,7 +73,7 @@
             <Button x:Name="VideoTab" Content="视频" Tag="video" Click="ModuleClick" Style="{StaticResource TabButton}"/>
             <Button x:Name="ActivityTab" Content="动态" Tag="activity" Click="ModuleClick" Style="{StaticResource TabButton}"/>
             <Button x:Name="WarThunderTab" Content="战雷" ToolTip="War Thunder · 8111 数据" Tag="warthunder" Click="ModuleClick" Style="{StaticResource TabButton}"/>
-            <Button x:Name="SettingsTab" Visibility="Collapsed" Content="偏好" Tag="settings" Click="ModuleClick" Style="{StaticResource TabButton}"/>
+            <Button x:Name="SettingsTab" Content="偏好" Tag="settings" Click="ModuleClick" Style="{StaticResource TabButton}"/>
           </UniformGrid>
           <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <Grid x:Name="ModuleContent" RenderTransformOrigin="0.5,0">
@@ -187,7 +187,7 @@
                 <TextBlock x:Name="WarThunderPositionText" Text="地图位置 —" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,5"/>
                 <TextBlock x:Name="WarThunderMapText" Text="地图对象 —" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,5"/>
                 <TextBlock x:Name="WarThunderRefreshText" Text="坐标目标 10Hz · 平滑绘制最高约 60fps" FontSize="10" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10" TextWrapping="Wrap"/>
-                <Expander Header="完整仪表字段 · 未校准项目保留原值" Margin="0,0,0,8"><StackPanel x:Name="WarThunderRawFields" Margin="0,6,0,0"/></Expander>
+                <Expander Header="完整接口字段 · state／仪表独立读取" Margin="0,0,0,8"><StackPanel x:Name="WarThunderRawFields" Margin="0,6,0,0"/></Expander>
                 <Expander Header="完整 state 字段 · 接口标注单位" Margin="0,0,0,8"><TextBlock x:Name="WarThunderStateText" TextWrapping="Wrap" FontSize="11"/></Expander>
                 <Expander Header="地图参数" Margin="0,0,0,8"><TextBlock x:Name="WarThunderMapDetailsText" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/></Expander>
                 <Expander Header="最近接口战报 · 不全是本人击杀" Margin="0,0,0,8"><TextBlock x:Name="WarThunderHudRecordsText" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/></Expander>
@@ -248,7 +248,7 @@
                     <TextBlock Text="雷达尺寸" FontSize="11"/><Slider x:Name="RadarSizeSlider" Minimum="160" Maximum="800" TickFrequency="10" IsSnapToTickEnabled="True" ValueChanged="RadarSliderChanged"/>
                     <TextBlock Text="鼠标放到 Ghost 上，Ctrl＋滚轮放大／缩小地图尺度（向上放大），自动保存。" TextWrapping="Wrap" FontSize="10" Margin="0,4,0,4"/>
                     <TextBlock Text="地图范围（整图比例；越小越放大）" FontSize="11"/><Slider x:Name="RadarRangeSlider" Minimum="0.02" Maximum="1" TickFrequency="0.01" ValueChanged="RadarSliderChanged"/>
-                    <TextBlock Text="雷达不透明度" FontSize="11"/><Slider x:Name="RadarOpacitySlider" Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="RadarSliderChanged"/>
+                    <TextBlock Text="雷达网格不透明度（文字保持清晰）" FontSize="11"/><Slider x:Name="RadarOpacitySlider" Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="RadarSliderChanged"/>
                     <TextBlock Text="Ghost 保留秒数（0 = 关闭）" FontSize="11"/><Slider x:Name="RadarGhostSlider" Minimum="0" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="RadarSliderChanged"/>
                     <WrapPanel><Button Content="选择击杀音效" Tag="killSound" Click="RadarSoundClick" Margin="0,0,4,6"/><Button Content="选择连杀音效" Tag="streakSound" Click="RadarSoundClick"/></WrapPanel>
                     <TextBlock x:Name="RadarDiagnosticText" Text="仅模拟：内收水波、Ghost、相对近距提示、击杀去重和连杀。尚未验证真实字段与游戏授权，不提供实时敌方预警。" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
@@ -293,9 +293,9 @@
                 <ComboBox Visibility="Collapsed" x:Name="CapsuleContentSelector" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="CapsuleContentChanged" Margin="0,0,0,14"/>
                 <Border Background="{StaticResource SurfaceSecondary}" CornerRadius="10" Padding="14" Margin="0,0,0,16">
                   <StackPanel>
-                    <Grid><TextBlock Text="全部窗口不透明度" FontWeight="SemiBold"/><TextBlock x:Name="OpacityValueText" Text="100%" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></Grid>
-                    <Slider x:Name="WindowOpacitySlider" Minimum="20" Maximum="100" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Focusable="False" Margin="0,12,0,8" ValueChanged="WindowOpacityChanged" AutomationProperties.Name="全部窗口不透明度"/>
-                    <TextBlock Text="数值越低越透明；HUD、视频、网页图片同步生效。" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                    <Grid><TextBlock Text="背景与表面不透明度" FontWeight="SemiBold"/><TextBlock x:Name="OpacityValueText" Text="100%" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></Grid>
+                    <Slider x:Name="WindowOpacitySlider" Minimum="0" Maximum="100" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Focusable="False" Margin="0,12,0,8" ValueChanged="WindowOpacityChanged" AutomationProperties.Name="背景与表面不透明度"/>
+                    <TextBlock Text="仅背景、表面和描边随数值变透明；文字、图标及媒体内容保持清晰。" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
                     <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                       <Button Content="恢复 100%" Tag="ui.opacity.reset" Click="CommandClick"/>
                       <Button x:Name="WebContentButton" Grid.Column="1" Content="纯内容：开启" Click="WebContentClick" Margin="0"/>

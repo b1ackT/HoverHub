@@ -12,16 +12,16 @@ public partial class MainWindow
     private bool WarThunderValuesReady => warThunderEnabled && warThunderSnapshot?.Connected == true && warThunderSnapshot.Vehicle.Valid;
     private static string WtMach(double? value) => value?.ToString("0.00",CultureInfo.InvariantCulture) ?? "—";
     private static string WtNumber(double? value) => value?.ToString("0.#",CultureInfo.InvariantCulture) ?? "—";
-    private bool WtAir => WarThunderValuesReady && warThunderSnapshot!.Vehicle.Army == "air";
-    private WarThunderFlight WtFlight => WarThunderFlight.Read(WarThunderValuesReady ? warThunderSnapshot : null);
+    private bool WtAir => warThunderEnabled && WarThunderFlight.Available(warThunderSnapshot);
+    private WarThunderFlight WtFlight => WarThunderFlight.Read(warThunderEnabled ? warThunderSnapshot : null);
     private static string WtUnit(double? value, string unit) => WtNumber(value) + (value.HasValue ? " " + unit : "");
     private string WtAirSummary(bool two)
     {
         var f = WtFlight;
         return "IAS " + WtNumber(f.Ias) + " · " + WtUnit(f.Altitude, "m") + (two ? "\nM " + WtMach(f.Mach) + " · " + WtUnit(f.Load, "G") : "");
     }
-    private string WtVehicle => WarThunderValuesReady ? warThunderSnapshot!.Vehicle.Type == "tankModels/ussr_t_90m_2020" ? "T‑90M" : warThunderSnapshot.Vehicle.Type.Split('/').LastOrDefault() ?? "未知载具" : "等待载具数据";
-    private string WtConnection => !warThunderEnabled ? "已停止 · 点击连接读取当前载具" : warThunderSnapshot?.Connected != true ? "8111 暂不可用 · 等待连接" : !WarThunderValuesReady ? "8111 已连接 · 等待有效载具数据" : warThunderTestDrive ? radar.Connected ? "当前已核对试驾 · 实时数据" : "当前试驾数据暂停 · 画面冻结" : "自身数据 · 目标提示未启用";
+    private string WtVehicle => WarThunderValuesReady ? warThunderSnapshot!.Vehicle.Type == "tankModels/ussr_t_90m_2020" ? "T‑90M" : warThunderSnapshot.Vehicle.Type.Split('/').LastOrDefault() ?? "未知载具" : WtAir?"飞行 state 可用 · 机型未知":"等待载具数据";
+    private string WtConnection => !warThunderEnabled ? "已停止 · 点击连接读取当前载具" : warThunderSnapshot?.Connected != true ? "8111 暂不可用 · 等待连接" : !WarThunderValuesReady ? WtAir?"state 飞行数据可用 · indicators 无效，机型／座舱仪表不可用":"8111 已连接 · 等待有效载具数据" : warThunderTestDrive ? radar.Connected ? "当前已核对试驾 · 实时数据" : "当前试驾数据暂停 · 画面冻结" : "自身数据 · 目标提示未启用";
     private string WtCrew => WarThunderValuesReady ? WtNumber(warThunderSnapshot!.Vehicle.Crew is >=0?warThunderSnapshot.Vehicle.Crew:null) + "/" + WtNumber(warThunderSnapshot.Vehicle.TotalCrew is >=0?warThunderSnapshot.Vehicle.TotalCrew:null) : "—";
     private string WtKills => warThunderEnabled && warThunderTestDrive ? radar.Kills.Count.ToString() : "未启用";
     private void UpdateWarThunderMiniHud()
@@ -85,8 +85,8 @@ public partial class MainWindow
         var player = warThunderEnabled && snapshot?.OwnPositionAvailable == true ? snapshot.Player : null;
         WarThunderPositionText.Text = player == null ? "地图位置 —" : $"地图位置 X {player.X:F4} · Y {player.Y:F4}\n方向向量 {player.Dx:F3}, {player.Dy:F3} · 方向含义待校准";
         var mapMarkers=WarThunderMapMarkers.Read(warThunderEnabled ? snapshot : null);
-        WarThunderMapText.Text = warThunderEnabled && snapshot?.MapValid == true ? $"载具标记：蓝▲ {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Blue)} · 红● {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Red)} · 未分类 {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Unknown)}\n接口对象 {snapshot.Objects.Length}（含自身和设施） · 任务 {snapshot.MissionStatus}" : "地图对象 —";
-        WarThunderRefreshText.Text = warThunderEnabled ? $"坐标 {WarThunderPositionHz:F1} / {(preferences.LowPerformanceHud ? 4 : 10)} Hz · 读取 {warThunderLastReadMs:F0}ms · 平滑 {(HudMotion ? "最高约60fps" : "关闭")}" : "坐标目标 10Hz · 平滑绘制最高约 60fps";
+        WarThunderMapText.Text = warThunderEnabled && snapshot?.MapValid == true ? snapshot.Objects.Length==0?"地图范围有效；游戏尚未返回地图对象／自身坐标。底图与单位坐标独立，暂不能绘制定位或导航。":$"载具标记：蓝▲ {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Blue)} · 红● {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Red)} · 未分类 {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Unknown)}\n接口对象 {snapshot.Objects.Length}（含自身和设施） · 任务 {snapshot.MissionStatus}" : "地图对象 —";
+        WarThunderRefreshText.Text = warThunderEnabled ? $"轮询 {WarThunderPositionHz:F1} / {(preferences.LowPerformanceHud ? 4 : 10)} Hz · 读取 {warThunderLastReadMs:F0}ms · state 年龄 {(snapshot==null?"—":Math.Max(0,(DateTimeOffset.UtcNow-(snapshot.StateTime??snapshot.Time)).TotalMilliseconds).ToString("0"))}ms" : "轮询目标 10Hz · 平滑绘制最高约 60fps";
         WarThunderMapDetailsText.Text = warThunderEnabled && snapshot?.MapValid == true && snapshot.MapValues != null ? string.Join("\n",snapshot.MapValues.Select(x => x.Key + " · " + x.Value)) : "等待地图参数。";
         if (!warThunderEnabled || snapshot?.MapKey is { Length: > 0 } mapKey && mapKey != warThunderUiMapKey)
         { warThunderUiRecords.Clear(); warThunderUiMapKey = snapshot?.MapKey ?? ""; }
@@ -97,10 +97,13 @@ public partial class MainWindow
                 warThunderUiRecords.Enqueue(record); while(warThunderUiRecords.Count > 20) warThunderUiRecords.Dequeue();
             }
         WarThunderHudRecordsText.Text = warThunderUiRecords.Count == 0 ? "暂无接口战报。" : string.Join("\n\n",warThunderUiRecords.Reverse().Take(10).Select(x => x.Channel + " #" + x.Id + " · 接口时间 " + x.ServerTime + "\n" + HoverHub.Core.WarThunderClient.NormalizeHudText(x.Message)));
-        WarThunderEndpointsText.Text = !warThunderEnabled || snapshot == null ? "连接后显示接口可用性。" : string.Join("\n",snapshot.Endpoints.Select(x => x.Name + " · " + (x.State == "available" ? x.Valid == false ? "可访问／当前无效" : "可用" : x.State)));
-        var retainedKeys=preferences.WarThunderObservedFields.Where(x=>x.StartsWith("indicator:",StringComparison.Ordinal)).Select(x=>x[10..])
-            .Concat(WtDisplayFields(false).Concat(WtDisplayFields(true)).Where(x=>x.Key.StartsWith("indicator:",StringComparison.Ordinal)).Select(x=>x.Key[10..]))
-            .Concat(snapshot?.IndicatorValues?.Keys??[]).Distinct().ToArray();
+        WarThunderEndpointsText.Text = !warThunderEnabled || snapshot == null ? "连接后显示接口可用性。" : string.Join("\n",snapshot.Endpoints.Select(x => x.Name + " · " + (x.State == "available" ? x.Valid == false ? "接口已响应，但游戏声明无效" : "可用" : x.State switch{"empty_body"=>"游戏返回空响应（不是字段解析失败）","timeout"=>"本次读取超时","unavailable"=>"连接失败","pending"=>"对象读取中；飞行数据独立更新","stale"=>"对象已过期，停止绘制旧坐标",_=>x.State})));
+        bool RawKey(string value)=>value.StartsWith("indicator:",StringComparison.Ordinal)||value.StartsWith("state:",StringComparison.Ordinal);
+        var retainedKeys=preferences.WarThunderObservedFields.Where(RawKey)
+            .Concat(WtDisplayFields(false).Concat(WtDisplayFields(true)).Select(x=>x.Key).Where(RawKey))
+            .Concat(snapshot?.IndicatorValues?.Keys.Select(x=>"indicator:"+x)??[])
+            .Concat(snapshot?.StateValues?.Keys.Select(x=>"state:"+x)??[])
+            .Distinct().OrderBy(x=>x.StartsWith("state:",StringComparison.Ordinal)?0:1).ToArray();
         string key=string.Join('|',retainedKeys);
         if(key!=warThunderRawKey || WarThunderRawFields.Children.Count==0)
         {
@@ -114,12 +117,15 @@ public partial class MainWindow
         }
         foreach(var (field,text) in warThunderRawViews)
         {
-            string? raw=(WarThunderValuesReady || field=="valid")?snapshot?.IndicatorValues?.GetValueOrDefault(field):null;
-            string stamp=(raw??"\0")+(field=="gear"?"|"+snapshot?.IndicatorValues?.GetValueOrDefault("gear_neutral"):"");
+            var parts=field.Split(':',2);string endpoint=parts[0],name=parts[1];
+            var values=endpoint=="state"?snapshot?.StateValues:snapshot?.IndicatorValues;
+            bool available=warThunderEnabled&&(endpoint=="state"?snapshot?.StateValid==true:WarThunderValuesReady);
+            string? raw=(available||warThunderEnabled&&name=="valid")?values?.GetValueOrDefault(name):null;
+            string stamp=(raw??"\0")+(field=="indicator:gear"?"|"+snapshot?.IndicatorValues?.GetValueOrDefault("gear_neutral"):"");
             if(Equals(text.Tag,stamp))continue;text.Tag=stamp;
-            var info=WarThunderFieldCatalog.Describe("indicator",field);
-            text.Text=info.Label+"  ·  "+(raw==null?"暂无数据":WarThunderFieldCatalog.Format("indicator",field,raw,snapshot?.IndicatorValues));
-            text.ToolTip=info.Tooltip("indicator",field,raw)+(raw==null?"\n当前未返回；保留已发现字段。":"");
+            var info=WarThunderFieldCatalog.Describe(endpoint,name);
+            text.Text=$"[{endpoint}] "+info.Label+"  ·  "+(raw==null?"暂无数据":WarThunderFieldCatalog.Format(endpoint,name,raw,values));
+            text.ToolTip=info.Tooltip(endpoint,name,raw)+(raw==null?"\n该接口当前无效或未返回此字段；历史字段仅保留名称，不沿用旧数值。":"");
         }
         UpdateWtSelectedMetrics();
         UpdateMinimap();

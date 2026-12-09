@@ -15,7 +15,7 @@ public partial class MainWindow
         explorerDeleteMonitor.Detected += (dialog, paths) =>
         {
             foreach (var previous in attachedDiagnostics.Where(x => x.AttachedDialog == dialog).ToArray()) previous.Close();
-            var window = new FileLockWindow { Opacity = preferences.WindowOpacityPercent / 100 };
+            var window = new FileLockWindow { Opacity = 1 };
             TrackDiagnosticWindow(window); attachedDiagnostics.Add(window);
             window.Closed += (_, _) => { attachedDiagnostics.Remove(window); explorerDeleteMonitor.Forget(dialog); };
             try { window.ShowAttached(dialog, paths); }
@@ -62,7 +62,7 @@ public partial class MainWindow
             {
                 if (fileLockWindow == null)
                 {
-                    var window = new FileLockWindow { Opacity = preferences.WindowOpacityPercent / 100 }; fileLockWindow = window;
+                    var window = new FileLockWindow { Opacity = 1 }; fileLockWindow = window;
                     TrackDiagnosticWindow(window);
                     window.Closed += (_, _) => { if (fileLockWindow == window) fileLockWindow = null; };
                 }

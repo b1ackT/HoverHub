@@ -21,6 +21,24 @@ public partial class MainWindow : Window
     private readonly Process process = Process.GetCurrentProcess();
     private ForegroundTracker? foreground;
     private nint handle;
+    private bool keyboardEditing;
+    private void SetKeyboardEditing(bool enabled)
+    {
+        keyboardEditing=enabled; Focusable=enabled;
+        foreground?.AllowActivation(handle,enabled);
+        if(handle==0)return;
+        long style=Native.GetWindowLongPtrW(handle,-20).ToInt64();
+        Native.SetWindowLongPtrW(handle,-20,(nint)(enabled?style & ~Native.NoActivate:style | Native.NoActivate));
+    }
+    private void EditorMouseDown(object sender,MouseButtonEventArgs e)
+    {
+        DependencyObject? node=e.OriginalSource as DependencyObject;
+        while(node!=null && node is not TextBox)
+            node=node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node);
+        if(node is TextBox text && !text.IsReadOnly)
+        { SetKeyboardEditing(true);Activate();text.Focus(); }
+        else SetKeyboardEditing(false);
+    }
     private bool refreshing, refreshAgain, paused, videoReady, closing;
     private string? videoPath;
     private string videoState = "closed";
@@ -33,6 +51,10 @@ public partial class MainWindow : Window
     {
         this.router = router;
         InitializeComponent();
+        InitializeRunwayApproach();
+        InitializeAircraftAttitude();
+        PreviewMouseDown+=EditorMouseDown;
+        Deactivated+=(_,_)=>SetKeyboardEditing(false);
         CapsuleDragGlyph.Source=AmbientDesign.IconSource("radar");
         MaxHeight = Math.Max(220, SystemParameters.VirtualScreenHeight - 16);
         VideoPlaceholder.Text = "还没有视频";
@@ -52,9 +74,11 @@ public partial class MainWindow : Window
         InitializeAmbient();
         InitializeRadar();
         InitializeCopilot();
+        InitializeBehaviorCopilot();
         InitializeTeamStreaks(); InitializePlayerStats(); InitializeWarThunderChat(); InitializeWarThunderDisplay();InitializeAirRadar();InitializeRwr();InitializeTerrainContours();InitializeVisualGhost();
         InitializeMailCodes();
         InitializeCapsuleProgress();
+        InitializeMenuPages();
         RegisterCommands();
         router.Completed += ActivityCompleted;
         SourceInitialized += InitializeNative;
@@ -95,7 +119,7 @@ public partial class MainWindow : Window
 
     private nint WindowMessage(nint hwnd, int message, nint wp, nint lp, ref bool handled)
     {
-        if (message == 0x21) { handled = true; return 3; } // MA_NOACTIVATE: retain the mouse message.
+        if (message == 0x21) { handled = true; return keyboardEditing ? 1 : 3; }
         if (message == 0x312)
         {
             handled = true;
@@ -338,7 +362,10 @@ public partial class MainWindow : Window
     private void SavePosition() { if (editingLayout || widgetResizeEditing || miniHudActive || UnifiedOwnsShell || resizingAppearance || hudUserDragging) return; preferences.Left = Left; preferences.Top = Top; preferences.Save(); }
     private void Cleanup()
     {
+        SuspendRunwayApproach();approachWindow?.Close();approachWindow=null;
+        SuspendAircraftAttitude();attitudeWindow?.Close();attitudeWindow=null;
         if (lifetime.IsCancellationRequested) return;
+        Volatile.Write(ref behaviorEnabled,false);behaviorRuntime?.Pause();behaviorEditor?.Close();behaviorEditor=null;
         CleanupMusicViewModels(); hudMorph?.Finish(); ambientTimer.Stop(); CleanupCapsuleProgress(); CleanupMailCodes(); CleanupTeamStreaks(); CleanupPlayerStats(); CleanupCopilot(); CleanupRadar(); CleanupInformation(); CleanupWindowVisuals(); FlushPulseDraft(); timer.Stop(); saveTimer.Stop(); pulseSaveTimer.Stop(); lifetime.Cancel(); webWindow?.Close(); CleanupFileDiagnostics(); clashRequest?.Cancel(); flClash.Dispose(); StopMotion(); CleanupLyrics(); CleanupNotificationsAndTray();
         router.Completed -= ActivityCompleted; media.Changed -= MediaChanged;
         media.Dispose(); Video.Close(); foreground?.Dispose();

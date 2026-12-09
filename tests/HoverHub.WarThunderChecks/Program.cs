@@ -25,6 +25,15 @@ Check(WarThunderFieldCatalog.Format("indicator","is_repairing","1")=="正在维�
 Check(WarThunderFieldCatalog.Describe("indicator","repair_time").Confidence.StartsWith("本机实测"),"Measured repair semantics still marked guessed.");
 Console.WriteLine("PASS 8111 Chinese labels, explicit units, ground/air namespaces, cautious enums, neutral inference and unknown-value preservation.");
 var paths = new List<string>(); int generation = 1; bool badPlayers = false;
+var repair=new WarThunderRepairTracker();
+var repairNow=DateTimeOffset.UtcNow;
+WarThunderSnapshot RepairSample(int tick,double? seconds,bool valid=true,string type="tank")=>new(repairNow.AddSeconds(tick),new(valid,type,"tank",0,0,0,0,0),null,[],"map",true,false,"running",0,0,[new("indicators","available",[])],[],seconds.HasValue?new Dictionary<string,string>{{"is_repairing","1"},{"repair_time",seconds.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}}:new Dictionary<string,string>());
+Check(!repair.Observe(RepairSample(0,10)) && !repair.Observe(RepairSample(1,null)),"Cancelled repair notified.");
+Check(!repair.Observe(RepairSample(2,1)) && repair.Observe(RepairSample(3,null)) && !repair.Observe(RepairSample(4,null)),"Repair completion not detected once.");
+repair.Observe(RepairSample(5,1));Check(!repair.Observe(RepairSample(6,null,false)),"Invalid vehicle notified.");
+repair.Observe(RepairSample(7,1));Check(!repair.Observe(RepairSample(8,null,true,"new-tank")),"Vehicle switch notified.");
+repair.Observe(RepairSample(9,1));Check(!repair.Observe(RepairSample(15,null)),"Stale countdown notified.");
+Console.WriteLine("PASS repair completion, deduplication, cancellation, invalid vehicle, vehicle switch and stale sample suppression.");
 var handler = new Fake(async (request, ct) =>
 {
     await Task.Yield();

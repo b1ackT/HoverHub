@@ -28,6 +28,7 @@ public partial class MainWindow
             if (!preferences.InformationRules.TryGetValue(category, out var rule) || !rule.IsValid) preferences.InformationRules[category] = new(category is "music" or "manual" ? "important" : "basic", preferences.InformationSeconds);
         try { if (preferences.StoreInformationHistory && File.Exists(InformationHistoryPath) && new FileInfo(InformationHistoryPath).Length <= 24 * 1024 * 1024) information.Restore(JsonSerializer.Deserialize<InformationEntry[]>(File.ReadAllText(InformationHistoryPath)) ?? []); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+        information.RemoveLegacyFeedback();
         informationTimer.Tick += (_, _) => RenderInformation();
         informationSaveTimer.Tick += (_, _) => { informationSaveTimer.Stop(); preferences.Save(); SaveInformationHistory(); };
         LocationChanged += (_, _) => { if(hudMorph?.Running!=true) RenderInformation(); };
@@ -44,6 +45,7 @@ public partial class MainWindow
         if (category is "music" or "volume" or "system-state" or "kill")
             foreach (var old in information.History.Where(x => x.Category == category)) { old.Unread = false; old.Dismissed = true; }
         var entry = information.Publish(category, source, title, body, rule, DateTimeOffset.UtcNow);
+        if(preferences.CopilotEnabled&&preferences.CopilotNotificationVoice&&NotificationSpeech.Build(entry,preferences.NotificationContent,preferences.CopilotVoiceLocale,DateTimeOffset.UtcNow) is{} voice)copilotQueue.Submit(voice);
         if (category is "music" or "volume" or "system-state" or "kill") entry.Expires = DateTimeOffset.UtcNow.AddSeconds(rule.Seconds);
         if (rule.Level == "basic" && !preferences.AmbientEnabled && !preferences.InformationQuiet && !IsVisible) pendingNotificationPulse = true;
         if (rule.Level != "ignore") unreadActivity = preferences.Module != "activity" || preferences.Compact;

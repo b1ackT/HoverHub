@@ -15,23 +15,24 @@ public partial class MainWindow
     private readonly HashSet<string> killFeedbackSeen=[];
     private bool killFeedbackPrimed;
     private string killFeedbackMap="",killFeedbackPlayer="";
-    private void ResetHudKillFeedback(){killFeedbackSeen.Clear();killFeedbackPrimed=false;killFeedbackMap=killFeedbackPlayer="";}
+    private readonly CombatAccoladeTracker combatAccolades=new();
+    private long killFeedbackLastId=-1;
+    private void ResetHudKillFeedback(){killFeedbackSeen.Clear();killFeedbackPrimed=false;killFeedbackMap=killFeedbackPlayer="";killFeedbackLastId=-1;combatAccolades.Reset();}
     private void ProcessHudKillFeedback(WarThunderSnapshot snapshot)
     {
         if(!snapshot.Endpoints.Any(x=>x.Name=="hudmsg" && x.State=="available"))return;
-        if(killFeedbackPlayer!=preferences.WarThunderPlayerName || snapshot.MapKey.Length>0 && killFeedbackMap.Length>0 && snapshot.MapKey!=killFeedbackMap)ResetHudKillFeedback();
+        long latest=snapshot.HudRecords.Where(x=>x.Channel=="damage").Select(x=>x.Id).DefaultIfEmpty(-1).Max();
+        if(killFeedbackPlayer!=preferences.WarThunderPlayerName || snapshot.MapKey.Length>0 && killFeedbackMap.Length>0 && snapshot.MapKey!=killFeedbackMap || latest>=0&&killFeedbackLastId>=0&&latest<killFeedbackLastId)ResetHudKillFeedback();
         killFeedbackPlayer=preferences.WarThunderPlayerName;if(snapshot.MapKey.Length>0)killFeedbackMap=snapshot.MapKey;
-        foreach(var record in snapshot.HudRecords.Where(x=>x.Channel=="damage"))
+        foreach(var record in snapshot.HudRecords.Where(x=>x.Channel=="damage").OrderBy(x=>x.Id))
         {
             string key=$"{record.Id}:{record.ServerTime}:{record.Message}";
             if(!killFeedbackSeen.Add(key) || !killFeedbackPrimed)continue;
-            var tag=WarThunderDogtagParser.Parse(record,preferences.WarThunderPlayerName,dogtagSession,DateTimeOffset.Now);
-            var trial=warThunderTestDrive?WarThunderClient.ParseConfirmedChinesePlayerKill(record,preferences.WarThunderPlayerName):null;
-            if(tag==null && trial==null)continue;
-            PublishInformation("kill","warthunder:kill",tag!=null?tag.Kind+"确认":"击毁确认",tag!=null?tag.Victim+" · "+tag.VictimVehicle:trial!.Target,new("important",3));
+            var cue=combatAccolades.Observe(record,preferences.WarThunderPlayerName);if(cue!=null)ShowCombatFeedback(cue);
         }
         killFeedbackPrimed=true;
-        if(killFeedbackSeen.Count>10000){killFeedbackSeen.Clear();killFeedbackPrimed=false;}
+        killFeedbackLastId=Math.Max(killFeedbackLastId,latest);
+        if(killFeedbackSeen.Count>10000)ResetHudKillFeedback();
     }
     private void InitializeDogtags()
     {

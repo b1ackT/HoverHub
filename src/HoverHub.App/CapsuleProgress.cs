@@ -165,7 +165,7 @@ public partial class MainWindow
         CapsuleProgressFill.Width=Math.Max(0,ActualWidth-2)*(capsuleProgressValue ?? 0);
         var backgroundColor=(Color)ColorConverter.ConvertFromString(preferences.CapsuleProgressFillColor);
         CapsuleProgressBackgroundFill.Background=new SolidColorBrush(backgroundColor);
-        CapsuleProgressBackgroundFill.Opacity=ReadableFillOpacity(backgroundColor);
+        CapsuleProgressBackgroundFill.Opacity=ReadableFillOpacity(backgroundColor)*preferences.WindowOpacityPercent/100;
         CapsuleProgressBackgroundFill.Width=Math.Max(0,ActualWidth-2)*(capsuleProgressValue ?? 0);
         if(capsuleProgressStatus!=null) capsuleProgressStatus.Text=label+(capsuleProgressValue is double p ? $" · {p:P0}" : " · 数据不可用");
     }

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -22,6 +22,7 @@ public partial class MainWindow
     private CopilotSettingsWindow? copilotSettings;
     private bool copilotListening,copilotWasGame;
     private string copilotState="local",copilotCaption="";
+    private string copilotSpeechError="";
     private DateTimeOffset copilotCaptionUntil,copilotPendingReviewUntil;
     private long copilotEpoch;
     private double copilotLatencyMs,copilotTtsWaitMs;
@@ -40,7 +41,7 @@ public partial class MainWindow
         UpdateCopilotControls();
     }
     private void ResetCopilotSession()
-    { CancelCopilotWork(); copilotEvents.Reset(); UpdateCopilotControls(); }
+    { CancelCopilotWork(); copilotEvents.Reset();Volatile.Write(ref confirmedVoiceKills,0);Volatile.Write(ref confirmedVoiceKillsKnown,false); UpdateCopilotControls(); }
     private void CancelCopilotWork()
     {
         copilotEpoch++; copilotCloudCancellation?.Cancel(); copilotSpeechCancellation?.Cancel(); copilotMicRelease?.Cancel();
@@ -48,13 +49,16 @@ public partial class MainWindow
     }
     private void ProcessCopilot(WarThunderSnapshot snapshot)
     {
-        if(!preferences.CopilotEnabled) return;
         copilotEvents.ResetRule=preferences.CopilotResetRule; copilotEvents.WindowSeconds=preferences.CopilotWindowSeconds;
         var cue=copilotEvents.Apply(snapshot,preferences.WarThunderPlayerName,DateTimeOffset.UtcNow);
+        Volatile.Write(ref confirmedVoiceKills,copilotEvents.Count);
+        Volatile.Write(ref confirmedVoiceKillsKnown,copilotEvents.CountKnown);
         if(cue!=null)
         {
-            copilotQueue.Submit(cue);
-            if(copilotSpeaking is { Priority: <100 }) copilotSpeechCancellation?.Cancel();
+            voiceEvents.Publish("OnKillConfirmed",DateTimeOffset.UtcNow);
+            if(!preferences.CopilotEnabled)return;
+            var confirmed=voiceBank.Create("combat.confirmed",preferences.CopilotVoiceLocale,DateTimeOffset.UtcNow)!;
+            copilotQueue.Submit(confirmed with{Channel="kill",Caption=confirmed.Text+(preferences.CopilotVoiceLocale=="en-US"?$" Confirmed since connection: {copilotEvents.Count}.":$"本次连接已记录{copilotEvents.Count}次击毁。")});
             if(preferences.CopilotTier!="local" && copilotEvents.Count%3==0) copilotPendingReviewUntil=DateTimeOffset.UtcNow.AddSeconds(12);
         }
         UpdateCopilotControls();
@@ -68,13 +72,17 @@ public partial class MainWindow
     {
         if(closing || !preferences.CopilotEnabled) return;
         var now=DateTimeOffset.UtcNow; bool game=CopilotGameForeground();
+        bool live=behaviorSnapshot?.Bool("telemetry.valid")==true && now-behaviorSnapshot.Time<TimeSpan.FromSeconds(2);
+        var mapInput=Volatile.Read(ref behaviorInput);bool mapValid=mapInput.Connected&&mapInput.Telemetry is{OwnPositionAvailable:true,RunwayBounds.Valid:true} ms&&now-ms.Time<TimeSpan.FromSeconds(1.5);bool engaging=behaviorSnapshot?.Bool("combat.engaging")==true;copilotQueue.Prune(now,live,engaging,mapValid);
+        if(engaging&&copilotSpeaking is{Contextual:true})copilotSpeechCancellation?.Cancel();
+        if(Volatile.Read(ref voiceSessionEnded)&&copilotSpeaking is{PlayerRequest:false})copilotSpeechCancellation?.Cancel();
+        if(copilotSpeaking is{} playing && (playing.Expires<=now || copilotQueue.IsCancelled(playing.Id) || playing.RequiresTelemetry&&!live || playing.RequiresMap&&!mapValid || !playing.PlayerRequest&&voiceInteraction.Current.Radio==RadioState.Silent&&!(playing.Critical&&preferences.CopilotCriticalBreaksSilence) || copilotQueue.HighestPriority is int priority&&CopilotQueue.ShouldPreempt(playing,priority)))copilotSpeechCancellation?.Cancel();
         bool ptt=preferences.CopilotMicEnabled && game && (CopilotKeyDown(0x11)&0x8000)!=0 && (CopilotKeyDown(0x12)&0x8000)!=0 && (CopilotKeyDown(0x56)&0x8000)!=0;
         if(ptt && !copilotListening) _=BeginCopilotPtt();
         if(!ptt && copilotGlobalPtt) copilotMicRelease?.Cancel();
         bool passive=!game || availableUntil>now;
         if(copilotWasGame && !game && copilotSettings?.IsVisible!=true) { copilotCloudCancellation?.Cancel(); }
         copilotWasGame=game;
-        if(game && copilotSpeaking is { Priority: <80 }) copilotSpeechCancellation?.Cancel();
         if(copilotCaption.Length>0 && now>=copilotCaptionUntil) { copilotCaption=""; UpdateWarThunderPanel(); }
         if(preferences.CopilotMuted || preferences.InformationQuiet || copilotListening)
         { copilotSpeechCancellation?.Cancel(); return; }
@@ -91,14 +99,31 @@ public partial class MainWindow
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         copilotSpeechCancellation=cancel; copilotSpeaking=cue;
         copilotTtsWaitMs=Math.Max(0,(DateTimeOffset.UtcNow-(cue.Expires-TimeSpan.FromSeconds(cue.Priority==100 ? 8 : 12))).TotalMilliseconds);
-        copilotCaption=cue.Text; copilotCaptionUntil=cue.Expires; CopilotSubtitleText.Text=cue.Text;
+        copilotCaption=cue.Caption??cue.Text; copilotCaptionUntil=cue.PlayerRequest?cue.Expires:DateTimeOffset.UtcNow.AddSeconds(Math.Clamp(preferences.HudFeedbackSeconds,.4,3)); CopilotSubtitleText.Text=copilotCaption;
+        if(!cue.PlayerRequest&&!cue.Channel.StartsWith("notification:",StringComparison.Ordinal)&&!cue.Channel.StartsWith("aircraft",StringComparison.Ordinal)&&cue.Channel!="kill")PublishFeedback(cue.Channel,cue.Text);
         UpdateWarThunderPanel();
-        try { await copilotSpeech.SpeakAsync(cue.Text,preferences.CopilotVolume,cancel.Token); }
+        bool completed=false;
+        try
+        {
+            bool recorded;
+            try{recorded=await PlayRecordedCue(cue,cancel.Token);}
+            catch(Exception ex)when((preferences.CopilotAudioMode=="recordings-first"||cue.AllowSystemFallback)&&ex is System.IO.IOException or System.IO.InvalidDataException or TimeoutException or NotSupportedException or System.Runtime.InteropServices.COMException)
+            {copilotRecordingError=ex.Message;FileLog.Write("copilot-recording",ex.Message);recorded=false;}
+            if(!recorded)
+            {
+                if(preferences.CopilotAudioMode=="recordings-only"&&FileLog.TestDirectoryOverride==null&&!cue.AllowSystemFallback){copilotState="recording_unavailable";copilotSpeechError="当前文本没有匹配录音，严格录音模式仅显示文字。";return;}
+                copilotPlaybackBackend="windows-tts";if(copilotSpeech is ICopilotVoiceOptions options)options.Configure(preferences.CopilotSystemVoice,cue.Priority>=80?Math.Max(1,preferences.CopilotSpeechRate):preferences.CopilotSpeechRate);
+                if(copilotSpeech is ILocalCommandSpeech localized)await localized.SpeakLocalizedAsync(cue.Text,cue.Locale,preferences.CopilotVolume,cancel.Token);else await copilotSpeech.SpeakAsync(cue.Text,preferences.CopilotVolume,cancel.Token);
+            }
+            completed=!cancel.IsCancellationRequested;if(completed){lastVoiceCue=cue;if(preferences.CopilotRecordFlight)flightRecorder?.Mark("voice",cue.Channel,DateTimeOffset.UtcNow);}
+        }
         catch(OperationCanceledException) { }
-        catch(Exception ex) when(ex is InvalidOperationException or System.Runtime.InteropServices.COMException or PlatformNotSupportedException or ArgumentException or NotSupportedException)
-        { copilotState="tts_unavailable"; }
+        catch(Exception ex) when(ex is InvalidOperationException or System.Runtime.InteropServices.COMException or PlatformNotSupportedException or ArgumentException or NotSupportedException or System.IO.IOException or TimeoutException)
+        { copilotState="tts_unavailable";copilotSpeechError=ex.GetType().Name+": "+ex.Message;FileLog.Write("copilot-tts",copilotSpeechError); }
         finally
         {
+            copilotQueue.Complete(cue.Id,completed);
+            if(completed){copilotSpeechError="";copilotState="voice_ready";}
             if(ReferenceEquals(copilotSpeechCancellation,cancel)) { copilotSpeechCancellation=null; copilotSpeaking=null; }
             UpdateCopilotControls();
         }
@@ -119,13 +144,12 @@ public partial class MainWindow
     private async Task AskCopilot(string request,bool passive=false)
     {
         if(!preferences.CopilotEnabled) { copilotState="disabled"; UpdateCopilotControls(); return; }
-        if(!passive && copilotSpeaking is { Priority: <80 }) copilotSpeechCancellation?.Cancel();
         string sanitized=SanitizeCopilotQuestion(request);
         string fallback=CopilotLocalAnswer(sanitized);
         void Local(string reason)
         {
             copilotState=reason; copilotCaption=fallback; copilotCaptionUntil=DateTimeOffset.UtcNow.AddSeconds(12); CopilotSubtitleText.Text=fallback; UpdateWarThunderPanel();
-            if(!preferences.CopilotMuted && !preferences.InformationQuiet) copilotQueue.Submit(new("answer:"+Guid.NewGuid(),"answer",fallback,passive?50:80,copilotCaptionUntil)); UpdateCopilotControls();
+            if(!preferences.CopilotMuted && !preferences.InformationQuiet) copilotQueue.Submit(new("answer:"+Guid.NewGuid(),"answer",fallback,passive?50:70,copilotCaptionUntil){PlayerRequest=!passive}); UpdateCopilotControls();
         }
         if(preferences.CopilotTier=="local" || !preferences.CopilotCloudConsent) { Local("local"); return; }
         if(!passive && preferences.CopilotTier!="chat" && !sanitized.Contains("总结") && !sanitized.Contains("点评") && !sanitized.Contains("发生")) { Local("chat_disabled"); return; }
@@ -152,7 +176,7 @@ public partial class MainWindow
             copilotState="ok";
             string text=DeepSeekCopilotProvider.Render(checkedReply,context);
             copilotCaption=text; copilotCaptionUntil=DateTimeOffset.UtcNow.AddSeconds(12); CopilotSubtitleText.Text=text; UpdateWarThunderPanel();
-            if(checkedReply.NeedsSpeech) copilotQueue.Submit(new("model:"+Guid.NewGuid(),passive?"review":"answer",text,passive?50:80,copilotCaptionUntil));
+            if(checkedReply.NeedsSpeech) copilotQueue.Submit(new("model:"+Guid.NewGuid(),passive?"review":"answer",text,passive?50:70,copilotCaptionUntil){PlayerRequest=!passive});
         }
         catch(OperationCanceledException) { copilotState="cancelled"; }
         catch(Exception ex) when(ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { Local("unavailable"); }
@@ -164,7 +188,7 @@ public partial class MainWindow
         "missing_key"=>"未配置Key，使用本地总结", "invalid_key"=>"Key无效，使用本地总结", "insufficient_balance"=>"余额不足，使用本地总结",
         "rate_limited"=>"服务限流，使用本地总结", "budget_or_rate_limit"=>"达到预算或频率上限，使用本地总结",
         "rejected_response"=>"回复超出事实范围，使用本地总结", "stale_discarded"=>"战况已更新，旧回复已丢弃",
-        "tts_unavailable"=>"语音输出暂不可用", "recognition_unavailable"=>"本地语音识别不可用，请用文本问答",
+        "tts_unavailable"=>"语音播放失败："+copilotSpeechError,"voice_ready"=>"播报正常","recording_unavailable"=>"严格录音模式：当前内容仅显示字幕", "recognition_unavailable"=>"本地语音识别不可用，请用文本问答",
         "listening_local"=>"正在本地听写，松开快捷键提交", "chat_disabled"=>"问答模式未开启，使用本地总结",
         "timeout" or "unavailable" or "http_error" or "access_denied"=>"云端暂不可用，使用本地总结", "cancelled"=>"请求已取消", _=>copilotState
     };
@@ -179,7 +203,7 @@ public partial class MainWindow
     private void CopilotEnableClick(object sender,RoutedEventArgs e)
     {
         preferences.CopilotEnabled=!preferences.CopilotEnabled; ResetCopilotSession();
-        if(preferences.CopilotEnabled) copilotTimer.Start(); else copilotTimer.Stop(); preferences.Save(); UpdateWarThunderPanel(); UpdateCopilotControls();
+        if(preferences.CopilotEnabled) copilotTimer.Start(); else{copilotTimer.Stop();Volatile.Write(ref behaviorEnabled,false);behaviorRuntime?.Pause();} preferences.Save(); UpdateWarThunderPanel(); UpdateCopilotControls();
     }
     private void CopilotMuteClick(object sender,RoutedEventArgs e)
     { preferences.CopilotMuted=!preferences.CopilotMuted; CancelCopilotWork(); preferences.Save(); UpdateCopilotControls(); UpdateWarThunderPanel(); }
@@ -195,20 +219,25 @@ public partial class MainWindow
         if(latest!=null) copilotQueue.Submit(latest with { Id="simulation:"+Guid.NewGuid(),Channel="simulation",Text="模拟播报。"+latest.Text,Priority=80,Expires=now.AddSeconds(12) });
     }
     private void CopilotSpeechTestClick(object sender,RoutedEventArgs e)
-    { if(!preferences.CopilotEnabled) return; copilotQueue.Submit(new("test","answer","本地语音已就绪，保持自己的节奏就好。",80,DateTimeOffset.UtcNow.AddSeconds(12))); }
+    { QueueCopilotSpeechTest(); }
+    private void QueueCopilotSpeechTest()
+    {if(!preferences.CopilotEnabled)return;var cue=voiceBank.Create("session.ready",preferences.CopilotVoiceLocale,DateTimeOffset.UtcNow,true)!;copilotQueue.Submit(cue with{Channel="speech-test",RequiresTelemetry=false,Caption="语音测试 · "+cue.Text});}
     private bool copilotGlobalPtt;
     [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="GetAsyncKeyState")] private static extern short CopilotKeyDown(int key);
     private async Task BeginCopilotPtt(bool global=true)
     {
         if(!preferences.CopilotEnabled || !preferences.CopilotMicEnabled || copilotListening || FileLog.TestDirectoryOverride!=null) return;
+        if(copilotSpeaking is{Critical:true,Interruptible:false})return;
         copilotListening=true; copilotGlobalPtt=global; copilotSpeechCancellation?.Cancel();
         using var release=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token); release.CancelAfter(TimeSpan.FromSeconds(30)); copilotMicRelease=release;
         long epoch=copilotEpoch;
         copilotState="listening_local"; UpdateCopilotControls();
         try
         {
-            string text=await copilotSpeech.ListenAsync(release.Token);
-            if(!closing && epoch==copilotEpoch && preferences.CopilotEnabled && text.Length>0) await AskCopilot(text);
+            if(copilotSpeechTask is{IsCompleted:false})await copilotSpeechTask.WaitAsync(lifetime.Token);
+            if(copilotSpeech is not ILocalCommandSpeech local){copilotState="当前语音服务不支持本地指令置信度，请用文本指令";return;}
+            var transcript=await local.ListenCommandAsync(preferences.CopilotVoiceLocale,release.Token);
+            if(!closing && epoch==copilotEpoch && preferences.CopilotEnabled && transcript.Text.Length>0)ExecuteLocalVoice(transcript.Text,transcript.Confidence);
         }
         catch(Exception ex) when(ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException or OperationCanceledException or NotSupportedException) { copilotState="recognition_unavailable"; }
         finally { copilotListening=false; copilotGlobalPtt=false; if(ReferenceEquals(copilotMicRelease,release)) copilotMicRelease=null; UpdateCopilotControls(); }
@@ -222,15 +251,16 @@ public partial class MainWindow
             CancelCopilotWork(); preferences.Save(); UpdateCopilotControls();
         },text=>AskCopilot(text));
         copilotSettings=window; nint tracked=0;
-        window.Opacity=preferences.WindowOpacityPercent/100;
+        window.Opacity=1;
         window.SourceInitialized+=(_,_)=> { tracked=new System.Windows.Interop.WindowInteropHelper(window).Handle; foreground?.Track(tracked); foreground?.AllowActivation(tracked,true); };
         window.Closed+=(_,_)=> { foreground?.Untrack(tracked); copilotSettings=null; };
         window.Show();
     }
     private void CleanupCopilot()
-    { copilotTimer.Stop(); CancelCopilotWork(); copilotSettings?.Close(); }
+    { copilotTimer.Stop(); CancelCopilotWork();combatFeedbackWindow?.Close(); copilotSettings?.Close();if(flightRecorder!=null)_=flightRecorder.DisposeAsync(); }
     private void RegisterCopilotCommands()
     {
-        router.Register("copilot.status","僚机诊断（不包含密钥或问题文本）",(r,ct)=>OnUi(r,()=>CommandResult.Ok(r,"僚机状态",new { enabled=preferences.CopilotEnabled,muted=preferences.CopilotMuted,tier=preferences.CopilotTier,state=copilotState,count=copilotEvents.Count,streakKnown=copilotEvents.StreakKnown,queued=copilotQueue.Count,dropped=copilotQueue.Dropped,duplicates=copilotEvents.Duplicates,latencyMs=copilotLatencyMs,ttsWaitMs=copilotTtsWaitMs,budget=copilotBudget.ReservedTokens,listening=copilotListening }),ct));
+        router.Register("copilot.voice.test","测试当前语言的本地语音",(r,ct)=>OnUi(r,()=>{QueueCopilotSpeechTest();return CommandResult.Ok(r,"语音测试已提交");},ct));
+        router.Register("copilot.status","僚机诊断（不包含密钥或问题文本）",(r,ct)=>OnUi(r,()=>CommandResult.Ok(r,"僚机状态",new { enabled=preferences.CopilotEnabled,muted=preferences.CopilotMuted,volume=preferences.CopilotVolume,quiet=preferences.InformationQuiet,locale=preferences.CopilotVoiceLocale,ttsError=copilotSpeechError,tier=preferences.CopilotTier,state=copilotState,count=copilotEvents.Count,streakKnown=copilotEvents.StreakKnown,queued=copilotQueue.Count,dropped=copilotQueue.Dropped,duplicates=copilotEvents.Duplicates,latencyMs=copilotLatencyMs,ttsWaitMs=copilotTtsWaitMs,budget=copilotBudget.ReservedTokens,listening=copilotListening }),ct));
     }
 }

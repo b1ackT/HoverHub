@@ -4,13 +4,19 @@ using System.Text.Json;
 namespace HoverHub.Core;
 
 public sealed record WarThunderEndpoint(string Name, string State, string[] Fields, int? Count = null, bool? Valid = null);
-public sealed record WarThunderMapObject(string Type, string Icon, string Color, double X, double Y, double? Dx, double? Dy);
-public sealed record WarThunderHudEvent(string Channel, long Id, long? ServerTime, string Message);
+public sealed record WarThunderMapObject(string Type, string Icon, string Color, double X, double Y, double? Dx, double? Dy)
+{ public string? RawBlink {get;init;} } // Raw display attribute only; never treated as scouting or target identity.
+public sealed record WarThunderHudEvent(string Channel, long Id, long? ServerTime, string Message)
+{ public string? Weapon {get;init;} }
 public sealed record WarThunderVehicle(bool Valid, string Type, string Army, double? Rpm, double? ReadyAmmo, double? Crew, double? TotalCrew, double? RawSpeed);
 public sealed record WarThunderSnapshot(DateTimeOffset Time, WarThunderVehicle Vehicle, WarThunderMapObject? Player,
     WarThunderMapObject[] Objects, string MapKey, bool MapValid, bool StateValid, string MissionStatus,
     int HudEvents, int DamageEvents, WarThunderEndpoint[] Endpoints, WarThunderHudEvent[] HudRecords, IReadOnlyDictionary<string,string>? IndicatorValues = null, IReadOnlyDictionary<string,string>? MapValues = null, IReadOnlyDictionary<string,string>? StateValues = null)
 {
+    public DateTimeOffset? StateTime {get;init;}
+    public RunwaySegment[] Runways { get; init; } = [];
+    public RunwayMapBounds? RunwayBounds { get; init; }
+    public MapAirfield[] Airfields { get; init; } = [];
     public bool Connected => Endpoints.Any(x => x.State == "available");
     public bool OwnPositionAvailable => MapValid && Player != null;
     public string EnemyCapability => "unverified_disabled";
@@ -26,13 +32,18 @@ public sealed class WarThunderClient : IDisposable
     private string mapKey = "";
     private Reply[]? realtimeMetadata;
     private Task? metadataRefresh;
+    private Reply? lastState;
+    private Task<Reply>? stateRead;
+    private Reply? stateResponse;
+    private Task<Reply>? positionRead;
+    private Reply? lastPosition;
     private long metadataUpdatedAt;
     private int metadataEpoch;
     public WarThunderClient(HttpMessageHandler? handler = null)
     {
         client = new HttpClient(handler ?? new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
     }
-    public void ResetSession() { lastEvent = lastDamage = 0; mapKey = ""; Interlocked.Increment(ref metadataEpoch); Volatile.Write(ref realtimeMetadata,null); }
+    public void ResetSession() { lastEvent = lastDamage = 0; mapKey = ""; Interlocked.Increment(ref metadataEpoch); Volatile.Write(ref realtimeMetadata,null); lastState=null;stateRead=null;stateResponse=null;positionRead=null;lastPosition=null; }
     public async Task<byte[]?> ReadMapImageAsync(CancellationToken ct = default)
     {
         const int limit = 4 * 1024 * 1024;
@@ -51,7 +62,8 @@ public sealed class WarThunderClient : IDisposable
         catch (HttpRequestException) { return null; }
         catch (IOException) { return null; }
     }
-    private sealed record Reply(WarThunderEndpoint Endpoint, JsonElement? Json);
+    private sealed record Reply(WarThunderEndpoint Endpoint, JsonElement? Json)
+    { public DateTimeOffset Received {get;init;}=DateTimeOffset.UtcNow; }
     private async Task<Reply> Read(string endpoint, string path, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromMilliseconds(1000));
@@ -64,6 +76,7 @@ public sealed class WarThunderClient : IDisposable
             byte[] buffer = new byte[8192]; int count;
             while ((count = await input.ReadAsync(buffer, timeout.Token)) > 0)
             { if (data.Length + count > MaximumBytes) return new(new(endpoint,"oversized",[]), null); data.Write(buffer,0,count); }
+            if(data.Length==0)return new(new(endpoint,"empty_body",[]),null);
             using var document = JsonDocument.Parse(data.ToArray(), new JsonDocumentOptions { MaxDepth = 24 }); var root = document.RootElement;
             bool shape = endpoint == "map_obj.json" ? root.ValueKind == JsonValueKind.Array : root.ValueKind == JsonValueKind.Object;
             if (!shape) return new(new(endpoint,"invalid_schema",[]),null);
@@ -77,8 +90,11 @@ public sealed class WarThunderClient : IDisposable
         catch (IOException) { return new(new(endpoint,"unavailable",[]),null); }
         catch (JsonException) { return new(new(endpoint,"invalid_json",[]),null); }
     }
-    private Task<Reply[]> ReadMetadata(CancellationToken ct) => Task.WhenAll(Read("indicators","indicators",ct),Read("state","state",ct),Read("map_info.json","map_info.json",ct),
-        Read("mission.json","mission.json",ct),Read("hudmsg",$"hudmsg?lastEvt={lastEvent}&lastDmg={lastDamage}",ct));
+    private Task<Reply[]> ReadMetadata(CancellationToken ct,bool includeState=true)
+    {
+        var tasks=new List<Task<Reply>>{Read("indicators","indicators",ct),Read("map_info.json","map_info.json",ct),Read("mission.json","mission.json",ct),Read("hudmsg",$"hudmsg?lastEvt={lastEvent}&lastDmg={lastDamage}",ct)};
+        if(includeState)tasks.Add(Read("state","state",ct));return Task.WhenAll(tasks);
+    }
     public async Task<WarThunderSnapshot> PollAsync(CancellationToken ct = default)
     {
         var metadata = ReadMetadata(ct); var objects = Read("map_obj.json","map_obj.json",ct);
@@ -90,24 +106,34 @@ public sealed class WarThunderClient : IDisposable
     {
         int epoch = Volatile.Read(ref metadataEpoch);
         var cached = Volatile.Read(ref realtimeMetadata);
-        var objects = Read("map_obj.json","map_obj.json",ct);
+        if(positionRead?.IsCompleted==true){lastPosition=await positionRead;positionRead=null;}
+        positionRead??=Read("map_obj.json","map_obj.json",ct);
+        if(stateRead?.IsCompleted==true){stateResponse=await stateRead;stateRead=null;}
+        stateRead??=Read("state","state",ct);
         if (cached == null)
         {
-            var metadata = await ReadMetadata(ct); ct.ThrowIfCancellationRequested();
+            var metadata = await ReadMetadata(ct,false); ct.ThrowIfCancellationRequested();
             if (epoch != Volatile.Read(ref metadataEpoch)) throw new OperationCanceledException(ct);
             Volatile.Write(ref realtimeMetadata,metadata); Interlocked.Exchange(ref metadataUpdatedAt,Stopwatch.GetTimestamp()); cached = metadata;
         }
         else if (Stopwatch.GetElapsedTime(Interlocked.Read(ref metadataUpdatedAt)).TotalMilliseconds >= 500 && metadataRefresh?.IsCompleted != false)
             metadataRefresh = RefreshMetadata(epoch,ct);
-        var position = await objects; ct.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         if (epoch != Volatile.Read(ref metadataEpoch)) throw new OperationCanceledException(ct);
-        return Decode([..cached,position]);
+        if(stateRead?.IsCompleted==true){stateResponse=await stateRead;stateRead=null;}
+        var state=stateResponse??new Reply(new("state","pending",[]),null);
+        if(positionRead?.IsCompleted==true){lastPosition=await positionRead;positionRead=null;}
+        var position=lastPosition is{} recent&&DateTimeOffset.UtcNow-recent.Received<=TimeSpan.FromMilliseconds(350)?recent:new Reply(new("map_obj.json",lastPosition==null?"pending":"stale",[]),null);
+        if(state.Endpoint.State=="available"){lastState=state;if(DateTimeOffset.UtcNow-state.Received>TimeSpan.FromMilliseconds(1500))state=new Reply(new("state","stale",[]),null);}
+        else if(state.Endpoint.State is "timeout" or "unavailable"&&lastState is{} previous&&DateTimeOffset.UtcNow-previous.Received<=TimeSpan.FromMilliseconds(1200))
+            state=previous with{Endpoint=state.Endpoint with{Fields=previous.Endpoint.Fields,Valid=previous.Endpoint.Valid}};
+        return Decode([..cached,state,position]);
     }
     private async Task RefreshMetadata(int epoch,CancellationToken ct)
     {
         try
         {
-            var replies = await ReadMetadata(ct); ct.ThrowIfCancellationRequested();
+            var replies = await ReadMetadata(ct,false); ct.ThrowIfCancellationRequested();
             if (epoch != Volatile.Read(ref metadataEpoch)) return;
             Volatile.Write(ref realtimeMetadata,replies); Interlocked.Exchange(ref metadataUpdatedAt,Stopwatch.GetTimestamp());
         }
@@ -134,7 +160,8 @@ public sealed class WarThunderClient : IDisposable
         }
         int events = Count("events",ref lastEvent), damage = Count("damage",ref lastDamage);
         return new(DateTimeOffset.UtcNow, vehicle, players.Length == 1 ? players[0] : null, objects, nextKey, mapValid,
-            Flag(Root("state"),"valid"),Text(Root("mission.json"),"status"),events,damage,replies.Select(x => x.Endpoint).ToArray(),ParseHudRecords(hud), RawValues(indicators),RawValues(map),RawValues(Root("state")));
+            Flag(Root("state"),"valid"),Text(Root("mission.json"),"status"),events,damage,replies.Select(x => x.Endpoint).ToArray(),ParseHudRecords(hud), RawValues(indicators),RawValues(map),RawValues(Root("state")))
+            { StateTime=replies.First(x=>x.Endpoint.Name=="state").Received,Runways=RunwayApproach.ParseRunways(Root("map_obj.json")), RunwayBounds=RunwayApproach.ParseBounds(map),Airfields=ParseAirfields(Root("map_obj.json")) };
     }
     public static WarThunderMapObject[] ParseObjects(JsonElement? root)
     {
@@ -142,12 +169,21 @@ public sealed class WarThunderClient : IDisposable
         var result = new List<WarThunderMapObject>();
         foreach (var item in root.Value.EnumerateArray().Take(512))
         {
+            if(Text(item,"type")=="airfield")continue; // Runway line geometry has its own parser.
             double? x = Number(item,"x"), y = Number(item,"y");
             if (x is not (>= 0 and <= 1) || y is not (>= 0 and <= 1)) continue;
             double? Direction(string name) { var value = Number(item,name); return value is >= -1.001 and <= 1.001 ? value : null; }
-            result.Add(new(Text(item,"type"),Text(item,"icon"),Text(item,"color"),x.Value,y.Value,Direction("dx"),Direction("dy")));
+            result.Add(new(Text(item,"type"),Text(item,"icon"),Text(item,"color"),x.Value,y.Value,Direction("dx"),Direction("dy")){RawBlink=item.TryGetProperty("blink",out var blink)?blink.GetRawText():null});
         }
         return result.ToArray();
+    }
+    public static MapAirfield[] ParseAirfields(JsonElement? root)
+    {
+        if(root?.ValueKind!=JsonValueKind.Array)return [];
+        return root.Value.EnumerateArray().Take(512).Where(x=>Text(x,"type")=="airfield" &&
+            !(Number(x,"sx")!=null && Number(x,"sy")!=null && Number(x,"ex")!=null && Number(x,"ey")!=null))
+            .Where(x=>Number(x,"x")!=null && Number(x,"y")!=null)
+            .Select(x=>new MapAirfield(Number(x,"x")!.Value,Number(x,"y")!.Value)).Distinct().ToArray();
     }
     public static WarThunderHudEvent[] ParseHudRecords(JsonElement? root)
     {
@@ -161,7 +197,9 @@ public sealed class WarThunderClient : IDisposable
                 if (id?.ValueKind != JsonValueKind.Number || !id.Value.TryGetInt64(out long number) || number < 0 || msg?.ValueKind != JsonValueKind.String) continue;
                 string message = msg.Value.GetString() ?? ""; if (message.Length > 1024) continue;
                 long? stamp = time?.ValueKind == JsonValueKind.Number && time.Value.TryGetInt64(out long t) ? t : null;
-                records.Add(new(channel,number,stamp,message));
+                string weapon=Text(item,"weaponName");if(weapon.Length==0)weapon=Text(item,"weapon");
+                weapon=new string(weapon.Where(c=>!char.IsControl(c)).Take(80).ToArray());
+                records.Add(new(channel,number,stamp,message){Weapon=weapon.Length>0?weapon:null});
             }
         }
         return records.ToArray();
@@ -174,10 +212,13 @@ public sealed class WarThunderClient : IDisposable
         if (item.Channel != "damage" || item.Id < 0 || player.Length is < 1 or > 160) return null;
         string message = NormalizeHudText(item.Message); string prefix = player + " (";
         if (!message.StartsWith(prefix,StringComparison.Ordinal)) return null;
-        const string separator = ") 击毁了 "; int end = message.IndexOf(separator,prefix.Length,StringComparison.Ordinal);
-        if (end < 0) return null;
-        string target = message[(end+separator.Length)..].Trim(); if (target.Length is < 1 or > 160) return null;
-        return new("damage:" + item.Id + ":" + item.ServerTime, target, true);
+        foreach(string separator in new[]{") 击毁了 ",") 击落了 "})
+        {
+            int end = message.IndexOf(separator,prefix.Length,StringComparison.Ordinal);if(end<0)continue;
+            string target = message[(end+separator.Length)..].Trim();if(target.Length is<1 or>160)return null;
+            return new("damage:"+item.Id+":"+item.ServerTime,target,true);
+        }
+        return null;
     }
     // This adapter is used only after explicit visibility/color calibration for the current test drive.
     // No invented source IDs or physical distances; projection stays north-up in map proportions.

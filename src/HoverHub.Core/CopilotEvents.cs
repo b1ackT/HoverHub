@@ -3,13 +3,30 @@
 public sealed record CopilotFact(string Id, string Text);
 public sealed record CopilotContext(string Game, string Mode, string Scope, int ConfirmedKills,
     int? Streak, int RecentWindowSec, int RecentKills, CopilotFact[] Facts, string UserRequest);
-public sealed record CopilotCue(string Id, string Channel, string Text, int Priority, DateTimeOffset Expires);
+public sealed record CopilotCue(string Id, string Channel, string Text, int Priority, DateTimeOffset Expires)
+{
+    public string Locale {get;init;}="zh-CN";
+    public bool PlayerRequest {get;init;}
+    public bool Critical {get;init;}
+    public bool Interruptible {get;init;}=true;
+    public bool RequiresTelemetry {get;init;}
+    public bool RequiresMap {get;init;}
+    public bool MaySpeakInGame {get;init;}
+    public string DedupKey {get;init;}="";
+    public double CooldownSeconds {get;init;}
+    public string PhraseId {get;init;}="";
+    public bool Contextual {get;init;}
+    public string? Caption {get;init;}
+    public string? AudioPath {get;init;}
+    public bool AllowSystemFallback {get;init;}
+}
 
 public sealed class CopilotEvents
 {
     private readonly HashSet<string> seen=[];
     private readonly Queue<DateTimeOffset> kills=[];
     private bool primed;
+    public bool CountKnown=>primed;
     private string map="";
     public int Count { get; private set; }
     public int Streak { get; private set; }
@@ -81,26 +98,77 @@ public sealed class CopilotEvents
 // Latest item per channel, bounded and expiring. No FIFO of stale praise.
 public sealed class CopilotQueue
 {
+    public static bool ShouldPreempt(CopilotCue current,int nextPriority)=>nextPriority>current.Priority&&(nextPriority>=90||nextPriority>=80&&current.Priority<80)&&(current.Interruptible||nextPriority>=100);
+    private readonly object gate=new();
     private readonly Dictionary<string,CopilotCue> pending=[];
-    private DateTimeOffset lastCritical;
-    public int Count=>pending.Count;
-    public int Dropped { get; private set; }
+    private readonly Dictionary<string,TaskCompletionSource<bool>> completion=[];
+    private readonly Dictionary<string,double> last=[];
+    private readonly HashSet<string> cancelled=[];
+    private readonly Dictionary<string,string> playing=[];
+    public bool IsCancelled(string id){lock(gate)return cancelled.Contains(id);}
+    private readonly Func<double> clock;
+    public CopilotQueue(Func<double>? monotonic=null)=>clock=monotonic??(()=>System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency);
+    private double lastCritical=double.NegativeInfinity;
+    private int dropped;
+    public int Count{get{lock(gate)return pending.Count;}}
+    public int Dropped{get{lock(gate)return dropped;}}
+    public int? HighestPriority{get{lock(gate)return pending.Count==0?null:pending.Values.Max(x=>x.Priority);}}
+    public bool Silent {get;set;}
+    public bool CriticalBreaksSilence {get;set;}=true;
+    public void CancelCustomChannels()
+    {
+        lock(gate)foreach(string channel in pending.Keys.Concat(playing.Keys).Where(c=>c.StartsWith("custom:",StringComparison.Ordinal)).Distinct().ToArray())CancelChannel(channel);
+    }
     public void Submit(CopilotCue cue)
     {
-        if(pending.ContainsKey(cue.Channel)) Dropped++;
-        if(!pending.ContainsKey(cue.Channel) && pending.Count>=4)
-        { var low=pending.Values.MinBy(x=>x.Priority)!; pending.Remove(low.Channel); Dropped++; }
-        pending[cue.Channel]=cue;
+        lock(gate)SubmitCore(cue);
+    }
+    private bool SubmitCore(CopilotCue cue)
+    {
+        double now=clock();string key=cue.DedupKey.Length>0?cue.DedupKey:cue.Channel;
+        if(cue.Expires<=DateTimeOffset.UtcNow || !cue.PlayerRequest && last.TryGetValue(key,out var used) && now-used<cue.CooldownSeconds){dropped++;return false;}
+        if(Silent && !cue.PlayerRequest && !(cue.Critical&&CriticalBreaksSilence)){dropped++;return false;}
+        if(pending.TryGetValue(cue.Channel,out var old)){FinishCore(old.Id,false);pending.Remove(cue.Channel);dropped++;}
+        if(pending.Count>=4)
+        {var low=pending.Values.MinBy(x=>x.Priority)!;if(low.Priority>cue.Priority){dropped++;return false;}pending.Remove(low.Channel);FinishCore(low.Id,false);dropped++;}
+        cancelled.Remove(cue.Id);pending[cue.Channel]=cue;last[key]=now;
+        if(last.Count>1024)foreach(var expired in last.OrderBy(x=>x.Value).Take(256).Select(x=>x.Key).ToArray())last.Remove(expired);
+        return true;
+    }
+    public async Task<bool> SubmitTracked(CopilotCue cue,CancellationToken ct)
+    {
+        TaskCompletionSource<bool> done=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock(gate){if(!SubmitCore(cue))return false;completion[cue.Id]=done;}
+        try{return await done.Task.WaitAsync(TimeSpan.FromSeconds(Math.Max(.01,(cue.Expires-DateTimeOffset.UtcNow).TotalSeconds+30)),ct).ConfigureAwait(false);}
+        catch(OperationCanceledException){return false;}catch(TimeoutException){return false;}
+        finally{lock(gate){if(!done.Task.IsCompletedSuccessfully || !done.Task.Result){cancelled.Add(cue.Id);if(cancelled.Count>128)cancelled.Remove(cancelled.First());}if(pending.GetValueOrDefault(cue.Channel)?.Id==cue.Id)pending.Remove(cue.Channel);FinishCore(cue.Id,false);}}
+    }
+    private void FinishCore(string id,bool success){if(completion.Remove(id,out var done))done.TrySetResult(success);}
+    public void Complete(string id,bool success){lock(gate){FinishCore(id,success);foreach(var key in playing.Where(p=>p.Value==id).Select(p=>p.Key).ToArray())playing.Remove(key);}}
+    public void CancelChannel(string channel)
+    {
+        lock(gate)
+        {
+            if(pending.Remove(channel,out var cue)){FinishCore(cue.Id,false);cancelled.Add(cue.Id);}
+            if(playing.Remove(channel,out var id)){cancelled.Add(id);FinishCore(id,false);}
+            while(cancelled.Count>128)cancelled.Remove(cancelled.First());
+        }
+    }
+    public void Prune(DateTimeOffset now,bool telemetryValid,bool suppressContext=false,bool mapValid=true)
+    {
+        lock(gate)foreach(var c in pending.Values.Where(x=>x.Expires<=now || x.RequiresTelemetry&&!telemetryValid || x.RequiresMap&&!mapValid || suppressContext&&x.Contextual || Silent&&!x.PlayerRequest&&!(x.Critical&&CriticalBreaksSilence)).ToArray())
+        {pending.Remove(c.Channel);FinishCore(c.Id,false);dropped++;}
     }
     public CopilotCue? Take(DateTimeOffset now,bool allowPassive,bool microphone,string activity)
     {
-        foreach(var expired in pending.Values.Where(x=>x.Expires<=now).ToArray()) { pending.Remove(expired.Channel); Dropped++; }
+        lock(gate){
+        foreach(var expired in pending.Values.Where(x=>x.Expires<=now).ToArray()) { pending.Remove(expired.Channel);FinishCore(expired.Id,false); dropped++; }
         if(microphone) return null;
-        var next=pending.Values.Where(x=>x.Priority>=80 || allowPassive).OrderByDescending(x=>x.Priority).FirstOrDefault();
+        var next=pending.Values.Where(x=>(x.Priority>=80 || x.PlayerRequest || x.MaySpeakInGame || allowPassive)&&(!Silent||x.PlayerRequest||x.Critical&&CriticalBreaksSilence)).OrderByDescending(x=>x.Priority).FirstOrDefault();
         if(next==null) return null;
         double cooldown=activity=="quiet" ? 4 : activity=="active" ? 1.5 : 2.5;
-        if(next.Priority>=100 && now-lastCritical<TimeSpan.FromSeconds(cooldown)) return null;
-        pending.Remove(next.Channel); if(next.Priority>=100) lastCritical=now; return next;
+        if(next.Priority>=100 && clock()-lastCritical<cooldown) return null;
+        pending.Remove(next.Channel);playing[next.Channel]=next.Id; if(next.Priority>=100) lastCritical=clock(); return next;}
     }
-    public void Clear() => pending.Clear();
+    public void Clear(){lock(gate){pending.Clear();foreach(var id in playing.Values)cancelled.Add(id);playing.Clear();foreach(var c in completion.Values)c.TrySetResult(false);completion.Clear();last.Clear();}}
 }

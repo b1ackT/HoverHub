@@ -1,7 +1,8 @@
 namespace HoverHub.Core;
 
 public sealed record HudNotice(string Id, string Category, string Source, string Title, string Body,
-    int Priority, DateTimeOffset Until, long Sequence);
+    int Priority, DateTimeOffset Until, long Sequence)
+{ public bool Transient {get;init;} }
 
 // One latest value per channel. History lives in InformationCenter, never in an animation queue.
 public sealed class HudPresentation
@@ -22,6 +23,14 @@ public sealed class HudPresentation
     {
         foreach (string key in channels.Where(x => x.Value.Until <= now).Select(x => x.Key).ToArray()) channels.Remove(key);
         return channels.Values.OrderByDescending(x => x.Priority).ThenByDescending(x => x.Sequence).FirstOrDefault();
+    }
+    public HudNotice SubmitFeedback(string source,string title,string body,double seconds,DateTimeOffset now,bool combat=false)
+    {
+        if(!double.IsFinite(seconds)||seconds is<.4 or>3)throw new ArgumentException("即时提示停留范围 0.4–3 秒");
+        var until=now.AddSeconds(seconds);var previous=channels.GetValueOrDefault("feedback");
+        double extra=Math.Max(0,(until-(previous?.Until>now?previous.Until:now)).TotalSeconds);
+        foreach(var p in channels.Where(p=>!p.Value.Transient&&p.Value.Until>now).ToArray())channels[p.Key]=p.Value with{Until=p.Value.Until.AddSeconds(extra)};
+        var notice=new HudNotice(Guid.NewGuid().ToString("N"),combat?"combat-feedback":"feedback",source,title,body,combat?115:105,until,++sequence){Transient=true};channels["feedback"]=notice;return notice;
     }
     public void Remove(string id)
     { foreach (string key in channels.Where(x => x.Value.Id == id).Select(x => x.Key).ToArray()) channels.Remove(key); }
