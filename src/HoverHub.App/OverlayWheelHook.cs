@@ -12,17 +12,20 @@ internal sealed class OverlayWheelHook : IDisposable
     private readonly HookProc callback;
     private readonly Window window;
     private readonly Action<int> zoom;
+    private readonly Func<int,int,int,int,bool>? mouseHandler;
     private nint hook;
     private nint hwnd;
     private uint threadId;
     private volatile bool enabled, disposed;
+    private bool externallyEnabled=true;
+    internal void SetEnabled(bool value){externallyEnabled=value;Update();}
     private readonly Thread inputThread;
-    internal OverlayWheelHook(Window window, Action<int> zoom)
+    internal OverlayWheelHook(Window window, Action<int> zoom,Func<int,int,int,int,bool>? mouseHandler=null)
     {
-        this.window = window; this.zoom = zoom; callback = OnMouse;
+        this.window = window; this.zoom = zoom;this.mouseHandler=mouseHandler; callback = OnMouse;
         window.IsVisibleChanged += VisibilityChanged;
         window.Closed += Closed;
-        inputThread = new Thread(InputLoop) { IsBackground = true, Name = "Ghost mouse input" };
+        inputThread = new Thread(InputLoop) { IsBackground = true, Name = "HoverHub mouse input" };
         inputThread.Start();
         Update();
     }
@@ -31,7 +34,7 @@ internal sealed class OverlayWheelHook : IDisposable
     private void Update()
     {
         hwnd = new WindowInteropHelper(window).Handle;
-        enabled = window.IsVisible && !disposed;
+        enabled = window.IsVisible && !disposed && externallyEnabled;
         if (threadId != 0) PostThreadMessageW(threadId, 0x8001, 0, 0);
     }
     private void InputLoop()
@@ -62,7 +65,12 @@ internal sealed class OverlayWheelHook : IDisposable
     }
     private nint OnMouse(int code, nint message, nint data)
     {
-        if (code >= 0 && message == 0x020A)
+        if(code>=0&&mouseHandler!=null)
+        {
+            var input=Marshal.PtrToStructure<MouseData>(data);
+            try{if((input.Flags&1)==0&&enabled&&!disposed&&mouseHandler((int)message,input.X,input.Y,unchecked((short)(input.Data>>16))))return 1;}catch(InvalidOperationException)when(window.Dispatcher.HasShutdownStarted){}
+        }
+        if (mouseHandler==null && code >= 0 && message == 0x020A)
         {
             var wheel = Marshal.PtrToStructure<MouseData>(data);
             if (HandleWheel(unchecked((short)(wheel.Data >> 16)), (GetAsyncKeyState(0x11) & 0x8000) != 0, wheel.X, wheel.Y)) return 1;

@@ -430,6 +430,68 @@
     ]
   },
   {
+    "id": "combat.going_cold",
+    "category": "event",
+    "priority": 60,
+    "cooldownSeconds": 20,
+    "interruptible": true,
+    "english": [
+      "Going cold.",
+      "Evading.",
+      "Turning."
+    ],
+    "chinese": [
+      "\u8F6C\u51B7\u3002",
+      "\u89C4\u907F\u3002",
+      "\u8F6C\u5411\u8131\u79BB\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": [
+      "combat.battlefield_available"
+    ]
+  },
+  {
+    "id": "combat.going_hot",
+    "category": "event",
+    "priority": 60,
+    "cooldownSeconds": 20,
+    "interruptible": true,
+    "english": [
+      "Going hot.",
+      "Engaging.",
+      "Pushing.",
+      "Let\u0027s get them."
+    ],
+    "chinese": [
+      "\u8F6C\u70ED\u3002",
+      "\u63A5\u654C\u3002",
+      "\u5411\u524D\u538B\u8FDB\u3002",
+      "\u62FF\u4E0B\u4ED6\u4EEC\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": [
+      "combat.battlefield_available"
+    ]
+  },
+  {
+    "id": "nav.winchester",
+    "category": "navigation",
+    "priority": 70,
+    "cooldownSeconds": 0,
+    "interruptible": true,
+    "english": [
+      "Winchester. RTB."
+    ],
+    "chinese": [
+      "\u6E29\u5207\u65AF\u7279\uFF0C\u8FD4\u822A\u3002"
+    ],
+    "available": true,
+    "unavailableReason": "",
+    "requiredFacts": []
+  },
+  {
     "id": "engine.abnormal",
     "category": "warning",
     "priority": 80,

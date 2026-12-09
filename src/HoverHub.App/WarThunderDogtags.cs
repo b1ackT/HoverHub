@@ -28,6 +28,8 @@ public partial class MainWindow
         {
             string key=$"{record.Id}:{record.ServerTime}:{record.Message}";
             if(!killFeedbackSeen.Add(key) || !killFeedbackPrimed)continue;
+            var own=WarThunderClient.NormalizeHudText(preferences.WarThunderPlayerName).Trim();
+            if(own.Length>0&&(WarThunderCombatParser.Parse(record)?.Victim==own||WarThunderCombatParser.ParseStandaloneDeath(record)?.Player==own))OnCombatDeath();
             var cue=combatAccolades.Observe(record,preferences.WarThunderPlayerName);if(cue!=null)ShowCombatFeedback(cue);
         }
         killFeedbackPrimed=true;

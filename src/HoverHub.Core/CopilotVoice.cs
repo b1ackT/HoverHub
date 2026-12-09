@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace HoverHub.Core;
@@ -15,7 +15,7 @@ public sealed class CopilotInteractionState
     public CopilotInteraction Change(AssistanceState? assistance=null,RadioState? radio=null,string reason="用户请求")
     {lock(gate){var a=assistance??state.Assistance;var r=radio??state.Radio;if(a!=state.Assistance||r!=state.Radio)state=new(a,r,state.Revision+1,reason){AssistanceEntered=a==state.Assistance?state.AssistanceEntered:DateTimeOffset.UtcNow,RadioEntered=r==state.Radio?state.RadioEntered:DateTimeOffset.UtcNow};return state;}}
 }
-public enum VoiceCommand { Unknown,Nearby,Status,Fuel,Engine,Airspeed,Altitude,Heading,Position,Warning,Airfield,FlightTime,Kills,Sortie,RTB,Landing,CancelNavigation,Silence,Resume,Repeat,LandingChecklist,PreflightChecklist,ApproachBriefing,Debrief }
+public enum VoiceCommand { Unknown,Nearby,Status,Fuel,Engine,Airspeed,Altitude,Heading,Position,Warning,Airfield,FlightTime,Kills,Sortie,RTB,Landing,CancelNavigation,Silence,Resume,Repeat,LandingChecklist,PreflightChecklist,ApproachBriefing,Debrief,Winchester }
 public sealed record VoiceCommandMatch(VoiceCommand Command,bool Accepted,string Reason);
 public static class LocalVoiceCommandRouter
 {
@@ -28,6 +28,7 @@ public static class LocalVoiceCommandRouter
         [VoiceCommand.Position]=["position report","位置报告","报告位置"], [VoiceCommand.Warning]=["warning check","异常检查","检查告警"],
         [VoiceCommand.Airfield]=["airfield check","机场检查","机场信息"], [VoiceCommand.FlightTime]=["flight time","飞行时间"],
         [VoiceCommand.Kills]=["kill count","击杀数","战果统计"], [VoiceCommand.Sortie]=["sortie report","出击报告"],
+        [VoiceCommand.Winchester]=["winchester","温切斯特","弹药耗尽返航"],
         [VoiceCommand.RTB]=["rtb","return to base","返航","开启返航"], [VoiceCommand.Landing]=["landing","降落","开启降落辅助"],
         [VoiceCommand.CancelNavigation]=["cancel navigation","取消导航","退出导航"], [VoiceCommand.Silence]=["radio silence","无线电静默","保持静默"],
         [VoiceCommand.Resume]=["resume radio","恢复通信","恢复无线电"], [VoiceCommand.Repeat]=["say again","再说一遍","重复播报"],
@@ -39,7 +40,7 @@ public static class LocalVoiceCommandRouter
         if(text.Length>160||!double.IsFinite(confidence))return new(VoiceCommand.Unknown,false,"无效输入");
         string normalized=Normalize(text);var command=Aliases.FirstOrDefault(p=>p.Value.Any(a=>Normalize(a)==normalized)).Key;
         if(command==VoiceCommand.Unknown)return new(command,false,"未匹配本地固定指令；未发送云端");
-        bool mutation=command is VoiceCommand.RTB or VoiceCommand.Landing or VoiceCommand.CancelNavigation or VoiceCommand.Silence or VoiceCommand.Resume;
+        bool mutation=command is VoiceCommand.Winchester or VoiceCommand.RTB or VoiceCommand.Landing or VoiceCommand.CancelNavigation or VoiceCommand.Silence or VoiceCommand.Resume;
         if(!typed && confidence<(mutation?.85:.65))return new(command,false,"识别置信度不足，请重试或使用文本指令");
         return new(command,true,"");
     }
@@ -82,6 +83,9 @@ public sealed class CopilotVoiceBank
         new("flight.long_descent","personality",30,180,true,["We've been descending for a while. Keep an eye on our airspeed and altitude."],["我们已经持续下降一段时间了，留意空速和高度。"]),
         new("flight.steady_cruise","personality",10,300,true,["We've settled into steady flight. I'm here if you need a report.","A quiet cockpit. Let's keep it that way.","You fly. I'll keep the numbers in line."],["我们已经稳定飞行一段时间了，需要时可以叫我汇报。","座舱终于安静了一会儿。希望能多保持一阵。","你负责飞，我负责盯住这些数字。"]),
         new("combat.engaging","event",60,60,true,["Engaging. Stay sharp.","Let's hunt some wild dogs."],["进入交战情境，保持警觉。","来猎几条野狗吧。"]){RequiredFacts=["combat.engaging"]},
+        new("combat.going_cold","event",60,20,true,["Going cold.","Evading.","Turning."],["转冷。","规避。","转向脱离。"]){RequiredFacts=["combat.battlefield_available"]},
+        new("combat.going_hot","event",60,20,true,["Going hot.","Engaging.","Pushing.","Let's get them."],["转热。","接敌。","向前压进。","拿下他们。"]){RequiredFacts=["combat.battlefield_available"]},
+        new("nav.winchester","navigation",70,0,true,["Winchester. RTB."],["温切斯特，返航。"]),
         new("engine.abnormal","warning",80,30,true,["Something's off with the engine readings."],["发动机读数有些不对劲。"]){Available=false,UnavailableReason="缺少已验证机型限制值"},
         new("flight.speed_drop","warning",80,30,true,["Losing speed. Check energy."],["掉速过快，注意能量。"]),
         new("flight.high_g","warning",80,30,true,["Over G!"],["过载！"]),
@@ -140,7 +144,7 @@ public sealed class CopilotVoiceBank
         var choices=locale=="en-US"?p.English:p.Chinese;string text;
         lock(recent){var available=choices.Where(x=>x!=recent.GetValueOrDefault(id)).ToArray();text=(available.Length>0?available:choices)[Random.Shared.Next(available.Length>0?available.Length:choices.Length)];recent[id]=text;}
         return new(Guid.NewGuid().ToString("N"),"phrase:"+id,text,request?70:p.Priority,now.AddSeconds(12))
-        {Locale=locale,PlayerRequest=request,Critical=p.Category=="critical",Interruptible=p.Interruptible,CooldownSeconds=request?0:p.CooldownSeconds,DedupKey=id,MaySpeakInGame=p.Priority>=30,RequiresTelemetry=id.StartsWith("fuel.")||id.StartsWith("flight.")||id=="combat.engaging",PhraseId=id,Contextual=p.Category=="personality"||id is "flight.climb" or "flight.cruise" or "flight.descent"};
+        {Locale=locale,PlayerRequest=request,Critical=p.Category=="critical",Interruptible=p.Interruptible,CooldownSeconds=request?0:p.CooldownSeconds,DedupKey=id,MaySpeakInGame=p.Priority>=30,RequiresTelemetry=id.StartsWith("fuel.")||id.StartsWith("flight.")||id.StartsWith("combat."),RequiresMap=id is "combat.going_hot" or "combat.going_cold",PhraseId=id,Contextual=p.Category=="personality"||id is "flight.climb" or "flight.cruise" or "flight.descent"};
     }
 }
 

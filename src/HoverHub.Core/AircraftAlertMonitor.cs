@@ -1,4 +1,4 @@
-namespace HoverHub.Core;
+﻿namespace HoverHub.Core;
 
 /// <summary>User reminder thresholds, never claimed to be certified aircraft limits.</summary>
 public sealed record AircraftAlertProfile
@@ -23,11 +23,15 @@ public sealed record AircraftAlertProfile
     public double AfterburnerThrottle {get;init;}=101;
     public double ManeuverGDelta {get;init;}=2.5;
     public double ManeuverRate {get;init;}=15;
+    public double EngagementMinAbsG {get;init;}=4;
+    public double EngagementTurnDegrees {get;init;}=60;
+    public double EngagementWindow {get;init;}=8;
     public static string[] Validate(AircraftAlertProfile p)
     {
         var errors=new List<string>();
         void Range(string name,double? value,double min,double max){if(value is double v&&(!double.IsFinite(v)||v<min||v>max))errors.Add(name+" 范围 "+min+"–"+max);}
         Range("最大 IAS",p.MaxIas,1,5000);Range("最低 IAS",p.MinIas,1,5000);Range("最大 Mach",p.MaxMach,.1,10);Range("迎角提醒",p.MaxAoa,1,90);Range("油温",p.MaxOilC,1,2000);Range("water temp",p.MaxWaterC,1,3000);Range("正过载",p.HighG,1.1,30);Range("负过载",p.NegativeG,-30,-.1);
+        Range("交战绝对过载",p.EngagementMinAbsG,2,15);Range("交战转向角",p.EngagementTurnDegrees,60,120);Range("机动观察窗口",p.EngagementWindow,3,12);
         Range("加力油门阈值",p.AfterburnerThrottle,100,150);Range("机动 G 偏差",p.ManeuverGDelta,.5,15);Range("机动角速度",p.ManeuverRate,1,360);
         Range("掉速速率",p.SpeedDropRate,5,100);Range("累计掉速",p.SpeedDropLoss,20,500);Range("掉速观察窗口",p.SpeedDropWindow,2,12);
         Range("最低海拔提醒",p.MinAltitudeMsl,-500,20000);Range("最大下降率",p.MaxSinkRate,5,300);Range("起落架速度",p.MaxGearIas,50,2000);Range("襟翼速度",p.MaxFlapIas,50,2000);

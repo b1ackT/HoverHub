@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 namespace HoverHub.Core;
 
 public enum BoardType { Boolean,Number,Text }
@@ -54,6 +54,13 @@ public sealed class BlackboardRegistry
         Add("flight.phase_seconds",BoardType.Number,"当前推测阶段持续时间","s","单调时钟；未知阶段或遥测失效为 Unknown。");Add("flight.climb_seconds",BoardType.Number,"连续爬升时间","s","已知非爬升阶段为 0；阶段未知或遥测失效为 Unknown。");
         Add("flight.angular_rate",BoardType.Number,"机体合角速度","°/s","Wx/Wy/Wz 三个显式角速度分量的模长，不推测各轴朝向。");Add("flight.maneuvering",BoardType.Boolean,"大幅机动（估计）");
         Add("aircraft.max_throttle",BoardType.Number,"已返回发动机最高油门指令","%");Add("aircraft.boost_requested",BoardType.Boolean,"增推／WEP 指令估计");Add("aircraft.afterburner_requested",BoardType.Boolean,"已核对机型的加力指令估计");
+        Add("flight.pitch",BoardType.Number,"机体俯仰","°","姿态仪约定转换；缺失时不伪造垂直转向。");
+        Add("combat.turn_degrees",BoardType.Number,"机动窗口内转向幅度","°");Add("combat.maneuver_direction",BoardType.Text,"大幅机动方向");
+        Add("combat.aspect",BoardType.Text,"战场方向子状态","","Unknown/Inbound/Outbound/Hot/Cold/Transiting；按用户机场中点规则推算，不确认敌情。");
+        Add("combat.battlefield_available",BoardType.Boolean,"战场方向几何可用");Add("combat.battlefield_reason",BoardType.Text,"战场方向判定依据");
+        foreach(string axis in new[]{"x","y"}){Add("combat.battlefield_"+axis,BoardType.Number,"估计战场中心 "+axis,"m");Add("combat.home_"+axis,BoardType.Number,"出生侧参考机场 "+axis,"m");Add("combat.opposite_"+axis,BoardType.Number,"最远参考机场 "+axis,"m");}
+        Add("combat.battlefield_distance",BoardType.Number,"距估计战场中心","m");Add("combat.battlefield_track_error",BoardType.Number,"实际航迹与战场方向夹角","°");
+        Add("mission.phase",BoardType.Text,"任务状态","","ENTRY / CLIMBING / ENGAGING / RTB / DEAD");Add("mission.phase_reason",BoardType.Text,"任务状态原因");Add("session.dead",BoardType.Boolean,"本人死亡等待重生");Add("copilot.rtb_reason",BoardType.Text,"返航原因","","Winchester 仅使用用户明确确认，不从机炮余量推断全部武器。");
         Add("combat.engaging",BoardType.Boolean,"Engaging 情境（估计）");Add("combat.engaging_seconds",BoardType.Number,"Engaging 持续时间","s");Add("combat.engaging_reason",BoardType.Text,"Engaging 判定依据");
         foreach(var (key,name,unit) in new[]{("gear","起落架","%"),("flaps","襟翼","%"),("fuel","燃油质量","kg"),("fuel_percent","燃油比例","%")})Add("aircraft."+key,BoardType.Number,name,unit);
         Add("aircraft.airbrake",BoardType.Number,"减速板开度","%");

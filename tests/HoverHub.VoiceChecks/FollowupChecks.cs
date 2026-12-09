@@ -1,4 +1,4 @@
-using HoverHub.Core;
+﻿using HoverHub.Core;
 internal static class FollowupChecks
 {
     internal static void Run()
@@ -6,6 +6,7 @@ internal static class FollowupChecks
         void Check(bool c,string m){if(!c)throw new Exception(m);}
         var now=DateTimeOffset.UtcNow;var cue=new CopilotCue("a","a","a",30,now.AddSeconds(20));
         Check(!CopilotQueue.ShouldPreempt(cue,70)&&CopilotQueue.ShouldPreempt(cue,80)&&!CopilotQueue.ShouldPreempt(cue with{Priority=80},80),"Routine speech interrupted current speech");
+        double monotonic=0;var finishQueue=new CopilotQueue(()=>monotonic);var over=new CopilotCue("over","aircraft:high_g","Over G!",80,now.AddSeconds(10));finishQueue.Submit(over);finishQueue.Take(now,false,false,"natural");finishQueue.CancelPendingChannel("aircraft:high_g");Check(!finishQueue.IsCancelled(over.Id),"Brief G recovery chopped an already playing warning");finishQueue.Complete(over.Id,true);monotonic=2;finishQueue.Submit(over with{Id="queued"});finishQueue.CancelPendingChannel("aircraft:high_g");Check(finishQueue.Count==0,"Recovered pending G warning survived");
         var entry=new InformationEntry{Category="system",Source="ChatGPT",Title="Private title",Body="Secret body",Created=now,Level="basic"};
         Check(NotificationSpeech.Build(entry,false,"en-US",now) is{} n&&!n.Text.Contains("Private")&&!n.Text.Contains("Secret"),"Notification privacy ignored");Check(NotificationSpeech.Build(entry,true,"en-US",now)!.Text.Contains("Secret"),"Enabled message body omitted");entry.Level="ignore";Check(NotificationSpeech.Build(entry,true,"en-US",now)==null,"Ignored notice read");
         WarThunderSnapshot S(double x,double t)=>new(now.AddSeconds(t),new(true,"plane","air",null,null,null,null,null),new("aircraft","Player","",x,.5,1,0),[new("respawn_base_fighter","respawn_base_fighter","",.5,.5,null,null)],"map",true,true,"running",0,0,[new("state","available",[])],[]){RunwayBounds=new(0,0,10000,20000)};

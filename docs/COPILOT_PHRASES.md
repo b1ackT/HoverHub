@@ -1,6 +1,6 @@
 # Copilot 全部播报台词清单
 
-由实际 Voice Bank 导出，2026-12-09。包含全部变体、禁用项及动态报告模板。
+由实际 Voice Bank 导出，2026-12-10。包含全部变体、禁用项及动态报告模板。
 
 “可用”表示可在行为树／本地指令中选用，不等于每条都会默认自动触发。英文固定录音使用独立英式男声 George；中文和动态数值默认回退 Windows 语音。严格录音模式不合成缺少录音的文本，只显示字幕。
 
@@ -34,6 +34,9 @@
 | flight.long_descent | 我们已经持续下降一段时间了，留意空速和高度。 | We've been descending for a while. Keep an eye on our airspeed and altitude. | 可用 | 30 / 180s |
 | flight.steady_cruise | 我们已经稳定飞行一段时间了，需要时可以叫我汇报。<br>座舱终于安静了一会儿。希望能多保持一阵。<br>你负责飞，我负责盯住这些数字。 | We've settled into steady flight. I'm here if you need a report.<br>A quiet cockpit. Let's keep it that way.<br>You fly. I'll keep the numbers in line. | 可用 | 10 / 300s |
 | combat.engaging | 进入交战情境，保持警觉。<br>来猎几条野狗吧。 | Engaging. Stay sharp.<br>Let's hunt some wild dogs. | 可用 | 60 / 60s |
+| combat.going_cold | 转冷。<br>规避。<br>转向脱离。 | Going cold.<br>Evading.<br>Turning. | 可用 | 60 / 20s |
+| combat.going_hot | 转热。<br>接敌。<br>向前压进。<br>拿下他们。 | Going hot.<br>Engaging.<br>Pushing.<br>Let's get them. | 可用 | 60 / 20s |
+| nav.winchester | 温切斯特，返航。 | Winchester. RTB. | 可用 | 70 / 0s |
 | engine.abnormal | 发动机读数有些不对劲。 | Something's off with the engine readings. | 禁用：缺少已验证机型限制值 | 80 / 30s |
 | flight.speed_drop | 掉速过快，注意能量。 | Losing speed. Check energy. | 可用 | 80 / 30s |
 | flight.high_g | 过载！ | Over G! | 可用 | 80 / 30s |
@@ -241,4 +244,4 @@
 - 燃油百分比相对 Mfuel0，不代表油箱容量。温度、速度和失速风险按当前机型的用户阈值判断；没有配置就不伪造。
 - 没有可靠数据的接地质量、导弹分类与出击边界继续保留禁用。
 
-共 164 个 ID；145 个可用 ID；可用英文变体 151 条。
+共 167 个 ID；148 个可用 ID；可用英文变体 159 条。

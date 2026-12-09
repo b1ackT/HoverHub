@@ -81,6 +81,10 @@ internal sealed class MorphChecks : Application
         app.Resources = (ResourceDictionary)XamlReader.Parse(new XElement(ns + "ResourceDictionary", new XAttribute(XNamespace.Xmlns + "x", "http://schemas.microsoft.com/winfx/2006/xaml"), source.Root!.Element(ns + "Application.Resources")!.Elements()).ToString());
         app.Run();
     }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct WheelRect{public int Left,Top,Right,Bottom;public int Width=>Right-Left;public int Height=>Bottom-Top;}
+    [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="GetWindowRect")]
+    private static extern bool NativeWheelRect(nint hwnd,out WheelRect rect);
     protected override async void OnStartup(StartupEventArgs e)
     {
         string originalData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HoverHub");
@@ -146,12 +150,29 @@ internal sealed class MorphChecks : Application
                 void Feed(WarThunderHudEvent item)=>process.Invoke(window,[new WarThunderSnapshot(DateTimeOffset.UtcNow,new(false,"","",null,null,null,null,null),null,[],"combat-test",false,false,"running",0,1,[new("hudmsg","available",[])],[item])]);
                 Feed(kill);Feed(kill with{Id=2,ServerTime=20});Feed(kill with{Id=2,ServerTime=20});var counter=Get<CombatAccoladeTracker>("combatAccolades");Check(counter.ObservedStreak==1,"Historical/duplicate kill changed rating");Feed(kill with{Id=3,ServerTime=25});Check(counter.RapidKills==2,"Host did not rate rapid kills");
                 Feed(kill with{Id=4,ServerTime=27,Message="Enemy (Su-30SM2) 击落了 Pilot (F-15E)"});Check(counter.ObservedStreak==0&&counter.StreakStartKnown,"Host ignored own death");
+                Check(Get<bool>("combatDead")&&!fx.IsVisible,"Own death did not immediately hide combat feedback");
+                Check(Get<HudPresentation>("hudPresentation").Current(DateTimeOffset.UtcNow)?.Transient!=true,"Death retained active HUD feedback");
                 Get<CancellationTokenSource>("lifetime").Cancel();await Task.Delay(250);Preference("CopilotEnabled",true);Preference("CopilotVoiceLocale","en-US");var queue=Get<CopilotQueue>("copilotQueue");queue.Clear();var registry=BlackboardRegistry.Flight();var now=DateTimeOffset.UtcNow;
                 BoardSnapshot G(double t,double g)=>registry.Snapshot(now.AddSeconds(t),("telemetry.valid",true,"test",BoardValidity.Valid),("aircraft.type","test","test",BoardValidity.Valid),("flight.load",g,"test",BoardValidity.Valid));
                 var observe=typeof(MainWindow).GetMethod("ObserveAircraftAlerts",BindingFlags.Instance|BindingFlags.NonPublic)!;
                 observe.Invoke(window,[G(0,8),0d]);observe.Invoke(window,[G(.6,8),.6d]);
                 var over=queue.Take(DateTimeOffset.UtcNow,true,false,"natural");Check(over?.Text=="Over G!","Over G voice not submitted");queue.Complete(over!.Id,true);observe.Invoke(window,[G(1,1),1d]);
                 Check(queue.Count==0,"G recovery speech still queued");
+                Check(queue.Count==0,"Unexpected automatic voice before maneuver test");
+                BoardSnapshot Turn(double t,double heading)=>registry.Snapshot(now.AddSeconds(t),("telemetry.valid",true,"test",BoardValidity.Valid),("aircraft.type","jet","test",BoardValidity.Valid),("flight.load",5d,"test",BoardValidity.Valid),("flight.heading",heading,"test",BoardValidity.Valid),("flight.pitch",0d,"test",BoardValidity.Valid),("flight.tas",600d,"test",BoardValidity.Valid));
+                for(int i=0;i<=8;i++)observe.Invoke(window,[Turn(2+i*.2,i*10),2+i*.2]);
+                Check(queue.Take(DateTimeOffset.UtcNow,true,false,"natural")?.PhraseId=="combat.engaging","Engaging depended on paused behavior tree");queue.Clear();
+                await Call("copilot.voice.command",new{text="winchester"});Check((await Call("copilot.voice.state")).GetProperty("interaction").GetProperty("assistance").GetInt32()==1,"Winchester did not enter RTB");
+                Preference("CopilotCommandWheel",true);typeof(MainWindow).GetMethod("RefreshCommandWheelInput",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,null);
+                Field("wheelChordHeld").SetValue(window,1);Field("wheelCancelled").SetValue(window,false);
+                typeof(MainWindow).GetMethod("BeginCommandWheel",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[200,200]);Get<System.Windows.Threading.DispatcherTimer>("commandWheelTimer").Stop();
+                var wheel=Get<Window>("commandWheelWindow");Check(wheel.IsVisible&&!wheel.ShowActivated&&!wheel.IsHitTestVisible,"Wheel can activate or block game mouse");
+                var model=(VoiceCommandWheel)wheel.GetType().GetField("Model",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(wheel)!;model.Move(0,-145);wheel.GetType().GetMethod("Refresh",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(wheel,null);wheel.UpdateLayout();
+                var wheelImage=new RenderTargetBitmap(460,460,96,96,PixelFormats.Pbgra32);wheelImage.Render(wheel);var wheelPng=new PngBitmapEncoder();wheelPng.Frames.Add(BitmapFrame.Create(wheelImage));using(var stream=File.Create(Path.Combine(images,"command-wheel.png")))wheelPng.Save(stream);
+                var release=typeof(MainWindow).GetMethod("ReleaseCommandWheel",BindingFlags.Instance|BindingFlags.NonPublic)!;var beforeCommand=Get<string>("lastWheelCommand");release.Invoke(window,[200,200,false]);Check(!wheel.IsVisible&&Get<string>("lastWheelCommand")==beforeCommand,"Cancelled wheel executed command");
+                typeof(MainWindow).GetMethod("BeginCommandWheel",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[200,200]);Get<System.Windows.Threading.DispatcherTimer>("commandWheelTimer").Stop();
+                var helper=new System.Windows.Interop.WindowInteropHelper(wheel);NativeWheelRect(helper.Handle,out var wheelBounds);
+                release.Invoke(window,[wheelBounds.Left+wheelBounds.Width/2,wheelBounds.Top+wheelBounds.Height/2-(int)(145*wheelBounds.Width/460d),true]);Check(Get<string>("lastWheelCommand")=="Status"&&!wheel.IsVisible,"Selected wheel command not dispatched exactly on release");
                 Console.WriteLine("PASS WPF feedback: shared capsule, short lifetime despite hover/scroll, notification history isolation/restoration, no-focus click-through kill effect, expiry, Over G and no recovery speech.");return;
             }
             if(authoringOnly)

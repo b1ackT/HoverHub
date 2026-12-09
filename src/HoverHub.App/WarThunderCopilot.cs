@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -41,7 +41,7 @@ public partial class MainWindow
         UpdateCopilotControls();
     }
     private void ResetCopilotSession()
-    { CancelCopilotWork(); copilotEvents.Reset();Volatile.Write(ref confirmedVoiceKills,0);Volatile.Write(ref confirmedVoiceKillsKnown,false); UpdateCopilotControls(); }
+    { Interlocked.Increment(ref combatSortieReset);CancelCopilotWork(); copilotEvents.Reset();Volatile.Write(ref confirmedVoiceKills,0);Volatile.Write(ref confirmedVoiceKillsKnown,false); UpdateCopilotControls(); }
     private void CancelCopilotWork()
     {
         copilotEpoch++; copilotCloudCancellation?.Cancel(); copilotSpeechCancellation?.Cancel(); copilotMicRelease?.Cancel();
@@ -53,7 +53,7 @@ public partial class MainWindow
         var cue=copilotEvents.Apply(snapshot,preferences.WarThunderPlayerName,DateTimeOffset.UtcNow);
         Volatile.Write(ref confirmedVoiceKills,copilotEvents.Count);
         Volatile.Write(ref confirmedVoiceKillsKnown,copilotEvents.CountKnown);
-        if(cue!=null)
+        if(cue!=null&&!Volatile.Read(ref combatDead))
         {
             voiceEvents.Publish("OnKillConfirmed",DateTimeOffset.UtcNow);
             if(!preferences.CopilotEnabled)return;
@@ -72,11 +72,12 @@ public partial class MainWindow
     {
         if(closing || !preferences.CopilotEnabled) return;
         var now=DateTimeOffset.UtcNow; bool game=CopilotGameForeground();
-        bool live=behaviorSnapshot?.Bool("telemetry.valid")==true && now-behaviorSnapshot.Time<TimeSpan.FromSeconds(2);
-        var mapInput=Volatile.Read(ref behaviorInput);bool mapValid=mapInput.Connected&&mapInput.Telemetry is{OwnPositionAvailable:true,RunwayBounds.Valid:true} ms&&now-ms.Time<TimeSpan.FromSeconds(1.5);bool engaging=behaviorSnapshot?.Bool("combat.engaging")==true;copilotQueue.Prune(now,live,engaging,mapValid);
+        bool live=!Volatile.Read(ref combatDead)&&behaviorSnapshot?.Bool("telemetry.valid")==true && now-behaviorSnapshot.Time<TimeSpan.FromSeconds(2);
+        var mapInput=Volatile.Read(ref behaviorInput);bool mapValid=!Volatile.Read(ref combatDead)&&mapInput.Connected&&mapInput.Telemetry is{OwnPositionAvailable:true,RunwayBounds.Valid:true} ms&&now-ms.Time<TimeSpan.FromSeconds(1.5);bool engaging=behaviorSnapshot?.Bool("combat.engaging")==true;copilotQueue.Prune(now,live,engaging,mapValid);
         if(engaging&&copilotSpeaking is{Contextual:true})copilotSpeechCancellation?.Cancel();
         if(Volatile.Read(ref voiceSessionEnded)&&copilotSpeaking is{PlayerRequest:false})copilotSpeechCancellation?.Cancel();
         if(copilotSpeaking is{} playing && (playing.Expires<=now || copilotQueue.IsCancelled(playing.Id) || playing.RequiresTelemetry&&!live || playing.RequiresMap&&!mapValid || !playing.PlayerRequest&&voiceInteraction.Current.Radio==RadioState.Silent&&!(playing.Critical&&preferences.CopilotCriticalBreaksSilence) || copilotQueue.HighestPriority is int priority&&CopilotQueue.ShouldPreempt(playing,priority)))copilotSpeechCancellation?.Cancel();
+        if(Volatile.Read(ref combatDead)&&copilotSpeaking is{PlayerRequest:false})copilotSpeechCancellation?.Cancel();
         bool ptt=preferences.CopilotMicEnabled && game && (CopilotKeyDown(0x11)&0x8000)!=0 && (CopilotKeyDown(0x12)&0x8000)!=0 && (CopilotKeyDown(0x56)&0x8000)!=0;
         if(ptt && !copilotListening) _=BeginCopilotPtt();
         if(!ptt && copilotGlobalPtt) copilotMicRelease?.Cancel();
@@ -88,7 +89,7 @@ public partial class MainWindow
         { copilotSpeechCancellation?.Cancel(); return; }
         if(copilotSpeechTask is not { IsCompleted: false })
         {
-            var cue=copilotQueue.Take(now,passive,copilotListening,preferences.CopilotActivity);
+            var cue=copilotQueue.Take(now,passive,copilotListening,preferences.CopilotActivity,Volatile.Read(ref combatDead));
             if(cue!=null) copilotSpeechTask=SpeakCopilot(cue);
         }
         if(passive && copilotQueue.Count==0 && copilotSpeechTask is not { IsCompleted:false } && copilotPendingReviewUntil>now)
@@ -203,7 +204,7 @@ public partial class MainWindow
     private void CopilotEnableClick(object sender,RoutedEventArgs e)
     {
         preferences.CopilotEnabled=!preferences.CopilotEnabled; ResetCopilotSession();
-        if(preferences.CopilotEnabled) copilotTimer.Start(); else{copilotTimer.Stop();Volatile.Write(ref behaviorEnabled,false);behaviorRuntime?.Pause();} preferences.Save(); UpdateWarThunderPanel(); UpdateCopilotControls();
+        if(preferences.CopilotEnabled) copilotTimer.Start(); else{copilotTimer.Stop();Volatile.Write(ref behaviorEnabled,false);behaviorRuntime?.Pause();} preferences.Save();RefreshCommandWheelInput(); UpdateWarThunderPanel(); UpdateCopilotControls();
     }
     private void CopilotMuteClick(object sender,RoutedEventArgs e)
     { preferences.CopilotMuted=!preferences.CopilotMuted; CancelCopilotWork(); preferences.Save(); UpdateCopilotControls(); UpdateWarThunderPanel(); }
@@ -257,7 +258,7 @@ public partial class MainWindow
         window.Show();
     }
     private void CleanupCopilot()
-    { copilotTimer.Stop(); CancelCopilotWork();combatFeedbackWindow?.Close(); copilotSettings?.Close();if(flightRecorder!=null)_=flightRecorder.DisposeAsync(); }
+    { DisposeCommandWheel();copilotTimer.Stop(); CancelCopilotWork();combatFeedbackWindow?.Close(); copilotSettings?.Close();if(flightRecorder!=null)_=flightRecorder.DisposeAsync(); }
     private void RegisterCopilotCommands()
     {
         router.Register("copilot.voice.test","测试当前语言的本地语音",(r,ct)=>OnUi(r,()=>{QueueCopilotSpeechTest();return CommandResult.Ok(r,"语音测试已提交");},ct));

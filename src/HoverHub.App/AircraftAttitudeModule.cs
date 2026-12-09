@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -31,6 +31,7 @@ public partial class MainWindow
     }
     private void UpdateAircraftAttitude(WarThunderSnapshot? s)
     {
+        if(Volatile.Read(ref combatDead)){SuspendAircraftAttitude();return;}
         if(attitudeShow.IsChecked!=true)return;
         attitudeWindow??=new AircraftAttitudeWindow();attitudeWindow.CameraMode=attitudeCamera.SelectedIndex;
         if(!warThunderEnabled || s==null || !s.Vehicle.Valid || s.Vehicle.Army=="tank" || DateTimeOffset.UtcNow-s.Time>TimeSpan.FromMilliseconds(1500))

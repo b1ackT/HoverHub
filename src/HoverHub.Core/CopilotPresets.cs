@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 namespace HoverHub.Core;
 public static class CopilotPresets
 {
@@ -24,7 +24,7 @@ public static class CopilotPresets
             branches.Add(N(BehaviorNodeType.OnKillConfirmed,"确认战果",null,Say("combat.confirmed")));
             branches.Add(N(BehaviorNodeType.Sequence,"巡航情境反馈",null,N(BehaviorNodeType.StateEquals,"已持续确认的推测巡航",new{variable="flight.phase",@operator="Equal",value="Cruise"}),N(BehaviorNodeType.Cooldown,"低频反馈",new{seconds=180},Say("flight.cruise"))));
         }
-        if(name is "Cockpit Companion" or "Engaging")branches.Add(N(BehaviorNodeType.Sequence,"Engaging · 大幅机动＋加力指令",null,N(BehaviorNodeType.Duration,"交战情境持续确认",new{seconds=1},N(BehaviorNodeType.Condition,"Engaging 估计成立",new{variable="combat.engaging",@operator="IsTrue"})),N(BehaviorNodeType.Cooldown,"交战台词间隔",new{seconds=60},N(BehaviorNodeType.Parallel,"HUD＋语音反馈",new{policy="All"},N(BehaviorNodeType.Action,"Engaging",new{action="ShowFeedback",text="Engaging · 大幅机动＋已核对加力"}),Say("combat.engaging")))));
+        if(name is "Flight Assistant" or "Cockpit Companion" or "Engaging")branches.Add(N(BehaviorNodeType.Sequence,"Engaging · 大过载＋超过 60° 大幅转向",null,N(BehaviorNodeType.Duration,"交战情境持续确认",new{seconds=1},N(BehaviorNodeType.Condition,"Engaging 估计成立",new{variable="combat.engaging",@operator="IsTrue"})),N(BehaviorNodeType.Cooldown,"交战台词间隔",new{seconds=60},N(BehaviorNodeType.Parallel,"HUD＋语音反馈",new{policy="All"},N(BehaviorNodeType.Action,"Engaging",new{action="ShowFeedback",text="Engaging · 大过载＋大幅转向"}),Say("combat.engaging")))));
         if(name=="Map Explorer")branches.Add(N(BehaviorNodeType.OnMapChanged,"地图变化",null,N(BehaviorNodeType.Action,"记录地图标记",new{action="SaveSample"})));
         N(BehaviorNodeType.Root,"Copilot V0.3",null,N(BehaviorNodeType.Parallel,"独立监控分支",new{policy="Monitor"},branches.ToArray()));
         int y=0;void Layout(BehaviorNode n,int depth){foreach(var c in n.Children)Layout(d.Nodes.First(x=>x.Id==c),depth+1);n.Position=new(){X=depth*250+20,Y=n.Children.Count==0?y++*120+20:n.Children.Average(c=>d.Nodes.First(x=>x.Id==c).Position.Y)};}

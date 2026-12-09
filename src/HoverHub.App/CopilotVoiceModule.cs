@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -47,6 +47,8 @@ public partial class MainWindow
         var input=new TextBox{ToolTip="本地固定指令，不发送云端",Margin=new Thickness(0,6,0,6)};body.Children.Add(input);
         var result=new TextBlock{TextWrapping=TextWrapping.Wrap};var submit=new Button{Content="执行本地指令"};submit.Click+=(_,_)=>result.Text=ExecuteLocalVoice(input.Text,1,true);body.Children.Add(submit);body.Children.Add(result);
         var commands=new ComboBox{ItemsSource=LocalVoiceCommandRouter.Aliases.Values.Select(x=>x[0]).ToArray(),Margin=new Thickness(0,6,0,6)};commands.SelectionChanged+=(_,_)=>input.Text=commands.SelectedItem?.ToString()??"";body.Children.Add(commands);
+        InitializeCommandWheel(body);
+        InitializeCombatTactics(body);
         InitializeAircraftAlerts(body);
         InitializeFeedbackControls(body);
         InitializeRecordedVoice(body);
@@ -63,9 +65,10 @@ public partial class MainWindow
         string locale=preferences.CopilotVoiceLocale;var now=DateTimeOffset.UtcNow;CopilotCue? cue=null;
         switch(match.Command)
         {
-            case VoiceCommand.RTB:voiceInteraction.Change(AssistanceState.RTB);behaviorMode="rtb";cue=voiceBank.Create("navigation.rtb",locale,now,true);break;
+            case VoiceCommand.Winchester:combatRtbReason="Winchester（用户确认弹药耗尽）";voiceInteraction.Change(AssistanceState.RTB,reason:combatRtbReason);behaviorMode="rtb";cue=voiceBank.Create("nav.winchester",locale,now,true);break;
+            case VoiceCommand.RTB:combatRtbReason="用户请求返航";voiceInteraction.Change(AssistanceState.RTB);behaviorMode="rtb";cue=voiceBank.Create("navigation.rtb",locale,now,true);break;
             case VoiceCommand.Landing:voiceInteraction.Change(AssistanceState.Landing);behaviorMode="landing";cue=voiceBank.Create("navigation.landing",locale,now,true);break;
-            case VoiceCommand.CancelNavigation:voiceInteraction.Change(AssistanceState.Normal);behaviorMode="normal";runwayShow.IsChecked=false;cue=voiceBank.Create("navigation.cancel",locale,now,true);break;
+            case VoiceCommand.CancelNavigation:combatRtbReason="";voiceInteraction.Change(AssistanceState.Normal);behaviorMode="normal";runwayShow.IsChecked=false;cue=voiceBank.Create("navigation.cancel",locale,now,true);break;
             case VoiceCommand.Silence:voiceInteraction.Change(radio:RadioState.Silent);copilotSpeechCancellation?.Cancel();cue=voiceBank.Create("radio.silent",locale,now,true);break;
             case VoiceCommand.Resume:voiceInteraction.Change(radio:RadioState.Active);cue=voiceBank.Create("radio.active",locale,now,true);break;
             case VoiceCommand.Repeat:
@@ -75,15 +78,16 @@ public partial class MainWindow
                 cue=new(Guid.NewGuid().ToString("N"),"request:"+match.Command,answer,70,now.AddSeconds(15)){Locale=locale,PlayerRequest=true,RequiresTelemetry=Volatile.Read(ref behaviorSnapshot)?.Bool("telemetry.valid")==true && match.Command is not(VoiceCommand.Sortie or VoiceCommand.Debrief or VoiceCommand.Kills or VoiceCommand.FlightTime)};break;
         }
         copilotQueue.Silent=voiceInteraction.Current.Radio==RadioState.Silent;copilotQueue.CriticalBreaksSilence=preferences.CopilotCriticalBreaksSilence;
-        if(match.Command is VoiceCommand.RTB or VoiceCommand.Landing)
+        if(match.Command is VoiceCommand.RTB or VoiceCommand.Landing or VoiceCommand.Winchester)
         {
-            if(Volatile.Read(ref behaviorSnapshot)?.Bool("navigation.available")==true){runwayShow.IsChecked=true;UpdateRunwayApproach(warThunderSnapshot);if(cue!=null)cue=cue with{Text=cue.Text+(locale=="en-US"?" Airfield ownership is unverified; please confirm the selected destination.":"机场归属未核实，请确认所选目标。")};}
-            else if(cue!=null)cue=cue with{Text=cue.Text+(locale=="en-US"?" Navigation data is unavailable; the request remains selected.":"导航数据不可用，已保留请求状态。")};
+            if(Volatile.Read(ref behaviorSnapshot)?.Bool("navigation.available")==true){runwayShow.IsChecked=true;UpdateRunwayApproach(warThunderSnapshot);if(cue!=null)cue=cue with{Caption=cue.Text+(locale=="en-US"?" Airfield ownership is unverified; please confirm the selected destination.":"机场归属未核实，请确认所选目标。")};}
+            else if(cue!=null)cue=cue with{Caption=cue.Text+(locale=="en-US"?" Navigation data is unavailable; the request remains selected.":"导航数据不可用，已保留请求状态。")};
         }
-        if(cue==null)return "没有可用台词。";copilotQueue.Submit(cue);copilotCaption=cue.Text;copilotCaptionUntil=cue.Expires;UpdateWarThunderPanel();return cue.Text;
+        if(cue==null)return "没有可用台词。";copilotQueue.Submit(cue);copilotCaption=cue.Caption??cue.Text;copilotCaptionUntil=cue.Expires;UpdateWarThunderPanel();return cue.Caption??cue.Text;
     }
     private void ObserveCopilotVoice(BoardSnapshot snapshot,CopilotSensedState sensed)
     {
+        if(snapshot.Bool("session.dead"))return;
         var now=snapshot.Time;var state=voiceInteraction.Current;
         if(sensed.Lifecycle=="Ended"&&voiceLifecycle!="Ended"){copilotQueue.Clear();voiceEvents.Clear();Volatile.Write(ref voiceSessionEnded,true);}
         if(sensed.Lifecycle=="Active"&&Volatile.Read(ref voiceSessionEnded)){voiceInteraction.Change(AssistanceState.Normal,reason:"已确认战局结束后的重新激活");Volatile.Write(ref behaviorMode,"normal");Volatile.Write(ref voiceSessionEnded,false);}

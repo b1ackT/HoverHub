@@ -1,4 +1,4 @@
-"""Export the actual bilingual registry, including inactive IDs and query templates."""
+﻿"""Export the actual bilingual registry, including inactive IDs and query templates."""
 import json
 from pathlib import Path
 
@@ -18,7 +18,7 @@ aliases = {
 def cell(s):
     return s.replace("|", "\\|").replace("\n", " ")
 
-lines = ["# Copilot 全部播报台词清单", "", "由实际 Voice Bank 导出，2026-12-09。包含全部变体、禁用项及动态报告模板。", "",
+lines = ["# Copilot 全部播报台词清单", "", "由实际 Voice Bank 导出，2026-12-10。包含全部变体、禁用项及动态报告模板。", "",
          "“可用”表示可在行为树／本地指令中选用，不等于每条都会默认自动触发。英文固定录音使用独立英式男声 George；中文和动态数值默认回退 Windows 语音。严格录音模式不合成缺少录音的文本，只显示字幕。", "",
          "## 固定台词（逐条列出）", "", "| ID | 中文（全部变体） | 英文（全部变体） | 状态／原因 | 优先级／冷却 |", "|---|---|---|---|---|"]
 for p in bank:

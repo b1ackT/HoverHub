@@ -6,6 +6,8 @@ if (args.Length == 0 || args[0] is "--help" or "help")
     Console.WriteLine("""
     HoverHub CLI — 先启动 HoverHub.App
       hover system.status
+      hover copilot.tactics.status
+      hover copilot.voice.command --text winchester
       hover copilot.authoring.capabilities
       hover copilot.authoring.export --path C:\path\copilot-backup.json
       hover copilot.authoring.validate --path C:\path\copilot.json

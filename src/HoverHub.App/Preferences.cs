@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using HoverHub.Core;
 
@@ -92,6 +92,7 @@ internal sealed class Preferences
     public Dictionary<string,HoverHub.Core.AircraftAlertProfile> CopilotAircraftProfiles {get;set;}=[];
     public HoverHub.Core.AircraftPerformanceData[] CopilotAircraftData {get;set;}=[];
     public bool CopilotMuted { get; set; }
+    public bool CopilotCommandWheel {get;set;}=true;
     public bool CopilotMicEnabled { get; set; }
     public bool CopilotCloudConsent { get; set; }
     public string CopilotTier { get; set; } = "local";

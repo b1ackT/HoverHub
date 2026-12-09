@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -37,11 +37,11 @@ public partial class MainWindow
         string? path=cue.AudioPath??recordedVoicePack?.Resolve(cue);if(path==null)return false;
         if(cue.AudioPath!=null)CopilotAuthoring.ValidateWave(path);
         ct.ThrowIfCancellationRequested();
-        var player=new MediaPlayer();var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        player.MediaEnded+=(_,_)=>done.TrySetResult();player.MediaFailed+=(_,e)=>done.TrySetException(new IOException("固定录音播放失败",e.ErrorException));
+        var player=new MediaPlayer();var opened=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        player.MediaOpened+=(_,_)=>opened.TrySetResult();player.MediaEnded+=(_,_)=>done.TrySetResult();player.MediaFailed+=(_,e)=>{var error=new IOException("固定录音播放失败",e.ErrorException);if(opened.Task.IsCompletedSuccessfully)done.TrySetException(error);else opened.TrySetException(error);};
         try
         {
-            player.Volume=preferences.CopilotVolume/100d;player.Open(new Uri(path));player.SpeedRatio=cue.Priority>=90?1.18:cue.Priority>=80?1.1:1;player.Play();copilotPlaybackBackend=cue.AudioPath==null?"recording/bm_george":"recording/custom";
+            player.Volume=preferences.CopilotVolume/100d;player.Open(new Uri(path));await opened.Task.WaitAsync(TimeSpan.FromSeconds(5),ct);ct.ThrowIfCancellationRequested();player.Position=TimeSpan.Zero;player.SpeedRatio=cue.PhraseId=="flight.high_g"?1:cue.Priority>=90?1.18:cue.Priority>=80?1.1:1;player.Play();copilotPlaybackBackend=cue.AudioPath==null?"recording/bm_george":"recording/custom";
             await done.Task.WaitAsync(TimeSpan.FromSeconds(35),ct);copilotRecordingError="";return true;
         }
         finally{player.Stop();player.Close();}

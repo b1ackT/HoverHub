@@ -239,6 +239,70 @@
       "duration": 2.468
     },
     {
+      "phraseId": "combat.going_cold",
+      "locale": "en-US",
+      "text": "Going cold.",
+      "file": "combat.going_cold-en-0.wav",
+      "textSha256": "c19db911664e924888b1fd685fa800cc2a6879d2b2583ac7ede56e3cd1ab23e4",
+      "duration": 1.825
+    },
+    {
+      "phraseId": "combat.going_cold",
+      "locale": "en-US",
+      "text": "Evading.",
+      "file": "combat.going_cold-en-1.wav",
+      "textSha256": "9e57c0a97b8bf05cb0433f74a8ca6ea916be8051fba9f7a68ea2b4bfa5361b8c",
+      "duration": 1.527
+    },
+    {
+      "phraseId": "combat.going_cold",
+      "locale": "en-US",
+      "text": "Turning.",
+      "file": "combat.going_cold-en-2.wav",
+      "textSha256": "e77861cd19cc54265171635473134b8fe22b0b6935b0e1b3af557a88b6a5ffda",
+      "duration": 1.376
+    },
+    {
+      "phraseId": "combat.going_hot",
+      "locale": "en-US",
+      "text": "Going hot.",
+      "file": "combat.going_hot-en-0.wav",
+      "textSha256": "e3c2af3a5cb3210de0719f0370d10c09f27436c4c7e8e525ee4deaa44351237b",
+      "duration": 1.643
+    },
+    {
+      "phraseId": "combat.going_hot",
+      "locale": "en-US",
+      "text": "Engaging.",
+      "file": "combat.going_hot-en-1.wav",
+      "textSha256": "60257810872214e5c595f8ff6c8808245be316c7763a782c0afd51ba2dff5e2d",
+      "duration": 1.655
+    },
+    {
+      "phraseId": "combat.going_hot",
+      "locale": "en-US",
+      "text": "Pushing.",
+      "file": "combat.going_hot-en-2.wav",
+      "textSha256": "0c19b30f2c16109b68867b16ca4d304eeb6f3c9c14a69ffa7f4068dc858bff0d",
+      "duration": 1.397
+    },
+    {
+      "phraseId": "combat.going_hot",
+      "locale": "en-US",
+      "text": "Let's get them.",
+      "file": "combat.going_hot-en-3.wav",
+      "textSha256": "045d89b9c4b8382da53e5894f277d1d85dabf6d76dfba5e3514afbf617d67ee2",
+      "duration": 1.686
+    },
+    {
+      "phraseId": "nav.winchester",
+      "locale": "en-US",
+      "text": "Winchester. RTB.",
+      "file": "nav.winchester-en-0.wav",
+      "textSha256": "1ba2b864bdf88d14813cac271acf12e2f162df828eb3ca851101835c9283900b",
+      "duration": 2.703
+    },
+    {
       "phraseId": "flight.speed_drop",
       "locale": "en-US",
       "text": "Losing speed. Check energy.",
@@ -252,7 +316,7 @@
       "text": "Over G!",
       "file": "flight.high_g-en-0.wav",
       "textSha256": "f0cf7b2cc6317277a0299b74fee5c3f395e8f8cc5798db4125d5cb4a7dc3f193",
-      "duration": 1.667
+      "duration": 2.119
     },
     {
       "phraseId": "flight.overspeed",

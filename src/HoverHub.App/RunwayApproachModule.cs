@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -73,6 +73,7 @@ public partial class MainWindow
     {runwayExpiry.Stop();ClearRunwayFrame("进近显示已关闭");approachWindow?.Hide();}
     private void UpdateRunwayApproach(WarThunderSnapshot? snapshot)
     {
+        if(Volatile.Read(ref combatDead)){SuspendRunwayApproach();return;}
         if(snapshot?.MapValid==true && snapshot.MapKey!=runwayMap)
         {
             runwayMap=snapshot.MapKey;landingRange.Reset();runwayElevations.Clear();selectedRunway=null;selectedAirfield=null;landingPath=null;lockedAirport=null;guideRoute=null;guideProgress=0;runwayReverse=false;
@@ -98,7 +99,7 @@ public partial class MainWindow
         if(selectedRunway!=null)
         {
             bool direction=runwayEntrySelector.Update(snapshot!,selectedRunway,runwayReverse,runwayAutoDirection.IsChecked==true,System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency,landingPath?.Elevation);
-            if(direction!=runwayReverse){runwayReverse=direction;LockLandingPath();approachWindow?.SetFrame(null,"");PublishInformation("system-state","warthunder:runway-entry","跑道入口已自动换向","按当前位置重新接入另一端；不会自动操纵飞机。",new("important",3));}
+            if(direction!=runwayReverse){runwayReverse=direction;LockLandingPath();approachWindow?.SetFrame(null,"");PublishFeedback("warthunder:runway-entry","跑道入口已自动换向","按当前位置重新接入另一端；不会自动操纵飞机。");}
         }
         var guidance=AircraftLandingGuidance.Read(snapshot!,landingPath,lockedAirport);landingGuidance=guidance;
         bool near=guidance!=null && landingRange.Update(guidance.Runway.Distance,preferences.LandingGuideDistanceKm*1000);

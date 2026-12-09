@@ -90,13 +90,14 @@ public partial class MainWindow
         var previous = warThunderSnapshot; warThunderSnapshot = snapshot;
         UpdateRunwayApproach(snapshot);
         UpdateAircraftAttitude(snapshot);
+        ProcessHudKillFeedback(snapshot);
         FeedBehaviorTelemetry(snapshot);
-        if(repairTracker.Observe(snapshot) && preferences.WarThunderRepairAlert)
+        if(repairTracker.Observe(snapshot) && preferences.WarThunderRepairAlert&&!Volatile.Read(ref combatDead))
         {
             PublishFeedback("warthunder:repair","维修完成","可以继续行动。");
             if(!preferences.InformationQuiet)System.Media.SystemSounds.Asterisk.Play();
         }
-        ProcessHudKillFeedback(snapshot);ProcessDogtags(snapshot);
+        ProcessDogtags(snapshot);
         ProcessCopilot(snapshot);
         ProcessTeamStreaks(snapshot); ProcessPlayerStats(snapshot);
             if (warThunderTestDrive)

@@ -1,4 +1,4 @@
-namespace HoverHub.Core;
+﻿namespace HoverHub.Core;
 
 public sealed record HudNotice(string Id, string Category, string Source, string Title, string Body,
     int Priority, DateTimeOffset Until, long Sequence)
@@ -34,6 +34,7 @@ public sealed class HudPresentation
     }
     public void Remove(string id)
     { foreach (string key in channels.Where(x => x.Value.Id == id).Select(x => x.Key).ToArray()) channels.Remove(key); }
+    public void ClearFeedback()=>channels.Remove("feedback");
     public void Clear() => channels.Clear();
     public void ExtendUntil(string id, DateTimeOffset until)
     {

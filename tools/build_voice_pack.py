@@ -1,4 +1,4 @@
-"""Offline authoring only: render fixed phrases; HoverHub never loads this model.
+﻿"""Offline authoring only: render fixed phrases; HoverHub never loads this model.
 
 Run with artifacts/voice-build/venv/Scripts/python.exe after installing
 kokoro-onnx==0.6.1, onnxruntime==1.32.0, soundfile==0.14.0.
@@ -70,7 +70,8 @@ for phrase in targets:
         filename = phrase["id"] + f"-en-{i}.wav"
         file = out / filename
         text_hash = hashlib.sha256(text.encode()).hexdigest()
-        if not file.exists() or hashes.get(filename) != text_hash:
+        recipe_hash = text_hash + ("-over-g-v2" if phrase["id"] == "flight.high_g" else "")
+        if not file.exists() or hashes.get(filename) != recipe_hash:
             mach = re.fullmatch(r"Mach ([a-z]+)(?: point ([a-z]+))?\.", text) if phrase["id"].startswith("flight.mach") else None
             if mach:
                 whole, fraction = mach.groups()
@@ -79,18 +80,20 @@ for phrase in targets:
                     audio = np.concatenate([audio, np.zeros(960, dtype=np.float32), mach_component("point-" + fraction, "point " + fraction + ".")])
                 rate = 24000
             else:
-                audio, rate = engine.create(text, voice="bm_george", speed=1.04 if phrase["id"]=="combat.confirmed" else .94, lang="en-gb")
+                # Spell the letter explicitly for authoring; manifest/UI text remains exactly "Over G!".
+                spoken = "Over. Gee!" if phrase["id"] == "flight.high_g" else text
+                audio, rate = engine.create(spoken, voice="bm_george", speed=.88 if phrase["id"] == "flight.high_g" else 1.04 if phrase["id"]=="combat.confirmed" else .94, lang="en-gb")
             assert rate == 24000 and np.isfinite(audio).all() and len(audio) > 2400
             assert np.max(np.abs(audio)) > .01, "Silent clip"
             # Keep modest headroom and small leading/trailing padding; no DSP pitch impersonation.
             peak = float(np.max(np.abs(audio)))
             if peak > .92:
                 audio = audio * (.92 / peak)
-            audio = np.concatenate([np.zeros(2400, dtype=np.float32), audio, np.zeros(3600, dtype=np.float32)])
+            audio = np.concatenate([np.zeros(7200 if phrase["id"] == "flight.high_g" else 2400, dtype=np.float32), audio, np.zeros(4800, dtype=np.float32)])
             temp = file.with_suffix(".tmp.wav")
             sf.write(temp, audio, rate, subtype="PCM_16")
             temp.replace(file)
-            hashes[filename] = text_hash
+            hashes[filename] = recipe_hash
             cache_file.write_text(json.dumps(hashes), encoding="utf-8")
         with wave.open(str(file), "rb") as wav:
             assert wav.getnchannels() == 1 and wav.getsampwidth() == 2

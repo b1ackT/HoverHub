@@ -12,7 +12,7 @@ public partial class MainWindow
     private CombatFeedbackWindow? combatFeedbackWindow;
     private void PublishFeedback(string source,string title,string body="",bool combat=false)
     {
-        if(closing||preferences.InformationQuiet)return;
+        if(closing||preferences.InformationQuiet||Volatile.Read(ref combatDead)&&source!="external")return;
         static string Limit(string s,int max)=>new((s??"").Where(c=>!char.IsControl(c)||c=='\n').Take(max).ToArray());
         hudPresentation.SubmitFeedback(source,Limit(title,160),Limit(body,400),Math.Clamp(preferences.HudFeedbackSeconds,.4,3),DateTimeOffset.UtcNow,combat);
         RefreshUnifiedHud();
@@ -28,6 +28,7 @@ public partial class MainWindow
     }
     private void ShowCombatFeedback(CombatFeedback cue,bool preview=false)
     {
+        if(!preview&&Volatile.Read(ref combatDead))return;
         PublishFeedback("combat",(preview?"演示 · ":"")+cue.Accolade,cue.Target+" · "+cue.StreakLabel+"\n"+cue.Detail,true);
         if(!preferences.CombatHitMarker||preferences.InformationQuiet||!IsVisible||(!preview&&!CopilotGameForeground()))return;
         var hwnd=Native.GetForegroundWindow();var r=Native.WorkArea(hwnd);

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -37,10 +37,10 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock{Text="内置六种机型 Wiki 性能参考。未保存自定义设置时，按机型匹配并提前 50 km/h IAS／0.05 Mach 提醒；最大速度与对应高度只作性能参考。手动保存（包括留空关闭）的设置优先。默认 +6／−3 G 为通用提醒线，不是机型极限。",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)});
         string editingType="";var vehicle=new TextBlock{Text="请连接飞机后读取当前机型",TextWrapping=TextWrapping.Wrap};panel.Children.Add(vehicle);
         var fields=new Dictionary<string,TextBox>();
-        foreach(var (key,title) in new[]{("maxIas","最大 IAS（km/h）"),("maxMach","最大 Mach"),("minIas","最低 IAS（km/h）"),("maxAoa","迎角幅度（°）"),("maxOil","oil temp 上限（°C）"),("maxWater","water temp 上限（°C）"),("highG","正 G 提醒"),("negativeG","负 G 提醒"),("afterburner","加力指令油门阈值（%）"),("maneuverG","大幅机动 |G−1| 阈值"),("maneuverRate","大幅机动合角速度（°/s）"),("minAltitude","最低海拔提醒（m，非离地高度）"),("sinkRate","下降率提醒（m/s）"),("gearSpeed","起落架速度提醒（km/h）"),("flapSpeed","襟翼速度提醒（km/h）"),("dropRate","掉速速率（km/h/s）"),("dropLoss","累计掉速（km/h）"),("dropWindow","掉速观察窗口（秒）")})
+        foreach(var (key,title) in new[]{("maxIas","最大 IAS（km/h）"),("maxMach","最大 Mach"),("minIas","最低 IAS（km/h）"),("maxAoa","迎角幅度（°）"),("maxOil","oil temp 上限（°C）"),("maxWater","water temp 上限（°C）"),("highG","正 G 提醒"),("negativeG","负 G 提醒"),("engageG","Engaging 绝对 G 门槛"),("engageTurn","Engaging 转向幅度（°）"),("engageWindow","机动观察窗口（秒）"),("afterburner","加力参考油门阈值（不再限制 Engaging，%）"),("maneuverRate","大幅机动合角速度（°/s）"),("minAltitude","最低海拔提醒（m，非离地高度）"),("sinkRate","下降率提醒（m/s）"),("gearSpeed","起落架速度提醒（km/h）"),("flapSpeed","襟翼速度提醒（km/h）"),("dropRate","掉速速率（km/h/s）"),("dropLoss","累计掉速（km/h）"),("dropWindow","掉速观察窗口（秒）")})
         {var row=new DockPanel{Margin=new Thickness(0,2,0,2)};var box=new TextBox{Width=90,ToolTip="留空表示未设置；需要核对当前机型"};DockPanel.SetDock(box,Dock.Right);row.Children.Add(box);row.Children.Add(new TextBlock{Text=title,VerticalAlignment=VerticalAlignment.Center});fields[key]=box;panel.Children.Add(row);}
         var drop=new CheckBox{Content="快速掉速提醒（默认 4 秒、≥20 km/h/s、累计 ≥80 km/h；进近／减速板时抑制）",IsChecked=true};panel.Children.Add(drop);
-        var burner=new CheckBox{Content="已核对本机型：超过所设油门阈值可估计为加力指令（非 WEP）",ToolTip="只控制 HoverHub 的 Engaging 判定，不改变游戏油门；未核对时加力状态为 Unknown。"};panel.Children.Add(burner);
+        var burner=new CheckBox{Content="已核对本机型：超过所设油门阈值可估计为加力指令（非 WEP）",ToolTip="仅展示加力参考状态；Engaging 现在使用大 G＋超过 60° 的快速机体转向，不再依赖油门。"};panel.Children.Add(burner);
         var feedback=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)};
         var reference=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,4)};panel.Children.Add(reference);
         void ShowReference(string type)
@@ -76,7 +76,7 @@ public partial class MainWindow
             if(string.IsNullOrEmpty(type)){feedback.Text="当前没有有效飞机遥测，不会把设置写给未知机型。";return;}editingType=type;vehicle.Text="正在编辑："+type;
             var profile=ResolveAircraftProfile(type);ShowReference(type);
             void Set(string key,double? value)=>fields[key].Text=value?.ToString(CultureInfo.InvariantCulture)??"";
-            Set("maxIas",profile.MaxIas);Set("maxMach",profile.MaxMach);Set("minIas",profile.MinIas);Set("maxAoa",profile.MaxAoa);Set("maxOil",profile.MaxOilC);Set("maxWater",profile.MaxWaterC);Set("highG",profile.HighG);Set("negativeG",profile.NegativeG);Set("afterburner",profile.AfterburnerThrottle);Set("maneuverG",profile.ManeuverGDelta);Set("maneuverRate",profile.ManeuverRate);Set("minAltitude",profile.MinAltitudeMsl);Set("sinkRate",profile.MaxSinkRate);Set("gearSpeed",profile.MaxGearIas);Set("flapSpeed",profile.MaxFlapIas);Set("dropRate",profile.SpeedDropRate);Set("dropLoss",profile.SpeedDropLoss);Set("dropWindow",profile.SpeedDropWindow);drop.IsChecked=profile.SpeedDrop;burner.IsChecked=profile.AfterburnerThrottleVerified;feedback.Text="修改后保存；不会自动套用其他飞机的阈值。";
+            Set("maxIas",profile.MaxIas);Set("maxMach",profile.MaxMach);Set("minIas",profile.MinIas);Set("maxAoa",profile.MaxAoa);Set("maxOil",profile.MaxOilC);Set("maxWater",profile.MaxWaterC);Set("highG",profile.HighG);Set("negativeG",profile.NegativeG);Set("engageG",profile.EngagementMinAbsG);Set("engageTurn",profile.EngagementTurnDegrees);Set("engageWindow",profile.EngagementWindow);Set("afterburner",profile.AfterburnerThrottle);Set("maneuverRate",profile.ManeuverRate);Set("minAltitude",profile.MinAltitudeMsl);Set("sinkRate",profile.MaxSinkRate);Set("gearSpeed",profile.MaxGearIas);Set("flapSpeed",profile.MaxFlapIas);Set("dropRate",profile.SpeedDropRate);Set("dropLoss",profile.SpeedDropLoss);Set("dropWindow",profile.SpeedDropWindow);drop.IsChecked=profile.SpeedDrop;burner.IsChecked=profile.AfterburnerThrottleVerified;feedback.Text="修改后保存；不会自动套用其他飞机的阈值。";
         };panel.Children.Add(load);
         var save=new Button{Content="保存这架飞机的提醒线"};save.Click+=(_,_)=>
         {
@@ -84,7 +84,7 @@ public partial class MainWindow
             try
             {
                 double? Read(string key)=>string.IsNullOrWhiteSpace(fields[key].Text)?null:double.Parse(fields[key].Text,NumberStyles.Float,CultureInfo.InvariantCulture);
-                var profile=new AircraftAlertProfile{MaxIas=Read("maxIas"),MaxMach=Read("maxMach"),MinIas=Read("minIas"),MaxAoa=Read("maxAoa"),MaxOilC=Read("maxOil"),MaxWaterC=Read("maxWater"),HighG=Read("highG"),NegativeG=Read("negativeG"),SpeedDrop=drop.IsChecked==true,MinAltitudeMsl=Read("minAltitude"),MaxSinkRate=Read("sinkRate"),MaxGearIas=Read("gearSpeed"),MaxFlapIas=Read("flapSpeed"),SpeedDropRate=Read("dropRate")??20,SpeedDropLoss=Read("dropLoss")??80,SpeedDropWindow=Read("dropWindow")??4,AfterburnerThrottle=Read("afterburner")??101,ManeuverGDelta=Read("maneuverG")??2.5,ManeuverRate=Read("maneuverRate")??15,AfterburnerThrottleVerified=burner.IsChecked==true};
+                var profile=new AircraftAlertProfile{MaxIas=Read("maxIas"),MaxMach=Read("maxMach"),MinIas=Read("minIas"),MaxAoa=Read("maxAoa"),MaxOilC=Read("maxOil"),MaxWaterC=Read("maxWater"),HighG=Read("highG"),NegativeG=Read("negativeG"),SpeedDrop=drop.IsChecked==true,MinAltitudeMsl=Read("minAltitude"),MaxSinkRate=Read("sinkRate"),MaxGearIas=Read("gearSpeed"),MaxFlapIas=Read("flapSpeed"),SpeedDropRate=Read("dropRate")??20,SpeedDropLoss=Read("dropLoss")??80,SpeedDropWindow=Read("dropWindow")??4,EngagementMinAbsG=Read("engageG")??4,EngagementTurnDegrees=Read("engageTurn")??60,EngagementWindow=Read("engageWindow")??8,AfterburnerThrottle=Read("afterburner")??101,ManeuverGDelta=ResolveAircraftProfile(editingType).ManeuverGDelta,ManeuverRate=Read("maneuverRate")??15,AfterburnerThrottleVerified=burner.IsChecked==true};
                 var errors=AircraftAlertProfile.Validate(profile);if(errors.Length>0){feedback.Text=string.Join("；",errors);return;}
                 var next=new Dictionary<string,AircraftAlertProfile>(Volatile.Read(ref aircraftAlertProfiles)){[editingType]=profile};Volatile.Write(ref aircraftAlertProfiles,next);preferences.CopilotAircraftProfiles=next;preferences.Save();feedback.Text="已保存："+editingType;
             }catch(Exception ex)when(ex is FormatException or OverflowException){feedback.Text="请输入有限数字，或留空关闭该项。";}
@@ -112,13 +112,20 @@ public partial class MainWindow
         if(!preferences.CopilotAircraftAlerts){var cells=snapshot.Values.ToDictionary(p=>p.Key,p=>p.Value);cells["telemetry.valid"]=cells["telemetry.valid"] with{Value=false};input=snapshot with{Values=cells};}
         var result=aircraftAlertMonitor.Update(input,profile,monotonic);
         var engagement=engagementMonitor.Update(snapshot,profile,monotonic);
-        if(engagement.Engaging!=true)copilotQueue.CancelChannel("phrase:combat.engaging");
-        foreach(var state in result.States){if(state.Active!=true)copilotQueue.CancelChannel("aircraft:"+state.Id);if(state.Active!=false)copilotQueue.CancelChannel("aircraft-recovery:"+state.Id);}
+        if(engagement.Engaging!=true)copilotQueue.CancelPendingChannel("phrase:combat.engaging");
+        foreach(var state in result.States){if(state.Active!=true){if(state.Id=="high_g")copilotQueue.CancelPendingChannel("aircraft:"+state.Id);else copilotQueue.CancelChannel("aircraft:"+state.Id);}if(state.Active!=false)copilotQueue.CancelChannel("aircraft-recovery:"+state.Id);}
         if(result.States.Any(s=>s.Id=="stall_risk"&&s.Active==true)){copilotQueue.CancelChannel("aircraft:low_speed");copilotQueue.CancelChannel("aircraft:high_aoa");}
         if(!preferences.CopilotAircraftAlerts)result=result with{States=result.States.Select(s=>s with{Active=null,Reason="自动飞行提醒已关闭"}).ToArray()};Volatile.Write(ref aircraftAlertStates,result.States);
         bool english=preferences.CopilotVoiceLocale=="en-US";var values=snapshot.Values.ToDictionary(p=>p.Key,p=>p.Value);
         void S(string key,object? value){values[key]=new(behaviorBoard.Definitions.Single(d=>d.Key==key),value,"状态机推断／用户机型核对",snapshot.Time,value==null?BoardValidity.Unknown:BoardValidity.Valid){Provenance=BoardSource.Estimated,Inferred=true};}
+        Volatile.Write(ref latestEngagement,engagement);
+        S("combat.turn_degrees",engagement.TurnDegrees);S("combat.maneuver_direction",engagement.Direction);
         S("flight.maneuvering",engagement.Maneuvering);S("aircraft.boost_requested",engagement.BoostRequested);S("aircraft.afterburner_requested",engagement.AfterburnerRequested);S("combat.engaging",engagement.Engaging);S("combat.engaging_seconds",engagement.Seconds);S("combat.engaging_reason",engagement.Reason);
+        if(engagement.JustEntered&&preferences.CopilotEnabled&&preferences.CopilotAircraftAlerts)
+        {
+            voiceEvents.Publish("OnMissionChanged",snapshot.Time,"Engaging");
+            if(voiceBank.Create("combat.engaging",preferences.CopilotVoiceLocale,snapshot.Time) is{} cue)copilotQueue.Submit(cue);
+        }
         foreach(var state in result.States){string key="warnings."+state.Id;values[key]=new(behaviorBoard.Definitions.Single(d=>d.Key==key),state.Active,"阈值推断／用户机型设置",snapshot.Time,state.Active==null?BoardValidity.Unknown:BoardValidity.Valid){Provenance=BoardSource.Estimated,Inferred=true};}
         var active=result.States.Where(s=>s.Active==true).Select(s=>english?AlertNames[s.Id].En:AlertNames[s.Id].Zh).ToArray();
         string summary=!preferences.CopilotAircraftAlerts?(english?"Automatic aircraft alerts are disabled.":"自动飞行提醒已关闭。"):active.Length>0?string.Join("; ",active):english?"No configured aircraft threshold alert is active; unavailable items are not confirmed safe.":"当前未触发已配置的飞行提醒；不可用项目不代表正常。";
