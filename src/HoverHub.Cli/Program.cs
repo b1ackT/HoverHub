@@ -10,6 +10,9 @@ if (args.Length == 0 || args[0] is "--help" or "help")
       hover copilot.return.status
       hover copilot.ground.status
       hover copilot.session.status
+      hover ui.font.scale --value 125
+      hover ui.overlay.position --window hud --x 50 --y 10
+      hover ui.performance.status
       hover copilot.return.select --id friendly-1
       hover copilot.mission.state --value auto|ENTRY|CLIMBING|ENGAGING|RTB|APPROACHING|DEAD
       hover playerstats.auto --value on|off

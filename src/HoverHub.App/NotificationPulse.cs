@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using HoverHub.Core;
@@ -37,7 +37,7 @@ public partial class MainWindow
                 window.Closed+=(_,_)=>{screenPulses.Remove(window);foreground?.Untrack(tracked);};screenPulses.Add(window);window.Show();
             }
         }
-        notificationPulseTimer.Interval=TimeSpan.FromMilliseconds(preferences.LowPerformanceHud?100:33);
+        notificationPulseTimer.Interval=TimeSpan.FromMilliseconds(EffectiveLowPerformance?100:33);
         notificationPulseTimer.Start();RenderNotificationPulse();
     }
     private void RenderNotificationPulse()

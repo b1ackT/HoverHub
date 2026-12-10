@@ -29,7 +29,7 @@ public partial class MainWindow
     private double hudRestScrollHeight = 500;
     private bool hudDetail, hudPinned, hudWasGameFocused;
     private bool UnifiedOwnsShell => hudRestBounds != null || capsuleNoticeRest != null || unifiedActive && preferences.DisplayMode=="capsule";
-    private bool HudMotion => MotionEnabled && !preferences.LowPerformanceHud;
+    private bool HudMotion => MotionEnabled && !EffectiveLowPerformance;
     private void InitializeUnifiedHud()
     {
         var background = ((SolidColorBrush)FindResource("Surface")).Clone();
@@ -160,6 +160,8 @@ public partial class MainWindow
             bool motion=animate && IsLoaded && IsVisible && HudMotion;
             var dpi=VisualTreeHelper.GetDpi(this);var area=Native.WorkArea(handle);
             var bounds=new Rect(area.Left/dpi.DpiScaleX,area.Top/dpi.DpiScaleY,area.Width/dpi.DpiScaleX,area.Height/dpi.DpiScaleY);
+            if(!editingLayout&&!hudUserDragging&&FileLog.TestDirectoryOverride==null&&preferences.OverlayPositions.ContainsKey("hud"))
+            {var point=OverlayPoint(this,"hud",hudRestSize.Width,hudRestSize.Height);rest=new Rect(point.X,point.Y,rest.Width,rest.Height);hudAnchorBounds=hudLogicalBounds=rest;}
             if(FileLog.TestDirectoryOverride!=null && rest.X < -10000)bounds=new Rect(rest.X-400,rest.Y,1600,1200); // Isolated checks must stay off the user desktop.
             // Resolution/work-area changes can invalidate a previously saved resting position.
             // Rebase the resting anchor once; never infer docking from an expanded animation frame.

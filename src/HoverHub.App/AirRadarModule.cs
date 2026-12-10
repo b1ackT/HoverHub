@@ -203,6 +203,8 @@ public partial class MainWindow
     }
     private void UpdateTacticalMaps()
     {
+        if(!UiDue("tactical",100,250))return;
+        UpdateAdaptiveMap();
         tacticalMapPreview.ShowMapImage=preferences.WarThunderMapBackdrop;
         tacticalMapPreview.BackgroundAlpha=preferences.WindowOpacityPercent/100;
         var coverage=AirRadarProjection.Coverage(airRadarSettings.Calibration,warThunderEnabled?warThunderSnapshot:null,airRadarEnabled && airRadarSettings.AxesConfirmed);
@@ -217,6 +219,7 @@ public partial class MainWindow
     private void ScheduleTacticalCameraSave(){tacticalCameraSaveTimer.Stop();tacticalCameraSaveTimer.Start();}
     private void ApplyTacticalCamera(TacticalCamera value)
     {
+        manualMapUntil=DateTimeOffset.UtcNow.AddSeconds(12);
         var camera=value.Normalized();airRadarSettings.ViewZoom=camera.Zoom;airRadarSettings.ViewYaw=camera.Yaw;airRadarSettings.ViewPitch=camera.Pitch;airRadarSettings.ViewRoll=camera.Roll;airRadarSettings.ViewFollowPlayer=camera.FollowPlayer;
         syncingTacticalCamera=true;
         try{if(tacticalZoomSlider!=null)tacticalZoomSlider.Value=camera.Zoom;if(tacticalYawSlider!=null)tacticalYawSlider.Value=camera.Yaw;if(tacticalPitchSlider!=null)tacticalPitchSlider.Value=camera.Pitch;if(tacticalRollSlider!=null)tacticalRollSlider.Value=camera.Roll;if(tacticalFollowCheck!=null)tacticalFollowCheck.IsChecked=camera.FollowPlayer;}

@@ -348,7 +348,7 @@ public partial class MainWindow : Window
     }
 
     private void DragHeader(object sender, MouseButtonEventArgs e)
-    { if (e.ChangedButton == MouseButton.Left) { try { hudMorph?.Freeze();hudUserDragging=true;DragMove(); } catch (InvalidOperationException) { } finally { hudUserDragging=false;hudLogicalBounds=hudAnchorBounds=new Rect(Left,Top,hudRestSize.Width,hudRestSize.Height);SavePosition(); } e.Handled = true; } }
+    { if (e.ChangedButton == MouseButton.Left) { try { hudMorph?.Freeze();hudUserDragging=true;DragMove(); } catch (InvalidOperationException) { } finally { hudUserDragging=false;hudLogicalBounds=hudAnchorBounds=new Rect(Left,Top,hudRestSize.Width,hudRestSize.Height);if(FileLog.TestDirectoryOverride==null)SaveOverlayPosition(this,"hud");SavePosition(); } e.Handled = true; } }
     private void RestorePosition()
     {
         double left = double.IsFinite(preferences.Left) ? preferences.Left : 36;

@@ -11,6 +11,7 @@ public partial class MainWindow
         preferences.RadarPositionCustom = true;
         preferences.RadarLeft = radarWindow.Left;
         preferences.RadarTop = radarWindow.Top;
+        SaveOverlayPosition(radarWindow,"ghost");
         ApplyRadarVisuals();
         preferences.RadarLeft = radarWindow.Left;
         preferences.RadarTop = radarWindow.Top;

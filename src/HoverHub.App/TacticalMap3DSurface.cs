@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Input;
@@ -14,6 +14,7 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
     private AirRadarContact[] contacts=[];
     private TacticalCamera camera=new();
     internal ReturnFrame? ReturnRoute {get;set;}
+    internal AdaptiveMapView? AdaptiveView {get;set;}
     internal bool Interactive { get; set; }=true;
     internal bool ShowMapImage { get; set; }
     internal double BackgroundAlpha { get; set; }=1;
@@ -41,7 +42,8 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
     {
         var player=camera.FollowPlayer && snapshot?.OwnPositionAvailable==true?snapshot.Player:null;
         double altitude=player==null?0:WarThunderFlight.Read(snapshot).Altitude??0;
-        return camera.Project(nx*width,ny*height,z,(player?.X??.5)*width,(player?.Y??.5)*height,altitude,scale,viewportWidth/2,viewportHeight*.56);
+        var view=AdaptiveView;
+        return (view==null?camera:camera with{Zoom=1}).Project(nx*width,ny*height,z,(view?.CenterX??player?.X??.5)*width,(view?.CenterY??player?.Y??.5)*height,view==null?altitude:0,scale,viewportWidth/2,viewportHeight*.56);
     }
     internal RwrBearing[] RwrBearings {get;set;}=[];
     private AirRadarCoverage? radarCoverage;
@@ -61,14 +63,14 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
     {
         double width=ActualWidth,height=ActualHeight;if(width<1 || height<1)return;
         dc.PushClip(new RectangleGeometry(new Rect(0,0,width,height),10,10));
-        void Text(string text,Point point,double font,Brush brush)=>dc.DrawText(new FormattedText(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font,brush,VisualTreeHelper.GetDpi(this).PixelsPerDip),point);
+        void Text(string text,Point point,double font,Brush brush)=>dc.DrawText(new FormattedText(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font*GlobalTypography.Scale,brush,VisualTreeHelper.GetDpi(this).PixelsPerDip),point);
         Text(terrain==null?"3D TACTICAL · 平面基准":"3D 等高线 · "+terrain.Map,new(9,8),10,Brushes.LightSeaGreen);
         var meters=AirRadarProjection.MapMeters(snapshot);
         if(meters==null){Text("等待 8111 有效地图坐标和范围",new(10,height/2),11,Brushes.LightGray);dc.Pop();return;}
         double mapWidth=meters.Value.Width,mapHeight=meters.Value.Height;
         double? altitude=WarThunderFlight.Read(snapshot).Altitude;
         double terrainTop=terrain?.Lines.Select(x=>x.Elevation).DefaultIfEmpty(0).Max()??0;
-        double span=fitRadarScale && radarCoverage!=null?2*radarCoverage.RangeMeters:Math.Max(mapWidth,mapHeight)+Math.Max(terrainTop,Math.Max(0,altitude??0))*.6;
+        double span=AdaptiveView?.SpanMeters??(fitRadarScale && radarCoverage!=null?2*radarCoverage.RangeMeters:Math.Max(mapWidth,mapHeight)+Math.Max(terrainTop,Math.Max(0,altitude??0))*.6);
         double scale=Math.Min(width,height)*.72/span;
         Point P(double x,double y,double z)
         {
@@ -82,7 +84,7 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
             if(image!=null && ShowMapImage){dc.PushOpacity(.8*BackgroundAlpha);dc.DrawImage(image,new Rect(0,0,1,1));dc.Pop();}
             dc.Pop();
         }
-        Text($"×{camera.Zoom:0.##} · "+(camera.FollowPlayer?"围绕自身":"地图中心"),new(9,24),9,Brushes.LightSlateGray);
+        Text(AdaptiveView is{} automatic?$"{automatic.Mode} · {automatic.SpanMeters/1000:0.#} km 视野":$"×{camera.Zoom:0.##} · "+(camera.FollowPlayer?"围绕自身":"地图中心"),new(9,24),9,Brushes.LightSlateGray);
         var grid=new Pen(new SolidColorBrush(Color.FromArgb((byte)(90*BackgroundAlpha),130,170,180)),.6);
         for(int i=0;i<=8;i++){dc.DrawLine(grid,P(i/8d,0,0),P(i/8d,1,0));dc.DrawLine(grid,P(0,i/8d,0),P(1,i/8d,0));}
         if(terrain!=null)

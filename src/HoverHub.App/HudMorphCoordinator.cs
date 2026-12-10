@@ -19,6 +19,7 @@ internal sealed class HudMorphCoordinator(Window window, SolidColorBrush backgro
     private (int X,int Y,int Width,int Height)? lastPixelBounds;
     private (Size Size,double Radius,double Dpi)? lastShape;
     private double[] velocity = new double[5];
+    private readonly double[] frameValues=new double[5];
     private bool applyingVisual;
     internal IReadOnlyList<double> Velocity => velocity;
     internal long GeometryFrames { get; private set; }
@@ -56,7 +57,7 @@ internal sealed class HudMorphCoordinator(Window window, SolidColorBrush backgro
         {
             if(version!=Generation)return;
             GeometryFrames++;
-            var values=new double[5];
+            var values=frameValues;
             for(int i=0;i<5;i++)
             {var sample=HudMotionCurve.Sample(start[i],end[i],inherited[i],duration,t,expanding);values[i]=sample.Value;velocity[i]=sample.Velocity;}
             applyingVisual=true;
@@ -71,7 +72,7 @@ internal sealed class HudMorphCoordinator(Window window, SolidColorBrush backgro
             background.Color=Blend(from.Background,target.Background,blend);stroke.Color=Blend(from.Stroke,target.Stroke,blend);
         };
         var animation=new DoubleAnimation(0,1,TimeSpan.FromSeconds(duration)) { BeginTime=TimeSpan.FromMilliseconds(interrupted?0:Math.Max(0,delay)) };
-        Timeline.SetDesiredFrameRate(animation,60);
+        Timeline.SetDesiredFrameRate(animation,(RenderCapability.Tier>>16)<2?30:60);
         animation.Completed+=(_,_)=>{if(version==Generation)Finish();};
         progress.BeginAnimation(HudProgressDriver.ValueProperty,animation);
     }

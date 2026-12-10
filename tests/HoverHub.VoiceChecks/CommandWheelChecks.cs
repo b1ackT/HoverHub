@@ -5,7 +5,7 @@ internal static class CommandWheelChecks
     {
         void Check(bool c,string m){if(!c)throw new Exception(m);}
         var wheel=new VoiceCommandWheel();Check(wheel.Selection==null&&wheel.Release(true,false)==null,"Wheel preselected default command");
-        Check(VoiceCommandWheel.Items.Select(x=>x.Command).Distinct().Count()==VoiceCommandWheel.Items.Length,"Duplicate command");Check(LocalVoiceCommandRouter.Aliases.Keys.Order().SequenceEqual(VoiceCommandWheel.Items.Select(x=>x.Command).Order()),"Wheel omitted local command");
+        Check(VoiceCommandWheel.Items.Select(x=>x.Command).Distinct().Count()==VoiceCommandWheel.Items.Length,"Duplicate command");Check(LocalVoiceCommandRouter.Aliases.Keys.Order().SequenceEqual(VoiceCommandWheel.Items.Concat(VoiceCommandWheel.GroundItems).Select(x=>x.Command).Distinct().Order()),"Wheels omitted local command");
         wheel.Move(0,-140);Check(wheel.Selection?.Command==VoiceCommand.Status,"Top sector mapping wrong");Check(wheel.Release(true,false)?.Command==VoiceCommand.Status&&wheel.Release(true,false)==null,"Release must execute once");
         for(int i=0;i<8;i++){double a=i*Math.PI/4;wheel.Move(140*Math.Sin(a),-140*Math.Cos(a));Check(wheel.Selected==i,"Angular selection wrong");}
         wheel.Move(0,0);Check(wheel.Selection==null,"Center did not cancel");wheel.Move(0,-300);Check(wheel.Selection==null,"Outside did not cancel");wheel.Move(double.NaN,0);Check(wheel.Selection==null,"NaN accepted");

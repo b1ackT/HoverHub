@@ -38,6 +38,7 @@ public partial class MainWindow
         {attitudeFrame=null;attitudeEstimator.Reset();attitudeWindow.SetFrame(null,false);}
         else{attitudeFrame=attitudeEstimator.Observe(s);attitudeWindow.SetFrame(attitudeFrame,HudMotion);}
         if(!attitudeWindow.IsVisible)attitudeWindow.Show();
+        ApplyOverlayPosition(attitudeWindow,"attitude");
     }
     private void SuspendAircraftAttitude()
     {attitudeExpiry.Stop();attitudeEstimator.Reset();attitudeFrame=null;attitudeWindow?.SetFrame(null,false);attitudeWindow?.Hide();}

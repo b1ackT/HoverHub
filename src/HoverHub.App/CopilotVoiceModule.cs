@@ -81,7 +81,7 @@ public partial class MainWindow
                 cue=lastVoiceCue is{} previous && previous.Expires>now && (!previous.RequiresTelemetry||Volatile.Read(ref behaviorSnapshot)?.Bool("telemetry.valid")==true)&&(!previous.RequiresGroundTelemetry||GroundReading.Read(warThunderSnapshot,now,Volatile.Read(ref combatDead)).Valid)?previous with{Id=Guid.NewGuid().ToString("N"),Channel="request:repeat",PlayerRequest=true,Priority=70,CooldownSeconds=0}:voiceBank.Create("data.insufficient",locale,now,true);break;
             default:
                 string answer=LocalCopilotReport.Build(match.Command,Volatile.Read(ref behaviorSnapshot),locale=="en-US");
-                cue=new(Guid.NewGuid().ToString("N"),"request:"+match.Command,answer,70,now.AddSeconds(15)){Locale=locale,PlayerRequest=true,RequiresGroundTelemetry=Volatile.Read(ref behaviorSnapshot)?.Bool("ground.valid")==true&&match.Command is VoiceCommand.Status or VoiceCommand.Warning,RequiresTelemetry=Volatile.Read(ref behaviorSnapshot)?.Bool("telemetry.valid")==true && match.Command is not(VoiceCommand.Sortie or VoiceCommand.Debrief or VoiceCommand.Kills or VoiceCommand.FlightTime)};break;
+                cue=new(Guid.NewGuid().ToString("N"),"request:"+match.Command,answer,70,now.AddSeconds(15)){Locale=locale,PlayerRequest=true,RequiresGroundTelemetry=Volatile.Read(ref behaviorSnapshot)?.Bool("ground.valid")==true&&match.Command is VoiceCommand.Status or VoiceCommand.Warning or VoiceCommand.GroundCrew or VoiceCommand.GroundReady or VoiceCommand.GroundRepair,RequiresTelemetry=Volatile.Read(ref behaviorSnapshot)?.Bool("telemetry.valid")==true && match.Command is not(VoiceCommand.Sortie or VoiceCommand.Debrief or VoiceCommand.Kills or VoiceCommand.FlightTime)};break;
         }
         copilotQueue.Silent=voiceInteraction.Current.Radio==RadioState.Silent;copilotQueue.CriticalBreaksSilence=preferences.CopilotCriticalBreaksSilence;
         if(match.Command is VoiceCommand.RTB or VoiceCommand.Landing or VoiceCommand.Winchester)
@@ -106,6 +106,9 @@ public partial class MainWindow
         void Say(string id){if(preferences.CopilotEnabled&&voiceBank.Create(id,preferences.CopilotVoiceLocale,now) is{} cue)copilotQueue.Submit(cue);}
         if(state.Revision!=assistanceRevision){assistanceRevision=state.Revision;Event("OnAssistanceStateChanged",state.Assistance.ToString());}
         bool live=snapshot.Bool("telemetry.valid");
+        if(sensed.Phase!=FlightPhase.Cruise)copilotQueue.CancelPendingChannel("phrase:flight.cruise");
+        if(sensed.Phase!=FlightPhase.Climb)copilotQueue.CancelPendingChannel("phrase:flight.climb");
+        if(sensed.Phase!=FlightPhase.Descent)copilotQueue.CancelPendingChannel("phrase:flight.descent");
         double monotonic=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
         if(telemetryVoiceGate.Observe(live||snapshot.Bool("ground.valid"),monotonic) is bool restored){Event(restored?"OnTelemetryRestored":"OnTelemetryLost");Say(restored?"telemetry.restored":"telemetry.lost");}
         if(voicePhase!=sensed.Phase){var previousPhase=voicePhase;voicePhase=sensed.Phase;Event("OnFlightStateChanged",sensed.Phase.ToString());if(previousPhase!=FlightPhase.Unknown&&preferences.CopilotContextVoice&&Volatile.Read(ref aircraftAlertStates).All(s=>s.Active!=true)){string? phrase=sensed.Phase switch{FlightPhase.Climb=>"flight.climb",FlightPhase.Cruise=>"flight.cruise",FlightPhase.Descent=>"flight.descent",FlightPhase.Approach=>"flight.approach_state",_=>null};if(phrase!=null)Say(phrase);}}

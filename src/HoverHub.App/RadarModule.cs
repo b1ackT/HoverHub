@@ -68,8 +68,10 @@ public partial class MainWindow
         var work = preferences.RadarPositionCustom
             ? new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)
             : SystemParameters.WorkArea;
+        if(overlayEditing!="ghost"&&!preferences.OverlayPositions.ContainsKey("ghost")){
         radarWindow.Left = Math.Clamp(preferences.RadarPositionCustom ? preferences.RadarLeft : work.Left + 20, work.Left, Math.Max(work.Left, work.Right - radarWindow.Width));
-        radarWindow.Top = Math.Clamp(preferences.RadarPositionCustom ? preferences.RadarTop : work.Bottom - preferences.RadarSize - 20, work.Top, Math.Max(work.Top, work.Bottom - preferences.RadarSize));
+        radarWindow.Top = Math.Clamp(preferences.RadarPositionCustom ? preferences.RadarTop : work.Bottom - preferences.RadarSize - 20, work.Top, Math.Max(work.Top, work.Bottom - preferences.RadarSize));}
+        ApplyOverlayPosition(radarWindow,"ghost");
         radarWindow.Surface.InvalidateVisual();
     }
     private void TickRadar()

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -61,7 +61,7 @@ public partial class MainWindow
             QueueCombatAudio(combatAccolades.LastFeedback, "kill-event:"+copilotEvents.Revision);
             if(preferences.CopilotTier!="local" && copilotEvents.Count%3==0) copilotPendingReviewUntil=DateTimeOffset.UtcNow.AddSeconds(12);
         }
-        UpdateCopilotControls();
+        if(cue!=null||UiDue("copilot-controls",250,500))UpdateCopilotControls();
     }
     private bool CopilotGameForeground()
     {
@@ -81,6 +81,7 @@ public partial class MainWindow
         if(!preferences.CopilotGroundAlerts||!groundLive)
         {CancelGroundCalls();if(copilotSpeaking?.Channel.StartsWith("ground:",StringComparison.Ordinal)==true)copilotSpeechCancellation?.Cancel();}
         if(engaging&&copilotSpeaking is{Contextual:true})copilotSpeechCancellation?.Cancel();
+        if(Volatile.Read(ref behaviorSensed)?.Phase==FlightPhase.Ground&&copilotSpeaking is{Contextual:true})copilotSpeechCancellation?.Cancel();
         if(Volatile.Read(ref voiceSessionEnded)&&copilotSpeaking is{PlayerRequest:false})copilotSpeechCancellation?.Cancel();
         if(copilotSpeaking is{} playing && (playing.Expires<=now || copilotQueue.IsCancelled(playing.Id) || playing.RequiresTelemetry&&!live || playing.RequiresMap&&!mapValid || !playing.PlayerRequest&&voiceInteraction.Current.Radio==RadioState.Silent&&!(playing.Critical&&preferences.CopilotCriticalBreaksSilence) || copilotQueue.HighestPriority is int priority&&CopilotQueue.ShouldPreempt(playing,priority)))copilotSpeechCancellation?.Cancel();
         if(Volatile.Read(ref combatDead)&&copilotSpeaking is{PlayerRequest:false})copilotSpeechCancellation?.Cancel();

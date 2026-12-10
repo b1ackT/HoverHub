@@ -8,6 +8,10 @@ internal sealed class Preferences
 {
     public double Left { get; set; } = 36;
     public double Top { get; set; } = 80;
+    public double GlobalFontScale {get;set;}=1;
+    public bool AdaptiveMapCamera {get;set;}=true;
+    public double CombatMapRadiusKm {get;set;}=40;
+    public Dictionary<string,OverlayPosition> OverlayPositions {get;set;}=[];
     public bool Compact { get; set; }
     public string DisplayMode { get; set; } = "capsule";
     public string EntryMode { get; set; } = "capsule";
@@ -16,6 +20,7 @@ internal sealed class Preferences
     public List<string> WarThunderObservedFields {get;set;}=[];
     public bool Animations { get; set; } = true;
     public bool LowPerformanceHud { get; set; }
+    public bool AutoPerformance {get;set;}=true;
     public double WindowOpacityPercent { get; set; } = 100;
     public bool WebContentOnly { get; set; } = true;
     public bool ShowMetrics { get; set; }

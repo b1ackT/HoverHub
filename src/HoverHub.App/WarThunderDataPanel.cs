@@ -65,6 +65,23 @@ public partial class MainWindow
         if (WarThunderPanel == null) return;
         var snapshot = warThunderSnapshot; var vehicle = WarThunderValuesReady ? snapshot!.Vehicle : null;
         RememberWarThunderFields(snapshot);
+        if (!warThunderEnabled || snapshot?.MapKey is { Length: > 0 } mapKey && mapKey != warThunderUiMapKey)
+        { warThunderUiRecords.Clear(); warThunderUiMapKey = snapshot?.MapKey ?? ""; }
+        if (warThunderEnabled && snapshot != null)
+            foreach(var record in snapshot.HudRecords)
+            {
+                if (warThunderUiRecords.Any(x => x.Channel == record.Channel && x.Id == record.Id && x.ServerTime == record.ServerTime)) continue;
+                warThunderUiRecords.Enqueue(record); while(warThunderUiRecords.Count > 20) warThunderUiRecords.Dequeue();
+            }
+        // Hidden diagnostics must not format hundreds of fields on each live poll.
+        if(preferences.Compact || !WarThunderPanel.IsVisible)
+        {
+            if(UiDue("wt-compact",100,250))
+            {UpdateWarThunderCapsule();if(miniHudActive&&preferences.Module=="warthunder")UpdateWarThunderMiniHud();UpdateMinimap();}
+            return;
+        }
+        if(!UiDue("wt-details",150,500)){UpdateMinimap();UpdateWarThunderCapsule();return;}
+
         CopilotSharedSubtitle.Text=copilotCaption; CopilotSharedSubtitle.Visibility=copilotCaption.Length>0 && DateTimeOffset.UtcNow<copilotCaptionUntil ? Visibility.Visible : Visibility.Collapsed;
         WarThunderReadButton.Content = warThunderEnabled ? "停止数据" : "连接数据";
         WarThunderConnectionText.Text = WtConnection; WarThunderVehicleText.Text = WtVehicle;
@@ -86,16 +103,8 @@ public partial class MainWindow
         WarThunderPositionText.Text = player == null ? "地图位置 —" : $"地图位置 X {player.X:F4} · Y {player.Y:F4}\n方向向量 {player.Dx:F3}, {player.Dy:F3} · 方向含义待校准";
         var mapMarkers=WarThunderMapMarkers.Read(warThunderEnabled ? snapshot : null);
         WarThunderMapText.Text = warThunderEnabled && snapshot?.MapValid == true ? snapshot.Objects.Length==0?"地图范围有效；游戏尚未返回地图对象／自身坐标。底图与单位坐标独立，暂不能绘制定位或导航。":$"载具标记：蓝▲ {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Blue)} · 红● {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Red)} · 未分类 {mapMarkers.Count(x=>x.Side==WarThunderMarkerSide.Unknown)}\n接口对象 {snapshot.Objects.Length}（含自身和设施） · 任务 {snapshot.MissionStatus}" : "地图对象 —";
-        WarThunderRefreshText.Text = warThunderEnabled ? $"轮询 {WarThunderPositionHz:F1} / {(preferences.LowPerformanceHud ? 4 : 10)} Hz · 读取 {warThunderLastReadMs:F0}ms · state 年龄 {(snapshot==null?"—":Math.Max(0,(DateTimeOffset.UtcNow-(snapshot.StateTime??snapshot.Time)).TotalMilliseconds).ToString("0"))}ms" : "轮询目标 10Hz · 平滑绘制最高约 60fps";
+        WarThunderRefreshText.Text = warThunderEnabled ? $"轮询 {WarThunderPositionHz:F1} / {(EffectiveLowPerformance ? 4 : 10)} Hz · 读取 {warThunderLastReadMs:F0}ms · state 年龄 {(snapshot==null?"—":Math.Max(0,(DateTimeOffset.UtcNow-(snapshot.StateTime??snapshot.Time)).TotalMilliseconds).ToString("0"))}ms" : "轮询目标 10Hz · 平滑绘制最高约 60fps";
         WarThunderMapDetailsText.Text = warThunderEnabled && snapshot?.MapValid == true && snapshot.MapValues != null ? string.Join("\n",snapshot.MapValues.Select(x => x.Key + " · " + x.Value)) : "等待地图参数。";
-        if (!warThunderEnabled || snapshot?.MapKey is { Length: > 0 } mapKey && mapKey != warThunderUiMapKey)
-        { warThunderUiRecords.Clear(); warThunderUiMapKey = snapshot?.MapKey ?? ""; }
-        if (warThunderEnabled && snapshot != null)
-            foreach(var record in snapshot.HudRecords)
-            {
-                if (warThunderUiRecords.Any(x => x.Channel == record.Channel && x.Id == record.Id && x.ServerTime == record.ServerTime)) continue;
-                warThunderUiRecords.Enqueue(record); while(warThunderUiRecords.Count > 20) warThunderUiRecords.Dequeue();
-            }
         WarThunderHudRecordsText.Text = warThunderUiRecords.Count == 0 ? "暂无接口战报。" : string.Join("\n\n",warThunderUiRecords.Reverse().Take(10).Select(x => x.Channel + " #" + x.Id + " · 接口时间 " + x.ServerTime + "\n" + HoverHub.Core.WarThunderClient.NormalizeHudText(x.Message)));
         WarThunderEndpointsText.Text = !warThunderEnabled || snapshot == null ? "连接后显示接口可用性。" : string.Join("\n",snapshot.Endpoints.Select(x => x.Name + " · " + (x.State == "available" ? x.Valid == false ? "接口已响应，但游戏声明无效" : "可用" : x.State switch{"empty_body"=>"游戏返回空响应（不是字段解析失败）","timeout"=>"本次读取超时","unavailable"=>"连接失败","pending"=>"对象读取中；飞行数据独立更新","stale"=>"对象已过期，停止绘制旧坐标",_=>x.State})));
         bool RawKey(string value)=>value.StartsWith("indicator:",StringComparison.Ordinal)||value.StartsWith("state:",StringComparison.Ordinal);

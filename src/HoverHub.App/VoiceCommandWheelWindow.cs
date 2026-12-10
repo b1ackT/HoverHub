@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -67,11 +67,11 @@ internal sealed class VoiceCommandWheelWindow:Window
             }
             dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(248,29,32,37)),new Pen(new SolidColorBrush(Color.FromRgb(70,78,89)),1),center,72,72);
             Text(model.Selection?.Label??"中心取消",new Point(298,337),Brushes.White,12,124);
-            Text($"{(model.StatePage?"手动状态":"语音命令")} {model.Page+1}/{model.PageCount}",new Point(298,362),Brushes.LightGray,10,124);
+            Text($"{(model.Ground?"陆战":"空战")} · {(model.StatePage?"状态":"命令")} {model.Page+1}/{model.PageCount}",new Point(298,362),Brushes.LightGray,10,124);
             Text("松开右键执行 · Esc 取消",new Point(245,690),Brushes.LightGray,10,230);
             void Text(string value,Point point,Brush color,double size,double width)
             {
-                var text=new FormattedText(value,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface("Segoe UI Variable, Microsoft YaHei UI"),size,color,VisualTreeHelper.GetDpi(this).PixelsPerDip){MaxTextWidth=width,TextAlignment=TextAlignment.Center,Trimming=TextTrimming.CharacterEllipsis,MaxLineCount=1};dc.DrawText(text,point);
+                var text=new FormattedText(value,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface("Segoe UI Variable, Microsoft YaHei UI"),size*GlobalTypography.Scale,color,VisualTreeHelper.GetDpi(this).PixelsPerDip){MaxTextWidth=width,TextAlignment=TextAlignment.Center,Trimming=TextTrimming.CharacterEllipsis,MaxLineCount=1};dc.DrawText(text,point);
             }
         }
     }

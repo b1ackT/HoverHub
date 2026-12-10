@@ -15,13 +15,14 @@ public sealed class CopilotInteractionState
     public CopilotInteraction Change(AssistanceState? assistance=null,RadioState? radio=null,string reason="用户请求")
     {lock(gate){var a=assistance??state.Assistance;var r=radio??state.Radio;if(a!=state.Assistance||r!=state.Radio)state=new(a,r,state.Revision+1,reason){AssistanceEntered=a==state.Assistance?state.AssistanceEntered:DateTimeOffset.UtcNow,RadioEntered=r==state.Radio?state.RadioEntered:DateTimeOffset.UtcNow};return state;}}
 }
-public enum VoiceCommand { Unknown,Nearby,Status,Fuel,Engine,Airspeed,Altitude,Heading,Position,Warning,Airfield,FlightTime,Kills,Sortie,RTB,Landing,CancelNavigation,Silence,Resume,Repeat,LandingChecklist,PreflightChecklist,ApproachBriefing,Debrief,Winchester,KillerStats,ToggleAutoStats }
+public enum VoiceCommand { Unknown,Nearby,Status,Fuel,Engine,Airspeed,Altitude,Heading,Position,Warning,Airfield,FlightTime,Kills,Sortie,RTB,Landing,CancelNavigation,Silence,Resume,Repeat,LandingChecklist,PreflightChecklist,ApproachBriefing,Debrief,Winchester,KillerStats,ToggleAutoStats,GroundCrew,GroundReady,GroundRepair }
 public sealed record VoiceCommandMatch(VoiceCommand Command,bool Accepted,string Reason);
 public static class LocalVoiceCommandRouter
 {
     private static string Normalize(string text)=>new(text.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
     public static readonly IReadOnlyDictionary<VoiceCommand,string[]> Aliases=new Dictionary<VoiceCommand,string[]>
     {
+        [VoiceCommand.GroundCrew]=["crew check","乘员检查","乘员数量"],[VoiceCommand.GroundReady]=["ready rack check","待发弹检查","待发弹药"],[VoiceCommand.GroundRepair]=["repair check","维修情况","维修检查"],
         [VoiceCommand.Nearby]=["nearby report","附近有什么","周围有什么"], [VoiceCommand.Status]=["status report","状态报告","综合状态","报告状态"], [VoiceCommand.Fuel]=["fuel check","检查燃油","燃油检查","燃油多少"],
         [VoiceCommand.Engine]=["engine check","检查发动机","发动机检查"], [VoiceCommand.Airspeed]=["airspeed check","空速检查","报告空速"],
         [VoiceCommand.Altitude]=["altitude check","高度检查","报告高度"], [VoiceCommand.Heading]=["heading check","航向检查","报告航向"],
@@ -171,6 +172,10 @@ public static class LocalCopilotReport
         bool live=board.Bool("telemetry.valid") && DateTimeOffset.UtcNow-board.Time<TimeSpan.FromSeconds(2);
         bool ground=board.Bool("ground.valid")&&DateTimeOffset.UtcNow>=board.Time&&DateTimeOffset.UtcNow-board.Time<TimeSpan.FromSeconds(2);
         string GroundNumber(string key)=>board.Get(key) is{Validity:BoardValidity.Valid,Value:double n}?n.ToString("0.#",CultureInfo.InvariantCulture):Unknown();
+        if(ground&&command==VoiceCommand.GroundCrew)return english?$"Crew {GroundNumber("ground.crew")} of {GroundNumber("ground.total_crew")}.":$"乘员剩余 {Field("ground.crew")}，编制 {Field("ground.total_crew")}。";
+        if(ground&&command==VoiceCommand.GroundReady)return english?$"Ready rack {GroundNumber("ground.ready_ammo")} rounds.":$"待发弹 {Field("ground.ready_ammo")}。";
+        if(ground&&command==VoiceCommand.GroundRepair)return board.Get("ground.repair_seconds") is{Validity:BoardValidity.Valid,Value:double seconds}?english?$"Repairing. {Math.Ceiling(seconds):0} seconds remaining.":$"维修剩余 {Math.Ceiling(seconds):0} 秒。":english?"No repair countdown is available.":"当前没有返回维修倒计时。";
+        if(ground&&command==VoiceCommand.Nearby)return Field("map.nearby_summary");
         if(ground&&command is VoiceCommand.Status or VoiceCommand.Warning)
             return english?$"Crew {GroundNumber("ground.crew")} of {GroundNumber("ground.total_crew")}. Ready rack {GroundNumber("ground.ready_ammo")} rounds. Repair time {GroundNumber("ground.repair_seconds")} seconds.":$"乘员 {Field("ground.crew")}／{Field("ground.total_crew")}；待发弹 {Field("ground.ready_ammo")}；维修剩余 {Field("ground.repair_seconds")}。";
         if(!live && command is not(VoiceCommand.FlightTime or VoiceCommand.Kills or VoiceCommand.Sortie or VoiceCommand.Debrief))return english?"Live instruments are unavailable. I won't read old data as current.":"实时仪表不可用，不会将过期读数作为当前数据播报。";

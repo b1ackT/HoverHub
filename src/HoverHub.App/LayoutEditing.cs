@@ -110,6 +110,7 @@ public partial class MainWindow
                 default: preferences.ExpandedWidth = Width; preferences.ExpandedHeight = resetLayout ? 0 : Height; break;
             }
         }
+        if(save&&FileLog.TestDirectoryOverride==null)SaveOverlayPosition(this,"hud");
         editingLayout = false;
         hudLayoutSuspended = false;
         UpdateHudLabels();

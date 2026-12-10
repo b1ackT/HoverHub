@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -71,7 +71,7 @@ public partial class MainWindow
     private async Task PollWarThunder()
     {
         if (!warThunderEnabled || warThunderBusy || closing || warThunderCancellation == null) return;
-        warThunderTimer.Interval = TimeSpan.FromMilliseconds(preferences.LowPerformanceHud ? 250 : 100);
+        warThunderTimer.Interval = TimeSpan.FromMilliseconds(EffectiveLowPerformance ? 250 : 100);
         warThunderBusy = true; long epoch = warThunderEpoch; var ct = warThunderCancellation.Token;
         try
         {
@@ -81,6 +81,7 @@ public partial class MainWindow
             if (!warThunderEnabled || epoch != warThunderEpoch || closing) return;
             warThunderSampleTimes.Enqueue(DateTimeOffset.UtcNow); if (warThunderSampleTimes.Count > 32) warThunderSampleTimes.Dequeue();
             ApplyWarThunderSnapshot(snapshot);
+            RecordUiCost(watch.Elapsed.TotalMilliseconds-warThunderLastReadMs);
         }
         catch (OperationCanceledException) { }
         finally { warThunderBusy = false; }
@@ -88,6 +89,7 @@ public partial class MainWindow
     private void ApplyWarThunderSnapshot(WarThunderSnapshot snapshot)
     {
         var previous = warThunderSnapshot; warThunderSnapshot = snapshot;
+        if(snapshot.Vehicle.Valid&&snapshot.Vehicle.Army is "air" or "tank")groundWheelContext=snapshot.Vehicle.Army=="tank";
         UpdateReturnNavigation(snapshot);
         UpdateRunwayApproach(snapshot);
         UpdateAircraftAttitude(snapshot);

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,6 +14,7 @@ namespace HoverHub.App;
 internal sealed class MinimapSurface : FrameworkElement
 {
     internal ReturnFrame? ReturnRoute {get;set;}
+    internal AdaptiveMapView? AdaptiveView {get;set;}
     internal ImageSource? MapImage { get; set; }
     internal bool ShowMapImage { get; set; }
     internal double BackgroundAlpha { get; set; }=1;
@@ -27,19 +28,25 @@ internal sealed class MinimapSurface : FrameworkElement
     internal bool StudyEditing { get; set; }
     internal MapStudyPin[] StudyPins { get; set; }=[];
     internal double Corners { get; set; } = 100;
-    private Rect MapBounds()
+    private Rect VisibleBounds()
     {
         var map=new Rect(10,30,280,250);
         double aspect=MapImage is { Width: >0,Height: >0 } image ? image.Width/image.Height : 1;
         double w=Math.Min(map.Width,map.Height*aspect),h=Math.Min(map.Height,map.Width/aspect);
         return new(map.X+(map.Width-w)/2,map.Y+(map.Height-h)/2,w,h);
     }
+    private Rect MapBounds()
+    {
+        var r=VisibleBounds();if(AdaptiveView is not{} view||Snapshot?.RunwayBounds is not{Valid:true} b)return r;
+        double ratio=Math.Max(b.MaxX-b.MinX,b.MaxY-b.MinY)/view.SpanMeters;
+        return new(r.X+r.Width/2-view.CenterX*r.Width*ratio,r.Y+r.Height/2-view.CenterY*r.Height*ratio,r.Width*ratio,r.Height*ratio);
+    }
     internal Point? MapPoint(Point local)
     {
         double scale=Math.Min(ActualWidth,ActualHeight)/300;
         if(scale<=0) return null;
         var map=MapBounds(); var point=new Point(local.X/scale,local.Y/scale);
-        return map.Contains(point) ? new((point.X-map.X)/map.Width,(point.Y-map.Y)/map.Height) : null;
+        return VisibleBounds().Contains(point) ? new((point.X-map.X)/map.Width,(point.Y-map.Y)/map.Height) : null;
     }
     protected override void OnRender(DrawingContext dc)
     {
@@ -47,11 +54,11 @@ internal sealed class MinimapSurface : FrameworkElement
         if (size <= 0) return;
         dc.PushTransform(new ScaleTransform(size / 300, size / 300));
         var mint = new SolidColorBrush(Color.FromRgb(113,215,190));
-        void Text(string value, double x, double y, double font, Brush color) => dc.DrawText(new FormattedText(value,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font,color,VisualTreeHelper.GetDpi(this).PixelsPerDip),new Point(x,y));
+        void Text(string value, double x, double y, double font, Brush color) => dc.DrawText(new FormattedText(value,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font*GlobalTypography.Scale,color,VisualTreeHelper.GetDpi(this).PixelsPerDip),new Point(x,y));
         Text(Editing ? "MINIMAP · 拖动定位 / 右键完成" : StudyEditing ? "学习点 · 左键添加 / 右键删除" : "MINIMAP · N ↑ · 8111",10,7,11,mint);
         var map = MapBounds();
         // Preserve the full map aspect; overlays use exactly the same destination rectangle.
-        dc.PushClip(new RectangleGeometry(map));
+        dc.PushClip(new RectangleGeometry(VisibleBounds()));
         dc.PushOpacity(BackgroundAlpha);
         if (MapImage != null && ShowMapImage) dc.DrawImage(MapImage,map);
         else
@@ -96,6 +103,7 @@ internal sealed class MinimapSurface : FrameworkElement
 
 internal sealed class MinimapWindow : Window
 {
+    internal void SetAdaptiveView(AdaptiveMapView? view){Surface.AdaptiveView=view;tactical.AdaptiveView=view;}
     internal MinimapSurface Surface { get; } = new();
     internal event Action? Moved;
     internal event Action? FinishEditing;

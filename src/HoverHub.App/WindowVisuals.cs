@@ -15,6 +15,7 @@ public partial class MainWindow
     private readonly DispatcherTimer visualSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private void InitializeWindowVisuals()
     {
+        InitializeOverlayCustomization();
         preferences.HoverSurfacePercent=double.IsFinite(preferences.HoverSurfacePercent)?Math.Clamp(preferences.HoverSurfacePercent,0,100):85;
         SurfaceTransparency.Initialize(()=>preferences.WindowOpacityPercent/100,SurfaceAlpha);
         surfaceHoverTimer.Tick+=(_,_)=>

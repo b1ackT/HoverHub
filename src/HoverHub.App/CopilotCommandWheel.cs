@@ -12,6 +12,7 @@ public partial class MainWindow
     private int wheelChordHeld,wheelMovePosted,wheelPointerX,wheelPointerY;
     private nint wheelForeground;
     private string lastWheelCommand="",lastWheelResult="";
+    private bool groundWheelContext;
     private void InitializeCommandWheel(StackPanel parent)
     {
         var enabled=new CheckBox{Content="本地语音命令轮盘：Alt＋鼠标右键（滚轮翻页）",IsChecked=preferences.CopilotCommandWheel,Margin=new Thickness(0,6,0,6)};
@@ -49,7 +50,7 @@ public partial class MainWindow
     private void BeginCommandWheel(int x,int y)
     {
         if(!commandWheelAllowed||Volatile.Read(ref wheelChordHeld)==0)return;
-        wheelForeground=Native.GetForegroundWindow();commandWheelWindow??=new();commandWheelWindow.Model.AutoLookup=playerStatsOptions.AutoLookup;commandWheelWindow.Model.SetAirports(Volatile.Read(ref returnFrame).Airports);commandWheelWindow.OpenAt(x,y);commandWheelTimer.Start();
+        wheelForeground=Native.GetForegroundWindow();commandWheelWindow??=new();commandWheelWindow.Model.SetGround(warThunderSnapshot?.Vehicle is{Valid:true,Army:"tank"}||warThunderSnapshot?.Vehicle.Valid!=true&&groundWheelContext);commandWheelWindow.Model.AutoLookup=playerStatsOptions.AutoLookup;commandWheelWindow.Model.SetAirports(commandWheelWindow.Model.Ground?[]:Volatile.Read(ref returnFrame).Airports);commandWheelWindow.OpenAt(x,y);commandWheelTimer.Start();
     }
     private void ReleaseCommandWheel(int x,int y,bool alt)
     {

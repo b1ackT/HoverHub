@@ -107,7 +107,9 @@ public sealed class FlightStateMachine
         if(life=="Active" && f.Tas is double tas && f.Climb is double vs)
         {
             double? agl=guidance?.Reading?.HeightAboveRunway;
-            if(agl is >=-2 and <=3 && tas<5 && Math.Abs(vs)<.5){proposed=FlightPhase.Ground;reason="已校准跑道附近、低速及低垂速（推测接地）";}
+            bool stopped=tas<5&&f.Ias is<5&&Math.Abs(vs)<.8;
+            bool groundEvidence=agl is >=-2 and <=5||f.Altitude is >=-50 and <100&&f.Gear is>=90||phase is FlightPhase.Approach or FlightPhase.Landing&&f.Gear is>=90;
+            if(stopped&&groundEvidence){proposed=FlightPhase.Ground;reason="低速、低垂速及跑道／低高度起落架证据（推测已在地面）";}
             else if(phase==FlightPhase.Ground && tas>60 && vs>1){proposed=FlightPhase.Takeoff;reason="从地面状态加速爬升";}
             else if(guidance?.Reading is{Distance:>0 and <6000,Lateral:>-300 and <300} && guidance.HeadingError is >-30 and <30)
             {proposed=agl is >=0 and <15 && vs<0?FlightPhase.Landing:FlightPhase.Approach;reason="锁定跑道的进近几何范围（推测）";}

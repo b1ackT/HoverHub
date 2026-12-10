@@ -23,7 +23,7 @@ public partial class MainWindow
         var icon=new TextBlock{Text=combat?"✕":"•",FontSize=combat?23:25,VerticalAlignment=VerticalAlignment.Center,Foreground=(Brush)FindResource(combat?"Warning":"Accent")};root.Children.Add(icon);
         var lines=new StackPanel{VerticalAlignment=VerticalAlignment.Center};Grid.SetColumn(lines,1);
         lines.Children.Add(new TextBlock{Text=notice.Title,FontSize=14,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis});
-        if(!string.IsNullOrWhiteSpace(notice.Body))lines.Children.Add(new TextBlock{Text=notice.Body,FontSize=11,Foreground=(Brush)FindResource("TextSecondary"),TextWrapping=TextWrapping.Wrap,MaxHeight=30,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,3,0,0)});
+        if(!string.IsNullOrWhiteSpace(notice.Body))lines.Children.Add(new TextBlock{Text=notice.Body,FontSize=11,Foreground=(Brush)FindResource("TextSecondary"),TextWrapping=TextWrapping.Wrap,MaxHeight=30*GlobalTypography.Scale,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,3,0,0)});
         root.Children.Add(lines);return root;
     }
     private void ShowCombatFeedback(CombatFeedback cue,bool preview=false)

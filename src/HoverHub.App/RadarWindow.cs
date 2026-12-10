@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows.Input;
 using System.Windows;
 using System.Windows.Interop;
@@ -48,7 +48,7 @@ internal sealed class RadarSurface : FrameworkElement
         Brush Brush(byte r, byte g, byte b, double opacity = 1) => new SolidColorBrush(Color.FromArgb((byte)(255 * opacity), r, g, b));
         var mint = Brush(113, 215, 190); var grid = new Pen(Brush(75, 130, 125, .35*BackgroundAlpha), .6);
         void Text(string value, double x, double y, double font, Brush brush)
-        { dc.DrawText(new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), font, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, y)); }
+        { dc.DrawText(new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), font*GlobalTypography.Scale, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, y)); }
         if (PositionEditing)
         { Text("拖动定位 · 右键完成", 12, size / 2 - 8, 12, mint); return; }
         if ((LiveMode || ShowVisual) && !TestDriveTargets) { DrawLive(dc, size, mint, grid, Text); return; }
@@ -83,7 +83,7 @@ internal sealed class RadarSurface : FrameworkElement
     private void DrawVisualMap(DrawingContext dc)
     {
         var mint=new SolidColorBrush(Color.FromRgb(113,215,190));
-        void Text(string value,double y,double font)=>dc.DrawText(new FormattedText(value,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font,mint,VisualTreeHelper.GetDpi(this).PixelsPerDip),new Point(9,y));
+        void Text(string value,double y,double font)=>dc.DrawText(new FormattedText(value,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),font*GlobalTypography.Scale,mint,VisualTreeHelper.GetDpi(this).PixelsPerDip),new Point(9,y));
         Text("SCREEN MAP · LOCAL PIXELS",7,9);
         var frame=Visual; Rect imageRect=new(10,27,200,174);
         if(frame?.Image is { } source)

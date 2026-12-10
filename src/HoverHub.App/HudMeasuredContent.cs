@@ -38,6 +38,7 @@ public partial class MainWindow
         var available=new Size(Math.Max(1,work.Width-16),Math.Max(1,work.Height-16-(NoticeBelow(notice)?rest.Height+6:0)));
         // Measure on this HWND's visual tree so inherited font, language and DPI match reveal.
         hudMeasureHost.Children.Add(content);
+        HudSizeResolver.PrepareBindings(content);GlobalTypography.ApplyTo(content);
         HudSizeDecision decision;
         try { decision=HudSizeResolver.Resolve(content,new(policy,available,Math.Max(280,rest.Width),
             detail?360:260,maxWidth,Math.Min(maxHeight,Math.Max(48,rest.Height)),maxHeight,VisualTreeHelper.GetDpi(this).DpiScaleX)); }

@@ -137,7 +137,8 @@ public partial class MainWindow
         {
             approachWindow??=new ApproachWindow();approachWindow.Opacity=1;approachWindow.SetFrame(guidance,text,HudMotion,runwayFrames.IsChecked==true && near,AircraftAttitudeEstimator.Pose(snapshot));
             if(!approachWindow.IsVisible)approachWindow.Show();
-            approachWindow.SetFullscreen(runwayFullscreen.IsChecked==true,handle);
+            approachWindow.SetFullscreen(runwayFullscreen.IsChecked==true,CopilotGameForeground()?Native.GetForegroundWindow():handle);
+            if(runwayFullscreen.IsChecked!=true)ApplyOverlayPosition(approachWindow,"landing");
             runwayExpiry.Start();
         }
     }
@@ -180,7 +181,7 @@ internal sealed class ApproachWindow : Window
     private Rect savedBounds;
     internal void SetFullscreen(bool value,nint owner)
     {
-        if(fullscreen==value)return;if(value){savedBounds=new(Left,Top,Width,Height);var bounds=System.Windows.Forms.Screen.FromHandle(owner).Bounds;var dpi=VisualTreeHelper.GetDpi(Application.Current.MainWindow??this);Left=bounds.X/dpi.DpiScaleX;Top=bounds.Y/dpi.DpiScaleY;Width=bounds.Width/dpi.DpiScaleX;Height=bounds.Height/dpi.DpiScaleY;}
+        if(fullscreen==value&&!value)return;if(value){if(!fullscreen)savedBounds=new(Left,Top,Width,Height);var bounds=System.Windows.Forms.Screen.FromHandle(owner).Bounds;var dpi=VisualTreeHelper.GetDpi(this);Left=bounds.X/dpi.DpiScaleX;Top=bounds.Y/dpi.DpiScaleY;Width=bounds.Width/dpi.DpiScaleX;Height=bounds.Height/dpi.DpiScaleY;}
         else{Left=savedBounds.Left;Top=savedBounds.Top;Width=savedBounds.Width;Height=savedBounds.Height;}fullscreen=value;
     }
     internal void SetFrame(LandingGuidance? frame,string status,bool animate=false,bool frames=true,AircraftAttitudeFrame? attitude=null)
@@ -196,15 +197,16 @@ internal sealed class ApproachSurface : FrameworkElement
     {
         double w=ActualWidth,h=ActualHeight;if(w<=0 || h<=0)return;
         void Text(string value,double y,double size)
-        {var text=new FormattedText(value,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface("Segoe UI Variable, Microsoft YaHei UI"),size,Brushes.Gainsboro,VisualTreeHelper.GetDpi(this).PixelsPerDip){MaxTextWidth=Math.Max(1,w-24)};
-            var geometry=text.BuildGeometry(new Point(12,y));dc.DrawGeometry(Brushes.Black,new Pen(Brushes.Black,2),geometry);dc.DrawGeometry(Brushes.Gainsboro,null,geometry);}
+        {var text=new FormattedText(value,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface(new FontFamily("Segoe UI Variable, Microsoft YaHei UI"),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal),Math.Max(14,size)*GlobalTypography.Scale,Brushes.White,VisualTreeHelper.GetDpi(this).PixelsPerDip){MaxTextWidth=Math.Max(1,w-24)};
+            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(170,15,19,25)),null,new Rect(8,y-3,Math.Min(w-16,text.Width+12),text.Height+6),4,4);
+            var geometry=text.BuildGeometry(new Point(12,y));dc.DrawGeometry(Brushes.Black,new Pen(Brushes.Black,2.5),geometry);dc.DrawGeometry(Brushes.White,null,geometry);}
         Text("3D 路线视图 · 自机参考虚拟相机",10,12);
         if(guidance!=null)
         {
             double bearing=guidance.Aim.Bearing;
             string direction=guidance.Aim.Behind?(bearing<0?"左后方":"右后方"):Math.Abs(bearing)<8?"前方":bearing<0?"左转方向":"右转方向";
-            Text($"绿色3D箭头：路线在{direction} {Math.Abs(bearing):0}°",30,12);
+            Text($"绿色3D箭头：路线在{direction} {Math.Abs(bearing):0}°",10+24*GlobalTypography.Scale,12);
         }
-        Text(status,h-100,12);
+        Text(status,Math.Max(70*GlobalTypography.Scale,h-106*GlobalTypography.Scale),12);
     }
 }

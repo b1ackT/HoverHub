@@ -44,16 +44,18 @@ public partial class MainWindow
     private void ApplyMinimapVisuals()
     {
         if(minimapWindow==null) return;
-        var work=SystemParameters.WorkArea;
+        var work=OverlayArea(minimapWindow,preferences.OverlayPositions.GetValueOrDefault("map"));
         minimapWindow.Width=minimapWindow.GuideMode ? Math.Min(work.Width,Math.Max(460,preferences.MinimapSize)) : preferences.MinimapSize;
         minimapWindow.Height=minimapWindow.GuideMode ? Math.Min(work.Height,Math.Max(560,preferences.MinimapSize)) : preferences.MinimapSize;
         minimapWindow.Opacity=1;
         minimapWindow.Surface.Corners=preferences.CornerPercent;
-        minimapWindow.Surface.ShowMapImage=preferences.WarThunderMapBackdrop;minimapWindow.Surface.InvalidateVisual();
+        minimapWindow.Surface.ShowMapImage=preferences.WarThunderMapBackdrop;
         minimapWindow.Surface.BackgroundAlpha=preferences.WindowOpacityPercent/100;
         var bounds=preferences.MinimapPositionCustom ? new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight) : work;
+        if(overlayEditing!="map"&&!preferences.OverlayPositions.ContainsKey("map")){
         minimapWindow.Left=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapLeft : work.Right-minimapWindow.Width-20,bounds.Left,Math.Max(bounds.Left,bounds.Right-minimapWindow.Width));
-        minimapWindow.Top=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapTop : work.Bottom-minimapWindow.Height-20,bounds.Top,Math.Max(bounds.Top,bounds.Bottom-minimapWindow.Height));
+        minimapWindow.Top=Math.Clamp(preferences.MinimapPositionCustom ? preferences.MinimapTop : work.Bottom-minimapWindow.Height-20,bounds.Top,Math.Max(bounds.Top,bounds.Bottom-minimapWindow.Height));}
+        ApplyOverlayPosition(minimapWindow,"map");
     }
     private void UpdateMinimap()
     {
@@ -61,6 +63,7 @@ public partial class MainWindow
         if (preferences.Module != "warthunder" || (!warThunderEnabled && !minimapEditing && minimapWindow?.GuideMode != true)
             || (!preferences.MinimapEnabled && !minimapEditing&&!ReturnMapActive) || !IsVisible || editingLayout)
         { minimapWindow?.Hide(); return; }
+        if(minimapWindow?.IsVisible==true&&!minimapEditing&&!UiDue("minimap",100,250))return;
         EnsureMinimap(); ApplyMinimapVisuals();
         var snapshot=warThunderEnabled ? warThunderSnapshot : null;
         minimapWindow!.Surface.Snapshot=snapshot;minimapWindow.SetReturnRoute(Volatile.Read(ref returnFrame));
@@ -100,6 +103,7 @@ public partial class MainWindow
     {
         if(minimapWindow==null) return;
         preferences.MinimapPositionCustom=true; preferences.MinimapLeft=minimapWindow.Left; preferences.MinimapTop=minimapWindow.Top;
+        SaveOverlayPosition(minimapWindow,"map");
         ApplyMinimapVisuals(); preferences.MinimapLeft=minimapWindow.Left; preferences.MinimapTop=minimapWindow.Top; preferences.Save();
     }
     private void SuspendMinimap()
