@@ -7,7 +7,8 @@ public sealed record NormalizedArea(double X,double Y,double Width,double Height
     public bool Contains(double x,double y)=>x>=X && x<=X+Width && y>=Y && y<=Y+Height;
 }
 public sealed record VisualMapOptions(int MinimumRed=150,double RedRatio=1.5,int MinimumPixels=3,int MaximumDiameter=22);
-public sealed record VisualMapDetection(double X,double Y,int Pixels,double Width,double Height);
+public sealed record VisualMapDetection(double X,double Y,int Pixels,double Width,double Height)
+{public bool LockFrame {get;init;}}
 
 // Local, bounded color components only. Red UI graphics are candidates, not proven enemy identities.
 public static class VisualMapDetector

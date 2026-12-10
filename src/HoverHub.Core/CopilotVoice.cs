@@ -15,7 +15,7 @@ public sealed class CopilotInteractionState
     public CopilotInteraction Change(AssistanceState? assistance=null,RadioState? radio=null,string reason="用户请求")
     {lock(gate){var a=assistance??state.Assistance;var r=radio??state.Radio;if(a!=state.Assistance||r!=state.Radio)state=new(a,r,state.Revision+1,reason){AssistanceEntered=a==state.Assistance?state.AssistanceEntered:DateTimeOffset.UtcNow,RadioEntered=r==state.Radio?state.RadioEntered:DateTimeOffset.UtcNow};return state;}}
 }
-public enum VoiceCommand { Unknown,Nearby,Status,Fuel,Engine,Airspeed,Altitude,Heading,Position,Warning,Airfield,FlightTime,Kills,Sortie,RTB,Landing,CancelNavigation,Silence,Resume,Repeat,LandingChecklist,PreflightChecklist,ApproachBriefing,Debrief,Winchester }
+public enum VoiceCommand { Unknown,Nearby,Status,Fuel,Engine,Airspeed,Altitude,Heading,Position,Warning,Airfield,FlightTime,Kills,Sortie,RTB,Landing,CancelNavigation,Silence,Resume,Repeat,LandingChecklist,PreflightChecklist,ApproachBriefing,Debrief,Winchester,KillerStats,ToggleAutoStats }
 public sealed record VoiceCommandMatch(VoiceCommand Command,bool Accepted,string Reason);
 public static class LocalVoiceCommandRouter
 {
@@ -28,6 +28,7 @@ public static class LocalVoiceCommandRouter
         [VoiceCommand.Position]=["position report","位置报告","报告位置"], [VoiceCommand.Warning]=["warning check","异常检查","检查告警"],
         [VoiceCommand.Airfield]=["airfield check","机场检查","机场信息"], [VoiceCommand.FlightTime]=["flight time","飞行时间"],
         [VoiceCommand.Kills]=["kill count","击杀数","战果统计"], [VoiceCommand.Sortie]=["sortie report","出击报告"],
+        [VoiceCommand.KillerStats]=["killer stats","查击杀者战绩","查询击杀者"], [VoiceCommand.ToggleAutoStats]=["toggle auto lookup","切换自动查询","自动查询开关"],
         [VoiceCommand.Winchester]=["winchester","温切斯特","弹药耗尽返航"],
         [VoiceCommand.RTB]=["rtb","return to base","返航","开启返航"], [VoiceCommand.Landing]=["landing","降落","开启降落辅助"],
         [VoiceCommand.CancelNavigation]=["cancel navigation","取消导航","退出导航"], [VoiceCommand.Silence]=["radio silence","无线电静默","保持静默"],
@@ -40,7 +41,7 @@ public static class LocalVoiceCommandRouter
         if(text.Length>160||!double.IsFinite(confidence))return new(VoiceCommand.Unknown,false,"无效输入");
         string normalized=Normalize(text);var command=Aliases.FirstOrDefault(p=>p.Value.Any(a=>Normalize(a)==normalized)).Key;
         if(command==VoiceCommand.Unknown)return new(command,false,"未匹配本地固定指令；未发送云端");
-        bool mutation=command is VoiceCommand.Winchester or VoiceCommand.RTB or VoiceCommand.Landing or VoiceCommand.CancelNavigation or VoiceCommand.Silence or VoiceCommand.Resume;
+        bool mutation=command is VoiceCommand.ToggleAutoStats or VoiceCommand.Winchester or VoiceCommand.RTB or VoiceCommand.Landing or VoiceCommand.CancelNavigation or VoiceCommand.Silence or VoiceCommand.Resume;
         if(!typed && confidence<(mutation?.85:.65))return new(command,false,"识别置信度不足，请重试或使用文本指令");
         return new(command,true,"");
     }
@@ -86,6 +87,13 @@ public sealed class CopilotVoiceBank
         new("combat.going_cold","event",60,20,true,["Going cold.","Evading.","Turning."],["转冷。","规避。","转向脱离。"]){RequiredFacts=["combat.battlefield_available"]},
         new("combat.going_hot","event",60,20,true,["Going hot.","Engaging.","Pushing.","Let's get them."],["转热。","接敌。","向前压进。","拿下他们。"]){RequiredFacts=["combat.battlefield_available"]},
         new("nav.winchester","navigation",70,0,true,["Winchester. RTB."],["温切斯特，返航。"]),
+        new("approach.gear","warning",80,20,true,["Check gear."],["检查起落架。"]),
+        new("approach.speed","warning",80,15,true,["Approach speed high."],["进近速度偏高。"]),
+        new("approach.sink","warning",90,15,true,["Sink rate!"],["下降率过高！"]),
+        new("approach.go_around","warning",90,45,true,["Go around!"],["复飞！"]),
+        new("stats.lookup","query",70,0,true,["Checking player records."],["正在查询玩家战绩。"]),
+        new("stats.auto_on","query",70,0,true,["Automatic lookup on."],["自动查询已开启。"]),
+        new("stats.auto_off","query",70,0,true,["Automatic lookup off."],["自动查询已关闭。"]),
         new("engine.abnormal","warning",80,30,true,["Something's off with the engine readings."],["发动机读数有些不对劲。"]){Available=false,UnavailableReason="缺少已验证机型限制值"},
         new("flight.speed_drop","warning",80,30,true,["Losing speed. Check energy."],["掉速过快，注意能量。"]),
         new("flight.high_g","warning",80,30,true,["Over G!"],["过载！"]),
@@ -130,8 +138,12 @@ public sealed class CopilotVoiceBank
         new("landing.smooth","personality",10,60,true,["Smooth. I'll give you that one."],["挺稳的，这次算你厉害。"]){Available=false,UnavailableReason="接地质量尚未验证"},
         new("landing.hard","personality",10,60,true,["Well, the runway certainly felt that."],["嗯，跑道肯定感受到我们的热情了。"]){Available=false,UnavailableReason="接地质量尚未验证"},
         new("landing.parked","state",30,60,true,["Welcome home, Captain."],["欢迎回家，机长。"]){Available=false,UnavailableReason="机场归属和停妥尚未确认"},
-        new("combat.double","event",40,5,true,["That's two. You're on a roll."],["第二个，手感不错啊。"]){Available=false,UnavailableReason="尚未绑定独立计数条件"},
-        new("combat.triple","event",40,5,true,["Three down. Someone's having a good day."],["第三个，看来某人今天状态很好。"]){Available=false,UnavailableReason="尚未绑定独立计数条件"},
+        new("combat.double","event",40,0,true,["That's two!","Two down. Nice work."],["两个拿下！","双杀，漂亮。"]),
+        new("combat.triple","event",40,0,true,["Three in a row!","Someone is having a lucky day.","Three down. Keep it rolling."],["三个连着拿下！","某人今天运气不错啊。","三个，继续这个手感。"]),
+        new("combat.fury","event",40,0,true,["Four down. Save some for the rest of us.","Four. Now we're getting somewhere."],["四个，给队友也留几个吧。","四个，开始有意思了。"]),
+        new("combat.multi","event",40,0,true,["Now we're just showing off.","They're going to remember this sortie."],["这下有点炫技了。","他们会记住这次出击的。"]),
+        new("combat.streak5","event",40,0,true,["Five in a row. Leave a few for the team.","Five. We're making a habit of this."],["五连杀，给队友留几个。","五个，这都快成习惯了。"]),
+        new("combat.streak10","event",40,0,true,["Ten down. Someone check the scoreboard.","Ten. That'll leave a mark."],["十个，谁看一眼记分板。","十个，这次有得记了。"]),
         new("combat.five","event",40,5,true,["Five confirmed. What a day."],["五个确认，今天状态真不错。"]){Available=false,UnavailableReason="尚未绑定独立计数条件"},
         new("sortie.lost","event",40,30,true,["Damn. We were doing well."],["啧，刚才明明打得不错。"]){Available=false,UnavailableReason="没有可靠的本人出击结束事件"},
         new("sortie.restart","state",30,30,true,["Fresh start. Let's try that again."],["重新开始，再来一次。"]){Available=false,UnavailableReason="没有可靠的本人出击开始事件"},
@@ -144,7 +156,7 @@ public sealed class CopilotVoiceBank
         var choices=locale=="en-US"?p.English:p.Chinese;string text;
         lock(recent){var available=choices.Where(x=>x!=recent.GetValueOrDefault(id)).ToArray();text=(available.Length>0?available:choices)[Random.Shared.Next(available.Length>0?available.Length:choices.Length)];recent[id]=text;}
         return new(Guid.NewGuid().ToString("N"),"phrase:"+id,text,request?70:p.Priority,now.AddSeconds(12))
-        {Locale=locale,PlayerRequest=request,Critical=p.Category=="critical",Interruptible=p.Interruptible,CooldownSeconds=request?0:p.CooldownSeconds,DedupKey=id,MaySpeakInGame=p.Priority>=30,RequiresTelemetry=id.StartsWith("fuel.")||id.StartsWith("flight.")||id.StartsWith("combat."),RequiresMap=id is "combat.going_hot" or "combat.going_cold",PhraseId=id,Contextual=p.Category=="personality"||id is "flight.climb" or "flight.cruise" or "flight.descent"};
+        {Locale=locale,PlayerRequest=request,Critical=p.Category=="critical",Interruptible=p.Interruptible,CooldownSeconds=request?0:p.CooldownSeconds,DedupKey=id,MaySpeakInGame=p.Priority>=30,RequiresTelemetry=id.StartsWith("approach.")||id.StartsWith("fuel.")||id.StartsWith("flight.")||id.StartsWith("combat."),RequiresMap=id.StartsWith("approach.")||id is "combat.going_hot" or "combat.going_cold",PhraseId=id,Contextual=p.Category=="personality"||id is "flight.climb" or "flight.cruise" or "flight.descent"};
     }
 }
 

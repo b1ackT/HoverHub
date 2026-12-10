@@ -16,4 +16,5 @@
   <ItemGroup><None Update="Assets/VoicePacks/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
   <ItemGroup><None Include="../../presets/aircraft-performance.json" Link="Samples/aircraft-performance.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
   <ItemGroup><None Include="../../presets/copilot-authoring-example.json" Link="Samples/copilot-authoring-example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><None Update="Assets/CombatEffects/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
 </Project>

@@ -13,6 +13,7 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
     private ImageSource? image;
     private AirRadarContact[] contacts=[];
     private TacticalCamera camera=new();
+    internal ReturnFrame? ReturnRoute {get;set;}
     internal bool Interactive { get; set; }=true;
     internal bool ShowMapImage { get; set; }
     internal double BackgroundAlpha { get; set; }=1;
@@ -100,6 +101,7 @@ internal sealed class TacticalMap3DSurface : FrameworkElement
                 dc.DrawGeometry(null,contourPen,geometry);
             }
         }
+        ReturnRouteDrawing.Draw(dc,snapshot,ReturnRoute,P,Text);
         Text("N ↑",P(.5,0,0),9,Brushes.LightGray);
         foreach(var marker in WarThunderMapMarkers.Read(snapshot))WarThunderMarkerDrawing.Draw(dc,marker,P(marker.Object.X,marker.Object.Y,0),3);
         if(snapshot?.Player is {} player)

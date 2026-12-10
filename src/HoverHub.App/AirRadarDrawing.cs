@@ -45,7 +45,8 @@ internal static class AirRadarDrawing
             var target=project(contact.X,contact.Y,z);
             if(distanceVectors)Arrow(dc,project(player.X,player.Y,ownAltitude),target,Brushes.Orange,true);
             dc.DrawEllipse(null,new Pen(Brushes.Orange,1.2),target,4,4);
-            text((contact.TrackId.Length>0?contact.TrackId+" ":"")+$"d≈{contact.SlantRangeMeters/1000:0.#}km"+(threeD && !contact.ElevationCalibrated?" H?":""),new(target.X+5,target.Y+3),9,Brushes.Orange);
+            if(contact.LockFrame)dc.DrawRectangle(null,new Pen(Brushes.Orange,1.4),new Rect(target.X-7,target.Y-7,14,14));
+            text((contact.TrackId.Length>0?contact.TrackId+" ":"")+$"d≈{contact.SlantRangeMeters/1000:0.#}km"+(contact.LockFrame?" 框选":"")+(threeD && !contact.ElevationCalibrated?" H?":""),new(target.X+5,target.Y+3),9,Brushes.Orange);
             if(threeD && contact.ElevationCalibrated && contact.AltitudeMin is double low && contact.AltitudeMax is double high)
                 dc.DrawLine(new Pen(Brushes.Orange,2){DashStyle=DashStyles.Dot},project(contact.X,contact.Y,low),project(contact.X,contact.Y,high));
             if(motionVectors && contact.VelocityEast is double vx && contact.VelocityNorth is double vn)

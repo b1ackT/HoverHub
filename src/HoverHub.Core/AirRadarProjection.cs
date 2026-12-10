@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 
 namespace HoverHub.Core;
@@ -15,6 +15,7 @@ public sealed record AirRadarCalibration(double RangeMeters=20000,double Azimuth
 public sealed record AirRadarContact(double X,double Y,double SlantRangeMeters,double BearingDegrees,double HorizontalMinMeters,double HorizontalMaxMeters,
     double? EstimatedAltitude,double? AltitudeMin,double? AltitudeMax,bool ElevationCalibrated,double UncertaintyDegrees)
 {
+    public bool LockFrame {get;init;}
     public string TrackId { get; init; }="";
     public double? VelocityEast { get; init; }
     public double? VelocityNorth { get; init; }
@@ -74,16 +75,8 @@ public static class AirRadarProjection
         double? estimate=own+slant*Math.Sin(center*Math.PI/180);
         return new(player.X+Math.Sin(bearing)*flat/size.Value.Width,player.Y-Math.Cos(bearing)*flat/size.Value.Height,slant,(bearing*180/Math.PI+360)%360,
             Math.Max(0,minHorizontal),maxHorizontal,estimate,own+slant*Math.Sin(low*Math.PI/180),own+slant*Math.Sin(high*Math.PI/180),calibration.ElevationCalibrated,
-            Math.Max(2,detection.Width*calibration.AzimuthDegrees/2));
+            Math.Max(2,detection.Width*calibration.AzimuthDegrees/2)){LockFrame=detection.LockFrame};
     }
-    // Reuse the bounded component detector by swapping green into its red channel.
-    // Results remain unclassified sensor symbols: grid, text and IFF can also be green.
     public static VisualMapDetection[] DetectGreen(byte[] pixels,int width,int height,IReadOnlyList<NormalizedArea>? exclusions=null)
-    {
-        if(width is <8 or >1024 || height is <8 or >1024 || pixels.Length!=(long)width*height*4)throw new ArgumentException("Invalid radar frame.");
-        byte[] swapped=(byte[])pixels.Clone();
-        for(int i=0;i<swapped.Length;i+=4){swapped[i+2]=pixels[i+1];swapped[i+1]=pixels[i+2];}
-        return VisualMapDetector.Detect(swapped,width,height,width*4,new(120,1.3,3,18),exclusions)
-            .Where(x=>x.Width*width is >=2 and <=18 && x.Height*height is >=1 and <=12 && x.Width*width>=x.Height*height).Take(32).ToArray();
-    }
+        =>RadarSymbolDetector.Detect(pixels,width,height,exclusions);
 }

@@ -69,6 +69,8 @@ public sealed class BlackboardRegistry
         Add("copilot.assistance",BoardType.Text,"辅助状态");Add("copilot.radio",BoardType.Text,"无线电状态");
         Add("copilot.fuel_low_percent",BoardType.Number,"燃油提醒阈值","%");Add("copilot.fuel_critical_percent",BoardType.Number,"燃油告急阈值","%");
         Add("map.nearby_summary",BoardType.Text,"附近地图地标");Add("map.id",BoardType.Text,"地图标识");Add("map.x",BoardType.Number,"地图归一化 X");Add("map.y",BoardType.Number,"地图归一化 Y");
+        Add("copilot.manual_phase",BoardType.Text,"手动任务状态","","空值表示自动；手动状态不制造遥测事实。");Add("mission.combat_allowed",BoardType.Boolean,"当前状态允许战术交战提示");
+        Add("navigation.return_stage",BoardType.Text,"返航导航阶段");Add("navigation.return_reason",BoardType.Text,"返航阶段原因");Add("navigation.target_airport",BoardType.Text,"锁定返航机场");Add("navigation.target_distance",BoardType.Number,"距返航机场","m");
         Add("navigation.available",BoardType.Boolean,"导航几何可用");Add("airport.available",BoardType.Boolean,"机场数据可用");
         Add("combat.confirmed_kills",BoardType.Number,"本次连接确认战果","次");Add("recorder.flight_seconds",BoardType.Number,"有效飞行遥测时间","s");
         Add("engine.rpm",BoardType.Number,"一号发动机转速","RPM");Add("engine.oil_temperature",BoardType.Number,"一号发动机油温","°C");Add("engine.water_temperature",BoardType.Number,"一号发动机水温","°C");

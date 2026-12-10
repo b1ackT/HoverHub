@@ -63,7 +63,7 @@ public partial class MainWindow
         tacticalCameraSaveTimer.Tick+=(_,_)=>{tacticalCameraSaveTimer.Stop();SaveAirRadar();};
         tacticalMapPreview.CameraChanged+=ApplyTacticalCamera;
         var body=new StackPanel{Margin=new Thickness(0,8,0,0)};
-        body.Children.Add(new TextBlock{Text="机载雷达 B 扫描实验方案：框内横轴为左右方位，纵轴为斜距（上远下近），只识别可见绿色短条候选。文字、光标、友机和网格也可能被识别，请先在预览排除。换量程／扫描模式后必须重新校准。",FontSize=10,TextWrapping=TextWrapping.Wrap});
+        body.Children.Add(new TextBlock{Text="机载雷达 B 扫描实验方案：框内横轴为左右方位，纵轴为斜距（上远下近），先排除长网格／扫描线，再提取绿色／黄绿色实心目标头；小闭合框作为锁定样式候选。请只框扫描坐标区，不含外侧文字，光标与友机仍需核对。换量程／扫描模式后必须重新校准。",FontSize=10,TextWrapping=TextWrapping.Wrap});
         airRadarSettings.AxesConfirmed=false;airRadarAxesCheck.IsChecked=false;
         airRadarAxesCheck.Click+=(_,_)=>{airRadarSettings.AxesConfirmed=airRadarAxesCheck.IsChecked==true;if(!airRadarSettings.AxesConfirmed)StopAirRadar();};body.Children.Add(airRadarAxesCheck);
         airRadarEnableButton.Click+=(_,_)=>{if(airRadarEnabled)StopAirRadar();else if(airRadarSettings.Region==null)PickAirRadar();else StartAirRadar();};body.Children.Add(airRadarEnableButton);

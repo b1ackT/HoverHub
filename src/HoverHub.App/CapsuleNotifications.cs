@@ -17,6 +17,7 @@ public partial class MainWindow
     {
         bool show = IsVisible && preferences.DisplayMode == "capsule" && !editingLayout && !widgetResizeEditing && !hudLayoutSuspended
             && !preferences.InformationQuiet;
+        show&=!NoticeBelow(unifiedNotice);
         var notice = unifiedNotice;
         if (preferences.AmbientEnabled && notice?.Transient!=true)
         {
@@ -25,7 +26,7 @@ public partial class MainWindow
             if (notice != null && preferences.AmbientPrivacy && ambient.Stage != AmbientStage.Detail)
                 notice = notice with { Source="",Title="有新通知",Body="悬停查看，点击微型 HUD 展开详情" };
         }
-        if(notice?.Transient==true){capsuleNotice=notice;CapsuleNoticeOverlay.Visibility=Visibility.Collapsed;capsuleReadClock.Clear();capsuleScrollPlan="";return;}
+        if(notice?.Transient==true){CapsuleWidgetViewport.Opacity=SummaryText.Opacity=WarThunderCapsuleText.Opacity=1;capsuleNotice=notice;CapsuleNoticeOverlay.Visibility=Visibility.Collapsed;capsuleReadClock.Clear();capsuleScrollPlan="";return;}
         capsuleNotice = show ? notice : null;
         show &= notice != null;
         if (!show)

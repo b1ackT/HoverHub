@@ -73,7 +73,7 @@ public sealed class AircraftAlertMonitor
             states.Add(new(id,rule.Active,detail));
         }
         double? ias=live?Number("flight.ias"):null,mach=live?Number("flight.mach"):null,aoa=live?Number("flight.aoa"):null,g=live?Number("flight.load"):null;
-        double? altitude=Number("flight.altitude"),sink=Number("flight.vertical_speed");bool approach=b.Text("flight.phase") is "Approach" or "Landing";
+        double? altitude=Number("flight.altitude"),sink=Number("flight.vertical_speed");bool approach=b.Text("flight.phase") is "Approach" or "Landing"||b.Text("navigation.return_stage")=="APPROACHING";
         RuleCheck("low_altitude","flight.low_altitude",profile.MinAltitudeMsl!=null&&altitude!=null&&air&&!approach?altitude<profile.MinAltitudeMsl:null,altitude!=null&&profile.MinAltitudeMsl!=null&&altitude>profile.MinAltitudeMsl+30,"低于设定海拔提醒线，非离地高度",1);
         RuleCheck("sink_rate","flight.sink_rate",profile.MaxSinkRate!=null&&sink!=null&&air&&!approach?sink< -profile.MaxSinkRate:null,sink!=null&&profile.MaxSinkRate!=null&&sink> -profile.MaxSinkRate*.7,"下降率超过机型设置值",1);
         RuleCheck("gear_speed","flight.gear_speed",profile.MaxGearIas!=null&&ias!=null&&Number("aircraft.gear") is double gear?gear>10&&ias>profile.MaxGearIas:null,ias!=null&&profile.MaxGearIas!=null&&(ias<profile.MaxGearIas-15||Number("aircraft.gear") is<=5),"起落架展开时超过设定速度",1);

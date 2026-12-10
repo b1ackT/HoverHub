@@ -18,6 +18,10 @@ public sealed record CopilotCue(string Id, string Channel, string Text, int Prio
     public bool Contextual {get;init;}
     public string? Caption {get;init;}
     public string? AudioPath {get;init;}
+    public string? EffectPath {get;init;}
+    public DateTimeOffset? StartBy {get;init;}
+    public double? AudioVolume {get;init;}
+    public bool SuppressSpeech {get;init;}
     public bool AllowSystemFallback {get;init;}
 }
 
@@ -126,7 +130,7 @@ public sealed class CopilotQueue
     private bool SubmitCore(CopilotCue cue)
     {
         double now=clock();string key=cue.DedupKey.Length>0?cue.DedupKey:cue.Channel;
-        if(cue.Expires<=DateTimeOffset.UtcNow || !cue.PlayerRequest && last.TryGetValue(key,out var used) && now-used<cue.CooldownSeconds){dropped++;return false;}
+        if(cue.Expires<=DateTimeOffset.UtcNow || cue.StartBy is{} deadline&&deadline<=DateTimeOffset.UtcNow || !cue.PlayerRequest && last.TryGetValue(key,out var used) && now-used<cue.CooldownSeconds){dropped++;return false;}
         if(Silent && !cue.PlayerRequest && !(cue.Critical&&CriticalBreaksSilence)){dropped++;return false;}
         if(pending.TryGetValue(cue.Channel,out var old)){FinishCore(old.Id,false);pending.Remove(cue.Channel);dropped++;}
         if(pending.Count>=4)
@@ -160,13 +164,13 @@ public sealed class CopilotQueue
     }
     public void Prune(DateTimeOffset now,bool telemetryValid,bool suppressContext=false,bool mapValid=true)
     {
-        lock(gate)foreach(var c in pending.Values.Where(x=>x.Expires<=now || x.RequiresTelemetry&&!telemetryValid || x.RequiresMap&&!mapValid || suppressContext&&x.Contextual || Silent&&!x.PlayerRequest&&!(x.Critical&&CriticalBreaksSilence)).ToArray())
+        lock(gate)foreach(var c in pending.Values.Where(x=>x.Expires<=now || x.StartBy is{} deadline&&deadline<=now || x.RequiresTelemetry&&!telemetryValid || x.RequiresMap&&!mapValid || suppressContext&&x.Contextual || Silent&&!x.PlayerRequest&&!(x.Critical&&CriticalBreaksSilence)).ToArray())
         {pending.Remove(c.Channel);FinishCore(c.Id,false);dropped++;}
     }
     public CopilotCue? Take(DateTimeOffset now,bool allowPassive,bool microphone,string activity,bool requestsOnly=false)
     {
         lock(gate){
-        foreach(var expired in pending.Values.Where(x=>x.Expires<=now).ToArray()) { pending.Remove(expired.Channel);FinishCore(expired.Id,false); dropped++; }
+        foreach(var expired in pending.Values.Where(x=>x.Expires<=now||x.StartBy is{} deadline&&deadline<=now).ToArray()) { pending.Remove(expired.Channel);FinishCore(expired.Id,false); dropped++; }
         if(microphone) return null;
         var next=pending.Values.Where(x=>(!requestsOnly||x.PlayerRequest)&&(x.Priority>=80 || x.PlayerRequest || x.MaySpeakInGame || allowPassive)&&(!Silent||x.PlayerRequest||x.Critical&&CriticalBreaksSilence)).OrderByDescending(x=>x.Priority).FirstOrDefault();
         if(next==null) return null;

@@ -70,7 +70,7 @@ for phrase in targets:
         filename = phrase["id"] + f"-en-{i}.wav"
         file = out / filename
         text_hash = hashlib.sha256(text.encode()).hexdigest()
-        recipe_hash = text_hash + ("-over-g-v2" if phrase["id"] == "flight.high_g" else "")
+        recipe_hash = text_hash + ("-over-g-urgent-v3" if phrase["id"] == "flight.high_g" else "")
         if not file.exists() or hashes.get(filename) != recipe_hash:
             mach = re.fullmatch(r"Mach ([a-z]+)(?: point ([a-z]+))?\.", text) if phrase["id"].startswith("flight.mach") else None
             if mach:
@@ -81,15 +81,19 @@ for phrase in targets:
                 rate = 24000
             else:
                 # Spell the letter explicitly for authoring; manifest/UI text remains exactly "Over G!".
-                spoken = "Over. Gee!" if phrase["id"] == "flight.high_g" else text
-                audio, rate = engine.create(spoken, voice="bm_george", speed=.88 if phrase["id"] == "flight.high_g" else 1.04 if phrase["id"]=="combat.confirmed" else .94, lang="en-gb")
+                spoken = "Over Gee!" if phrase["id"] == "flight.high_g" else text
+                audio, rate = engine.create(spoken, voice="bm_george", speed=1.18 if phrase["id"] == "flight.high_g" else 1.06 if phrase["id"].startswith("combat.") and phrase["id"] not in ("combat.engaging","combat.going_hot","combat.going_cold") else .94, lang="en-gb")
             assert rate == 24000 and np.isfinite(audio).all() and len(audio) > 2400
             assert np.max(np.abs(audio)) > .01, "Silent clip"
+            if phrase["id"] == "flight.high_g":
+                audible = np.flatnonzero(np.abs(audio) > .001)
+                if len(audible):
+                    audio = audio[max(0, audible[0] - 480):min(len(audio), audible[-1] + 961)]
             # Keep modest headroom and small leading/trailing padding; no DSP pitch impersonation.
             peak = float(np.max(np.abs(audio)))
             if peak > .92:
                 audio = audio * (.92 / peak)
-            audio = np.concatenate([np.zeros(7200 if phrase["id"] == "flight.high_g" else 2400, dtype=np.float32), audio, np.zeros(4800, dtype=np.float32)])
+            audio = np.concatenate([np.zeros(3840 if phrase["id"] == "flight.high_g" else 2400, dtype=np.float32), audio, np.zeros(4800, dtype=np.float32)])
             temp = file.with_suffix(".tmp.wav")
             sf.write(temp, audio, rate, subtype="PCM_16")
             temp.replace(file)

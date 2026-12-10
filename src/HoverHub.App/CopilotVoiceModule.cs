@@ -49,8 +49,10 @@ public partial class MainWindow
         var commands=new ComboBox{ItemsSource=LocalVoiceCommandRouter.Aliases.Values.Select(x=>x[0]).ToArray(),Margin=new Thickness(0,6,0,6)};commands.SelectionChanged+=(_,_)=>input.Text=commands.SelectedItem?.ToString()??"";body.Children.Add(commands);
         InitializeCommandWheel(body);
         InitializeCombatTactics(body);
+        InitializeReturnNavigationControls(body);
         InitializeAircraftAlerts(body);
         InitializeFeedbackControls(body);
+        InitializeCombatAudio(body);
         InitializeRecordedVoice(body);
         InitializeCopilotAuthoring(body);
         WarThunderPanel.Children.Insert(0,new Expander{Header="Copilot V0.3 · 本地指令／语音／飞行记录",Content=body,Margin=new Thickness(0,0,0,8)});
@@ -65,10 +67,13 @@ public partial class MainWindow
         string locale=preferences.CopilotVoiceLocale;var now=DateTimeOffset.UtcNow;CopilotCue? cue=null;
         switch(match.Command)
         {
-            case VoiceCommand.Winchester:combatRtbReason="Winchester（用户确认弹药耗尽）";voiceInteraction.Change(AssistanceState.RTB,reason:combatRtbReason);behaviorMode="rtb";cue=voiceBank.Create("nav.winchester",locale,now,true);break;
-            case VoiceCommand.RTB:combatRtbReason="用户请求返航";voiceInteraction.Change(AssistanceState.RTB);behaviorMode="rtb";cue=voiceBank.Create("navigation.rtb",locale,now,true);break;
-            case VoiceCommand.Landing:voiceInteraction.Change(AssistanceState.Landing);behaviorMode="landing";cue=voiceBank.Create("navigation.landing",locale,now,true);break;
-            case VoiceCommand.CancelNavigation:combatRtbReason="";voiceInteraction.Change(AssistanceState.Normal);behaviorMode="normal";runwayShow.IsChecked=false;cue=voiceBank.Create("navigation.cancel",locale,now,true);break;
+            case VoiceCommand.KillerStats:
+                string query=RequestPlayerStatsFromWheel();if(query.StartsWith("暂无",StringComparison.Ordinal)){PublishFeedback("external","战绩查询",query);return query;}cue=voiceBank.Create("stats.lookup",locale,now,true);if(cue!=null)cue=cue with{Caption=query};break;
+            case VoiceCommand.ToggleAutoStats:SetPlayerStatsAuto(!playerStatsOptions.AutoLookup);cue=voiceBank.Create(playerStatsOptions.AutoLookup?"stats.auto_on":"stats.auto_off",locale,now,true);break;
+            case VoiceCommand.Winchester:SetNavigationAssistance(AssistanceState.RTB,"Winchester（用户确认弹药耗尽）");cue=voiceBank.Create("nav.winchester",locale,now,true);break;
+            case VoiceCommand.RTB:SetNavigationAssistance(AssistanceState.RTB,"用户请求返航");cue=voiceBank.Create("navigation.rtb",locale,now,true);break;
+            case VoiceCommand.Landing:SetNavigationAssistance(AssistanceState.Landing,"用户请求降落辅助，先选择返航机场");cue=voiceBank.Create("navigation.landing",locale,now,true);break;
+            case VoiceCommand.CancelNavigation:SetNavigationAssistance(AssistanceState.Normal,"取消导航");cue=voiceBank.Create("navigation.cancel",locale,now,true);break;
             case VoiceCommand.Silence:voiceInteraction.Change(radio:RadioState.Silent);copilotSpeechCancellation?.Cancel();cue=voiceBank.Create("radio.silent",locale,now,true);break;
             case VoiceCommand.Resume:voiceInteraction.Change(radio:RadioState.Active);cue=voiceBank.Create("radio.active",locale,now,true);break;
             case VoiceCommand.Repeat:
@@ -80,8 +85,7 @@ public partial class MainWindow
         copilotQueue.Silent=voiceInteraction.Current.Radio==RadioState.Silent;copilotQueue.CriticalBreaksSilence=preferences.CopilotCriticalBreaksSilence;
         if(match.Command is VoiceCommand.RTB or VoiceCommand.Landing or VoiceCommand.Winchester)
         {
-            if(Volatile.Read(ref behaviorSnapshot)?.Bool("navigation.available")==true){runwayShow.IsChecked=true;UpdateRunwayApproach(warThunderSnapshot);if(cue!=null)cue=cue with{Caption=cue.Text+(locale=="en-US"?" Airfield ownership is unverified; please confirm the selected destination.":"机场归属未核实，请确认所选目标。")};}
-            else if(cue!=null)cue=cue with{Caption=cue.Text+(locale=="en-US"?" Navigation data is unavailable; the request remains selected.":"导航数据不可用，已保留请求状态。")};
+            if(cue!=null)cue=cue with{Caption=cue.Text+(locale=="en-US"?" Select a recorded friendly-reference airfield in the RTB submenu. Landing guidance starts only on approach.":"请在返航子轮盘选择已记录的我方参考机场；接近前仅显示地图路线。")};
         }
         if(cue==null)return "没有可用台词。";copilotQueue.Submit(cue);copilotCaption=cue.Caption??cue.Text;copilotCaptionUntil=cue.Expires;UpdateWarThunderPanel();return cue.Caption??cue.Text;
     }

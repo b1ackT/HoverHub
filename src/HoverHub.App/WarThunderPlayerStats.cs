@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -35,6 +35,8 @@ public partial class MainWindow
     private readonly TextBox playerStatsNameInput=new(){MaxLength=160,Margin=new Thickness(0,4,0,6),ToolTip="输入玩家完整昵称，留空使用最近击杀者"};
     private readonly TextBox playerStatsStatSharkId=new(){MaxLength=20,Margin=new Thickness(0,4,0,6),ToolTip="StatShark 玩家页地址中的数字 ID，可留空"};
     private int playerStatsProvider;
+    private CheckBox? playerStatsAutoCheck;
+    private bool playerStatsActiveAutomatic;
     private string PlayerStatsSettingsPath=>Path.Combine(FileLog.DirectoryPath,"player-stats-settings.json");
     private string PlayerStatsCapsuleCaption
     {
@@ -68,8 +70,9 @@ public partial class MainWindow
         playerStatsClient.Dispose(); playerStatsClient=new(playerStatsOptions.Direct);
         var body=new StackPanel { Margin=new Thickness(0,8,0,0) };
         var automatic=new CheckBox { Content="本人被击毁后自动查询公开战绩（会发送击杀者昵称）",IsChecked=playerStatsOptions.AutoLookup,Margin=new Thickness(0,0,0,6) };
-        automatic.Checked+=(_,_)=> { playerStatsOptions.AutoLookup=true; SavePlayerStatsOptions(); };
-        automatic.Unchecked+=(_,_)=> { playerStatsOptions.AutoLookup=false; SavePlayerStatsOptions(); };
+        playerStatsAutoCheck=automatic;
+        automatic.Checked+=(_,_)=>SetPlayerStatsAuto(true);
+        automatic.Unchecked+=(_,_)=>SetPlayerStatsAuto(false);
         body.Children.Add(automatic);
         var capsule=new CheckBox { Content="在胶囊数据区显示战绩摘要",IsChecked=playerStatsOptions.ShowInCapsule,Margin=new Thickness(0,0,0,6) };
         capsule.Checked+=(_,_)=> { playerStatsOptions.ShowInCapsule=true; SavePlayerStatsOptions(); RefreshPlayerStatsPresentation(); };
@@ -132,7 +135,7 @@ public partial class MainWindow
         playerStatsKiller=killer; playerStatsResult=null; playerStatsTarget=WarThunderPlayerIdentity.LookupName(killer.Name);
         playerStatsState="identified"; playerStatsCaptionUntil=DateTimeOffset.UtcNow.AddSeconds(playerStatsOptions.CaptionSeconds);
         RefreshPlayerStatsPresentation();
-        if(playerStatsOptions.AutoLookup && FileLog.TestDirectoryOverride==null) _=LookupPlayerStats(killer.Name);
+        if(playerStatsOptions.AutoLookup && FileLog.TestDirectoryOverride==null) _=LookupPlayerStats(killer.Name,true);
     }
     private void ResetPlayerStatsSession()
     {
@@ -140,9 +143,9 @@ public partial class MainWindow
         playerStatsResult=null; playerStatsTarget=playerStatsMap=playerStatsOwnName=""; playerStatsState="waiting_death"; playerStatsCaptionUntil=DateTimeOffset.MinValue;
         RefreshPlayerStatsPresentation();
     }
-    private async Task LookupPlayerStats(string name)
+    private async Task LookupPlayerStats(string name,bool automatic=false)
     {
-        playerStatsRequest?.Cancel(); using var cancel=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token); playerStatsRequest=cancel;
+        playerStatsActiveAutomatic=automatic;playerStatsRequest?.Cancel(); using var cancel=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token); playerStatsRequest=cancel;
         long epoch=++playerStatsEpoch; playerStatsState="loading"; playerStatsTarget=WarThunderPlayerIdentity.LookupName(name);
         playerStatsResult=null; playerStatsCaptionUntil=DateTimeOffset.UtcNow.AddSeconds(playerStatsOptions.CaptionSeconds); RefreshPlayerStatsPresentation();
         try
@@ -152,7 +155,7 @@ public partial class MainWindow
             playerStatsResult=result; playerStatsState=result.State; RefreshPlayerStatsPresentation();
         }
         catch(OperationCanceledException) { if(epoch==playerStatsEpoch) { playerStatsState="cancelled"; RefreshPlayerStatsPresentation(); } }
-        finally { if(ReferenceEquals(playerStatsRequest,cancel)) playerStatsRequest=null; }
+        finally { if(ReferenceEquals(playerStatsRequest,cancel)){playerStatsRequest=null;playerStatsActiveAutomatic=false;} }
     }
     private void RefreshPlayerStatsPresentation()
     {
@@ -200,9 +203,24 @@ public partial class MainWindow
     }
     private void CleanupPlayerStats()
     { playerStatsEpoch++; playerStatsRequest?.Cancel(); playerStatsClient.Dispose(); }
+    private void SetPlayerStatsAuto(bool value)
+    {
+        playerStatsOptions.AutoLookup=value;
+        if(playerStatsAutoCheck!=null&&playerStatsAutoCheck.IsChecked!=value){playerStatsAutoCheck.IsChecked=value;return;}
+        if(!value&&playerStatsActiveAutomatic)InvalidatePlayerStatsQuery();SavePlayerStatsOptions();
+    }
+    private string RequestPlayerStatsFromWheel()
+    {
+        string name=playerStatsNameInput.Text.Trim();if(name.Length==0)name=playerStatsKiller?.Name??playerStatsTarget;
+        if(!WarThunderPlayerIdentity.Valid(WarThunderPlayerIdentity.LookupName(name)))return "暂无已确认的击杀者；可先在战绩面板输入昵称。";
+        if(FileLog.TestDirectoryOverride!=null)return "模拟战绩查询，不访问网络。";
+        if(playerStatsProvider==0)_=LookupPlayerStats(name);else{playerStatsTarget=WarThunderPlayerIdentity.LookupName(name);if(playerStatsProvider==1)OpenStatShark();else OpenStatsBrowser(true);}
+        return "已按所选查询方式提交："+name;
+    }
     private void RegisterPlayerStatsCommands()
     {
-        router.Register("playerstats.status","本次击杀者与公开战绩查询状态",(r,ct)=>OnUi(r,()=>CommandResult.Ok(r,"战绩状态",new { state=playerStatsState,killer=playerStatsKiller,query=playerStatsTarget,stats=playerStatsResult?.Stats,source="ThunderSkill",capsule=PlayerStatsCapsuleCaption,route=playerStatsResult?.NetworkRoute,attempts=playerStatsResult?.Attempts,httpStatus=playerStatsResult?.HttpStatus,reason=playerStatsStatus.Text }),ct));
+        router.Register("playerstats.status","本次击杀者与公开战绩查询状态",(r,ct)=>OnUi(r,()=>CommandResult.Ok(r,"战绩状态",new { autoLookup=playerStatsOptions.AutoLookup,state=playerStatsState,killer=playerStatsKiller,query=playerStatsTarget,stats=playerStatsResult?.Stats,source="ThunderSkill",capsule=PlayerStatsCapsuleCaption,route=playerStatsResult?.NetworkRoute,attempts=playerStatsResult?.Attempts,httpStatus=playerStatsResult?.HttpStatus,reason=playerStatsStatus.Text }),ct));
+        router.Register("playerstats.auto","开关本人死亡后自动查询（将发送击杀者昵称）",(r,ct)=>OnUi(r,()=>{string? v=r.String("value");if(v is not("on" or "off"))return CommandResult.Fail(r,"invalid_arguments","value 为 on/off");SetPlayerStatsAuto(v=="on");return CommandResult.Ok(r,"自动查询已"+(playerStatsOptions.AutoLookup?"开启":"关闭"));},ct));
         router.Register("playerstats.lookup","按精确昵称查询公开战绩（不打开网页）",async (r,ct)=>
         {
             string name=r.String("name")??playerStatsKiller?.Name??"";

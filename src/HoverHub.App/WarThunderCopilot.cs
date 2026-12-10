@@ -57,8 +57,7 @@ public partial class MainWindow
         {
             voiceEvents.Publish("OnKillConfirmed",DateTimeOffset.UtcNow);
             if(!preferences.CopilotEnabled)return;
-            var confirmed=voiceBank.Create("combat.confirmed",preferences.CopilotVoiceLocale,DateTimeOffset.UtcNow)!;
-            copilotQueue.Submit(confirmed with{Channel="kill",Caption=confirmed.Text+(preferences.CopilotVoiceLocale=="en-US"?$" Confirmed since connection: {copilotEvents.Count}.":$"本次连接已记录{copilotEvents.Count}次击毁。")});
+            QueueCombatAudio(combatAccolades.LastFeedback, "kill-event:"+copilotEvents.Revision);
             if(preferences.CopilotTier!="local" && copilotEvents.Count%3==0) copilotPendingReviewUntil=DateTimeOffset.UtcNow.AddSeconds(12);
         }
         UpdateCopilotControls();
@@ -72,8 +71,9 @@ public partial class MainWindow
     {
         if(closing || !preferences.CopilotEnabled) return;
         var now=DateTimeOffset.UtcNow; bool game=CopilotGameForeground();
+        if(!CombatCallsAllowed)SuppressCombatCalls();
         bool live=!Volatile.Read(ref combatDead)&&behaviorSnapshot?.Bool("telemetry.valid")==true && now-behaviorSnapshot.Time<TimeSpan.FromSeconds(2);
-        var mapInput=Volatile.Read(ref behaviorInput);bool mapValid=!Volatile.Read(ref combatDead)&&mapInput.Connected&&mapInput.Telemetry is{OwnPositionAvailable:true,RunwayBounds.Valid:true} ms&&now-ms.Time<TimeSpan.FromSeconds(1.5);bool engaging=behaviorSnapshot?.Bool("combat.engaging")==true;copilotQueue.Prune(now,live,engaging,mapValid);
+        var mapInput=Volatile.Read(ref behaviorInput);bool mapValid=!Volatile.Read(ref combatDead)&&mapInput.Connected&&mapInput.Telemetry is{OwnPositionAvailable:true,RunwayBounds.Valid:true} ms&&now-ms.Time<TimeSpan.FromSeconds(1.5);bool engaging=CombatCallsAllowed&&behaviorSnapshot?.Bool("combat.engaging")==true;copilotQueue.Prune(now,live,engaging,mapValid);
         if(engaging&&copilotSpeaking is{Contextual:true})copilotSpeechCancellation?.Cancel();
         if(Volatile.Read(ref voiceSessionEnded)&&copilotSpeaking is{PlayerRequest:false})copilotSpeechCancellation?.Cancel();
         if(copilotSpeaking is{} playing && (playing.Expires<=now || copilotQueue.IsCancelled(playing.Id) || playing.RequiresTelemetry&&!live || playing.RequiresMap&&!mapValid || !playing.PlayerRequest&&voiceInteraction.Current.Radio==RadioState.Silent&&!(playing.Critical&&preferences.CopilotCriticalBreaksSilence) || copilotQueue.HighestPriority is int priority&&CopilotQueue.ShouldPreempt(playing,priority)))copilotSpeechCancellation?.Cancel();
@@ -106,6 +106,12 @@ public partial class MainWindow
         bool completed=false;
         try
         {
+            if(cue.EffectPath!=null)
+            {
+                try{await PlayRecordedCue(cue with{AudioPath=cue.EffectPath,EffectPath=null,AudioVolume=CombatAudio.EffectVolume},cancel.Token);}
+                catch(Exception ex)when(ex is System.IO.IOException or System.IO.InvalidDataException or ArgumentException or TimeoutException or NotSupportedException){combatAudioError=ex.Message;FileLog.Write("combat-audio",ex.Message);}
+            }
+            if(cue.SuppressSpeech){completed=true;return;}
             bool recorded;
             try{recorded=await PlayRecordedCue(cue,cancel.Token);}
             catch(Exception ex)when((preferences.CopilotAudioMode=="recordings-first"||cue.AllowSystemFallback)&&ex is System.IO.IOException or System.IO.InvalidDataException or TimeoutException or NotSupportedException or System.Runtime.InteropServices.COMException)

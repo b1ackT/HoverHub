@@ -13,6 +13,7 @@ namespace HoverHub.App;
 
 internal sealed class MinimapSurface : FrameworkElement
 {
+    internal ReturnFrame? ReturnRoute {get;set;}
     internal ImageSource? MapImage { get; set; }
     internal bool ShowMapImage { get; set; }
     internal double BackgroundAlpha { get; set; }=1;
@@ -76,6 +77,7 @@ internal sealed class MinimapSurface : FrameworkElement
         }
         Point Project(double x,double y,double z)=>new(map.X+x*map.Width,map.Y+y*map.Height);
         void Label(string label,Point p,double font,Brush brush)=>Text(label,p.X,p.Y,font,brush);
+        ReturnRouteDrawing.Draw(dc,snapshot,ReturnRoute,Project,Label);
         AirRadarDrawing.Draw(dc,snapshot,RadarContacts,RadarCoverage,Project,Label,false,ShowDistanceVectors,ShowMotionVectors);
         AirRadarDrawing.Scale(dc,snapshot,Project,Label,map.X+8,map.Bottom-24);
         RwrDrawing.Draw(dc,snapshot,RwrBearings,Project,Label,Math.Min(map.Width,map.Height)*.28,false);
@@ -114,6 +116,7 @@ internal sealed class MinimapWindow : Window
     }
     internal void UpdateTactical(WarThunderSnapshot? snapshot,AirRadarContact[] contacts,double yaw,double pitch,TerrainContours? terrain=null,bool flipY=false,double zoom=1,double roll=0,bool followPlayer=true)
     {tactical.ShowMapImage=Surface.ShowMapImage;tactical.BackgroundAlpha=Surface.BackgroundAlpha;tactical.Update(snapshot,Surface.MapImage,contacts,yaw,pitch,terrain,flipY,zoom,roll,followPlayer);}
+    internal void SetReturnRoute(ReturnFrame frame){Surface.ReturnRoute=frame;tactical.ReturnRoute=frame;tactical.InvalidateVisual();}
     internal void SetRwrBearings(RwrBearing[] bearings){Surface.RwrBearings=bearings;tactical.RwrBearings=bearings;}
     internal void ConfigureRadarView(AirRadarCoverage? coverage,bool fit,bool distances,bool motion)
     {Surface.RadarCoverage=coverage;Surface.ShowDistanceVectors=distances;Surface.ShowMotionVectors=motion;tactical.ConfigureRadarView(coverage,fit,distances,motion);}

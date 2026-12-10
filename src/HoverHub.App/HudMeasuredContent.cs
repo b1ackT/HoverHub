@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -9,7 +9,7 @@ namespace HoverHub.App;
 public partial class MainWindow
 {
     private sealed record HudMeasureKey(string Id,long Sequence,string Title,string Body,bool Detail,bool Pinned,int Unread,
-        double RestWidth,double WorkWidth,double WorkHeight,double Dpi,int Artwork,string Session,bool Progress,bool ControlMessage,long HistoryRevision);
+        double RestWidth,double RestHeight,double WorkWidth,double WorkHeight,double Dpi,int Artwork,string Session,bool Progress,bool ControlMessage,long HistoryRevision,string Layout);
     private HudMeasureKey? measuredHudKey;
     private long measuredHudRevision;
     private FrameworkElement? measuredHudContent;
@@ -24,17 +24,18 @@ public partial class MainWindow
         var state=music?MusicForNotice(notice):null;
         var model=state==null?null:GetMusicViewModel(state);
         var key=new HudMeasureKey(notice.Id,notice.Sequence,notice.Title,notice.Body,detail,hudPinned,unread,
-            rest.Width,work.Width,work.Height,VisualTreeHelper.GetDpi(this).DpiScaleX,
+            rest.Width,rest.Height,work.Width,work.Height,VisualTreeHelper.GetDpi(this).DpiScaleX,
             hudArtwork.TryGetValue(notice.Id,out var artwork)?artwork.GetHashCode():0,
             model?.SessionId??"",model?.HasProgress??false,model?.HasControlMessage??false,
-            detail && !music?information.Revision:0);
+            detail && !music?information.Revision:0,preferences.NoticeLayout+"|"+(preferences.NoticeLayout=="flow"?string.Join(",",FlowRows(notice).Select(n=>n.Id)):""));
         if(key==measuredHudKey && measuredHudContent!=null && measuredHudSize!=null)return(measuredHudContent,measuredHudSize);
         HudSizePolicy policy=notice.Transient||music || notice.Category is "system-state" or "volume"?HudSizePolicy.StableTemplate:
             detail || game?HudSizePolicy.Progressive:HudSizePolicy.AdaptiveContent;
-        double maxWidth=Math.Max(rest.Width,notice.Transient?400:music?380:detail?640:game?400:480);
-        double maxHeight=notice.Transient?100:detail?Math.Min(640,work.Height*.8):game?120:180;
-        var content=music?BuildMusicCard(notice,Math.Max(280,rest.Width),detail):BuildMeasuredNotice(notice,detail,unread,maxHeight);
-        var available=new Size(Math.Max(1,work.Width-16),Math.Max(1,work.Height-16));
+        double maxWidth=NoticeBelow(notice)?rest.Width:Math.Max(rest.Width,notice.Transient?400:music?380:detail?640:game?400:480);
+        double maxHeight=preferences.NoticeLayout=="flow"&&!music&&!detail?Math.Min(260,Math.Max(64,work.Height-rest.Height-22)):notice.Transient?100:detail?Math.Min(640,work.Height*.8):game?120:180;
+        FrameworkElement content=music?BuildMusicCard(notice,Math.Max(280,rest.Width),detail):preferences.NoticeLayout=="flow"&&!detail?BuildFlowNotice(notice):BuildMeasuredNotice(notice,detail,unread,maxHeight);
+        if(NoticeBelow(notice))content=new Border{Background=(Brush)FindResource("SurfaceSecondary"),BorderBrush=(Brush)FindResource("Outline"),BorderThickness=new Thickness(.6),CornerRadius=new CornerRadius(14*preferences.CornerPercent/100),Margin=new Thickness(5,0,5,5),Child=content};
+        var available=new Size(Math.Max(1,work.Width-16),Math.Max(1,work.Height-16-(NoticeBelow(notice)?rest.Height+6:0)));
         // Measure on this HWND's visual tree so inherited font, language and DPI match reveal.
         hudMeasureHost.Children.Add(content);
         HudSizeDecision decision;

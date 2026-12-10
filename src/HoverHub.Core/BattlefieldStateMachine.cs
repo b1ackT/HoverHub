@@ -22,6 +22,7 @@ public sealed class BattlefieldStateMachine
     private double since,lastManeuver=double.NegativeInfinity;
     private bool inboundSeen,outboundSeen;
     public void Reset(){home=opposite=null;map=vehicle="";Invalidate();}
+    public void Suspend()=>Invalidate();
     private void Invalidate(){previous=null;aspect=BattlefieldAspect.Unknown;candidate=confirmed=0;since=0;inboundSeen=outboundSeen=false;lastManeuver=double.NegativeInfinity;}
     public BattlefieldState Update(WarThunderSnapshot? s,BoardSnapshot b,AircraftEngagement maneuver,double clock)
     {
@@ -73,15 +74,17 @@ public sealed class BattlefieldStateMachine
     }
 }
 
-public enum CombatMissionPhase { ENTRY,CLIMBING,ENGAGING,RTB,DEAD }
+public enum CombatMissionPhase { ENTRY,CLIMBING,ENGAGING,RTB,DEAD,APPROACHING }
 public sealed record CombatMissionState(CombatMissionPhase Phase,BattlefieldAspect Aspect,string Reason,double Entered);
 public sealed class CombatMissionStateMachine
 {
     private CombatMissionState state=new(CombatMissionPhase.ENTRY,BattlefieldAspect.Unknown,"等待本次出击数据",0);
     public CombatMissionState Update(BoardSnapshot b,AircraftEngagement engagement,BattlefieldState battlefield,bool dead,double clock)
     {
-        var phase=dead?CombatMissionPhase.DEAD:b.Text("copilot.assistance") is "RTB" or "Landing"?CombatMissionPhase.RTB:!b.Bool("telemetry.valid")?CombatMissionPhase.ENTRY:engagement.Engaging==true||battlefield.Aspect is BattlefieldAspect.Hot or BattlefieldAspect.Cold?CombatMissionPhase.ENGAGING:b.Text("flight.phase")=="Climb"?CombatMissionPhase.CLIMBING:CombatMissionPhase.ENTRY;
-        string reason=phase switch{CombatMissionPhase.DEAD=>"本人新增死亡战报确认，等待重生地图与载具",CombatMissionPhase.RTB=>b.Text("copilot.rtb_reason")??"用户返航／降落请求（Winchester 需明确确认）",CombatMissionPhase.ENGAGING=>engagement.Engaging==true?engagement.Reason:battlefield.Reason,CombatMissionPhase.CLIMBING=>"飞行阶段持续确认爬升",_=>b.Bool("telemetry.valid")?"进入／常规飞行，尚未确认交战或返航":"等待有效遥测"};
-        state=new(phase,battlefield.Aspect,reason,state.Phase==phase?state.Entered:clock);return state;
+        var manual=b.Text("copilot.manual_phase");
+        var phase=dead?CombatMissionPhase.DEAD:manual=="APPROACHING"?CombatMissionPhase.APPROACHING:b.Text("navigation.return_stage")=="APPROACHING"?CombatMissionPhase.APPROACHING:b.Text("copilot.assistance") is "RTB" or "Landing"?CombatMissionPhase.RTB:Enum.TryParse<CombatMissionPhase>(manual,out var chosen)?chosen:!b.Bool("telemetry.valid")?CombatMissionPhase.ENTRY:engagement.Engaging==true||battlefield.Aspect is BattlefieldAspect.Hot or BattlefieldAspect.Cold?CombatMissionPhase.ENGAGING:b.Text("flight.phase")=="Climb"?CombatMissionPhase.CLIMBING:CombatMissionPhase.ENTRY;
+        string reason=phase switch{CombatMissionPhase.DEAD=>manual=="DEAD"?"用户手动选择 DEAD，等待重生或重新选择状态":"本人新增死亡战报确认，等待重生地图与载具",CombatMissionPhase.APPROACHING=>b.Text("navigation.return_reason")??"接近选定机场，启用进近检查",CombatMissionPhase.RTB=>b.Text("copilot.rtb_reason")??"用户返航／降落请求（Winchester 需明确确认）",CombatMissionPhase.ENGAGING=>engagement.Engaging==true?engagement.Reason:battlefield.Reason,CombatMissionPhase.CLIMBING=>"飞行阶段持续确认爬升",_=>b.Bool("telemetry.valid")?"进入／常规飞行，尚未确认交战或返航":"等待有效遥测"};
+        if(manual!=null&&phase.ToString()==manual&&!dead)reason="用户手动选择 "+manual+"；实时数据仍需单独有效";
+        state=new(phase,phase is CombatMissionPhase.RTB or CombatMissionPhase.APPROACHING or CombatMissionPhase.DEAD?BattlefieldAspect.Unknown:battlefield.Aspect,reason,state.Phase==phase?state.Entered:clock);return state;
     }
 }

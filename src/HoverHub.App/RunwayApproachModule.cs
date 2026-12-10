@@ -79,7 +79,7 @@ public partial class MainWindow
             runwayMap=snapshot.MapKey;landingRange.Reset();runwayElevations.Clear();selectedRunway=null;selectedAirfield=null;landingPath=null;lockedAirport=null;guideRoute=null;guideProgress=0;runwayReverse=false;
             runwayList="";syncingRunwayPicker=true;runwayPicker.ItemsSource=null;syncingRunwayPicker=false;
         }
-        if(RunwayFresh(snapshot) && selectedRunway==null && selectedAirfield==null && runwayAuto.IsChecked==true && FlightRouteGuide.Nearest(snapshot!) is{} nearest)
+        if(voiceInteraction.Current.Assistance==AssistanceState.Normal && RunwayFresh(snapshot) && selectedRunway==null && selectedAirfield==null && runwayAuto.IsChecked==true && FlightRouteGuide.Nearest(snapshot!) is{} nearest)
         {selectedRunway=nearest.Runway;selectedAirfield=nearest.Airport;runwayReverse=nearest.Reverse;LockLandingPath();}
         string list=string.Join('|',(snapshot?.Runways.Select(x=>x.Key)??[]).Concat(snapshot?.Airfields.Select(x=>x.Key)??[]));
         if(list!=runwayList)
@@ -94,15 +94,24 @@ public partial class MainWindow
             // Selection is locked; discovery updates never replace an active target.
         }
         if(!RunwayFresh(snapshot)){ClearRunwayFrame("8111 位置／地图无效，已清除引导");return;}
+        var returnState=Volatile.Read(ref returnFrame);
+        bool returning=voiceInteraction.Current.Assistance is AssistanceState.RTB or AssistanceState.Landing;
+        if(returning)
+        {
+            if(!returnState.Available||returnState.Target==null){ClearRunwayFrame(returnState.Reason);approachWindow?.Hide();return;}
+            if(returnState.Stage!=ReturnStage.APPROACHING){ClearRunwayFrame(returnState.Reason);approachWindow?.Hide();return;}
+            if(selectedRunway!=returnState.Target.Runway||selectedAirfield!=returnState.Target.Point||runwayReverse!=returnState.Reverse)
+            {selectedRunway=returnState.Target.Runway;selectedAirfield=returnState.Target.Point;runwayReverse=returnState.Reverse;LockLandingPath();}
+        }
         if(preferences.Module=="warthunder")runwayExpiry.Start();
         if(selectedRunway==null && selectedAirfield==null){ClearRunwayFrame("请手选并锁定机场／跑道；无目标坐标时不生成引导");return;}
-        if(selectedRunway!=null)
+        if(selectedRunway!=null&&!returning)
         {
             bool direction=runwayEntrySelector.Update(snapshot!,selectedRunway,runwayReverse,runwayAutoDirection.IsChecked==true,System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency,landingPath?.Elevation);
             if(direction!=runwayReverse){runwayReverse=direction;LockLandingPath();approachWindow?.SetFrame(null,"");PublishFeedback("warthunder:runway-entry","跑道入口已自动换向","按当前位置重新接入另一端；不会自动操纵飞机。");}
         }
         var guidance=AircraftLandingGuidance.Read(snapshot!,landingPath,lockedAirport);landingGuidance=guidance;
-        bool near=guidance!=null && landingRange.Update(guidance.Runway.Distance,preferences.LandingGuideDistanceKm*1000);
+        bool near=guidance!=null && (returning||landingRange.Update(guidance.Runway.Distance,preferences.LandingGuideDistanceKm*1000));
         if(guidance!=null && !near)guidance=guidance with{Aim=guidance.Runway,PathCues=[],Phase=$"返航方向 · {preferences.LandingGuideDistanceKm:0} km 内启用降落路线框"};
         if(guidance!=null && near && landingPath!=null)
         {
@@ -124,7 +133,7 @@ public partial class MainWindow
         string heading=guidance.HeadingError is double e?$"航向修正 {e:+0;-0;0}°":"跑道航向未知";
         string text=$"{guidance.Phase}\n{distance}\n{lateral} · {heading}\n{vertical}";
         runwayNumbers.Text=text;
-        if(runwayShow.IsChecked==true && preferences.Module=="warthunder")
+        if((runwayShow.IsChecked==true||returning&&returnState.Stage==ReturnStage.APPROACHING) && preferences.Module=="warthunder")
         {
             approachWindow??=new ApproachWindow();approachWindow.Opacity=1;approachWindow.SetFrame(guidance,text,HudMotion,runwayFrames.IsChecked==true && near,AircraftAttitudeEstimator.Pose(snapshot));
             if(!approachWindow.IsVisible)approachWindow.Show();

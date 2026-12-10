@@ -88,6 +88,7 @@ public partial class MainWindow
     private void ApplyWarThunderSnapshot(WarThunderSnapshot snapshot)
     {
         var previous = warThunderSnapshot; warThunderSnapshot = snapshot;
+        UpdateReturnNavigation(snapshot);
         UpdateRunwayApproach(snapshot);
         UpdateAircraftAttitude(snapshot);
         ProcessHudKillFeedback(snapshot);

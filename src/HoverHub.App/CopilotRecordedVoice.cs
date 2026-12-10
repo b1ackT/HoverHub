@@ -41,7 +41,7 @@ public partial class MainWindow
         player.MediaOpened+=(_,_)=>opened.TrySetResult();player.MediaEnded+=(_,_)=>done.TrySetResult();player.MediaFailed+=(_,e)=>{var error=new IOException("固定录音播放失败",e.ErrorException);if(opened.Task.IsCompletedSuccessfully)done.TrySetException(error);else opened.TrySetException(error);};
         try
         {
-            player.Volume=preferences.CopilotVolume/100d;player.Open(new Uri(path));await opened.Task.WaitAsync(TimeSpan.FromSeconds(5),ct);ct.ThrowIfCancellationRequested();player.Position=TimeSpan.Zero;player.SpeedRatio=cue.PhraseId=="flight.high_g"?1:cue.Priority>=90?1.18:cue.Priority>=80?1.1:1;player.Play();copilotPlaybackBackend=cue.AudioPath==null?"recording/bm_george":"recording/custom";
+            player.Volume=Math.Clamp(cue.AudioVolume??preferences.CopilotVolume,0,100)/100d;player.Open(new Uri(path));await opened.Task.WaitAsync(TimeSpan.FromSeconds(5),ct);ct.ThrowIfCancellationRequested();player.Position=TimeSpan.Zero;player.SpeedRatio=cue.PhraseId=="flight.high_g"?1:cue.Priority>=90?1.18:cue.Priority>=80?1.1:1;player.Play();copilotPlaybackBackend=cue.AudioPath==null?"recording/bm_george":"recording/custom";
             await done.Task.WaitAsync(TimeSpan.FromSeconds(35),ct);copilotRecordingError="";return true;
         }
         finally{player.Stop();player.Close();}

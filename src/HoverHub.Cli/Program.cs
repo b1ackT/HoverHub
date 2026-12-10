@@ -7,6 +7,15 @@ if (args.Length == 0 || args[0] is "--help" or "help")
     HoverHub CLI — 先启动 HoverHub.App
       hover system.status
       hover copilot.tactics.status
+      hover copilot.return.status
+      hover copilot.return.select --id friendly-1
+      hover copilot.mission.state --value auto|ENTRY|CLIMBING|ENGAGING|RTB|APPROACHING|DEAD
+      hover playerstats.auto --value on|off
+      hover hud.notice.layout --value morph|card|flow
+      hover hud.combat.audio.status
+      hover hud.combat.audio.configure --grade double --voiceEnabled on --effectsEnabled on
+      hover hud.combat.audio.configure --grade double --voice C:\audio\double.wav
+      hover hud.combat.audio.preview --grade double
       hover copilot.voice.command --text winchester
       hover copilot.authoring.capabilities
       hover copilot.authoring.export --path C:\path\copilot-backup.json

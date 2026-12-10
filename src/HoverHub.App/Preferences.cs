@@ -79,8 +79,11 @@ internal sealed class Preferences
     public double CopilotFuelLowPercent {get;set;}=10;
     public double CopilotFuelCriticalPercent {get;set;}=3;
     public int CopilotFuelPolicyVersion {get;set;}
+    public string NoticeLayout {get;set;}="morph";
+    public int NoticeFlowRows {get;set;}=3;
     public double HudFeedbackSeconds {get;set;}=1.2;
     public bool CombatHitMarker {get;set;}=true;
+    public CombatAudioOptions CombatAudio {get;set;}=new();
     public CombatOverlayOptions CombatOverlay {get;set;}=new();
     public bool CopilotAircraftAlerts {get;set;}=true;
     public bool CopilotContextVoice {get;set;}=true;
@@ -117,6 +120,7 @@ internal sealed class Preferences
     public bool WarThunderMapBackdrop { get; set; }
     public bool AutoNearestAirport { get; set; }=true;
     public bool AutoRunwayDirection { get; set; }=true;
+    public ReturnOptions ReturnNavigation {get;set;}=new();
     public double LandingGuideDistanceKm { get; set; }=10;
     public bool HoverSurfaceReveal { get; set; }=true;
     public double HoverSurfacePercent { get; set; }=85;

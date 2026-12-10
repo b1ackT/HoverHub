@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -39,6 +39,7 @@ public partial class MainWindow
         hudRestSize = new(Width, Height);hudLogicalBounds=hudAnchorBounds=new Rect(Left,Top,Width,Height);
         Panel.SetZIndex(UnifiedHudHost,10);
         Shell.Children.Add(hudMeasureHost);
+        InitializeNoticeLayouts();
         InitializeCapsuleHover();
         HudPerformanceButton.Content = preferences.LowPerformanceHud ? "HUD 低性能模式：开启" : "HUD 低性能模式：关闭";
         hudMorph = new(this, background, stroke, shape: ApplyHudShape);
@@ -125,6 +126,7 @@ public partial class MainWindow
             if(locked)foreach(var pending in hudPresentation.Items.Where(x=>!x.Transient).ToArray())
                 hudPresentation.ExtendUntil(pending.Id,now.AddSeconds(Math.Max(1,information.History.FirstOrDefault(x=>x.Id==pending.Id)?.Seconds??3)));
             var current=allowed?hudPresentation.Current(now):null;
+            if(current==null&&allowed&&preferences.NoticeLayout=="flow")current=FlowCurrent();
             var notice=current?.Transient==true?current:locked?unifiedNotice:current;
             if(notice==null && held && allowed && unifiedNotice is{Transient:false})
                 notice=unifiedNotice;
@@ -170,19 +172,21 @@ public partial class MainWindow
             }
             FrameworkElement? nextContent=null;
             double width=hudRestSize.Width,height=hudRestSize.Height;
+            bool attached=show&&NoticeBelow(notice);double childHeight=height;
             if(show)
             {
                 var measured=MeasureHudContent(notice!,rest,bounds,detail,game,unread);
-                nextContent=measured.Content;width=measured.Size.Size.Width;height=measured.Size.Size.Height;
+                nextContent=measured.Content;width=measured.Size.Size.Width;height=measured.Size.Size.Height;childHeight=height;
+                if(attached)height+=hudRestSize.Height+6;
             }
             var target=show?HudSizeResolver.Anchor(rest,new Size(width,height),bounds):HudSizeResolver.Anchor(rest,new Size(width,height),bounds,0);
             string contentKey=show?measuredHudRevision.ToString(System.Globalization.CultureInfo.InvariantCulture):"";
             if(show)
             {
-                BaseHudContent.IsHitTestVisible=false;
-                SetHudOpacity(BaseHudContent,0,motion);
+                BaseHudContent.IsHitTestVisible=attached;BaseHudContent.Height=attached?hudRestSize.Height:double.NaN;BaseHudContent.VerticalAlignment=attached?VerticalAlignment.Top:VerticalAlignment.Stretch;BaseHudContent.ClipToBounds=attached;
+                SetHudOpacity(BaseHudContent,attached?1:0,motion);
                 UnifiedHudHost.Visibility=Visibility.Visible;UnifiedHudHost.IsHitTestVisible=true;
-                UnifiedHudHost.Width=width;UnifiedHudHost.Height=height;SetHudOpacity(UnifiedHudHost,1,motion);
+                UnifiedHudHost.Width=width;UnifiedHudHost.Height=childHeight;UnifiedHudHost.Margin=new Thickness(0,attached?hudRestSize.Height+6:0,0,0);SetHudOpacity(UnifiedHudHost,1,motion);
                 if(contentKey!=hudContentKey)
                 {
                     hudContentKey=contentKey;
@@ -204,10 +208,11 @@ public partial class MainWindow
                         UnifiedHudHost.BeginAnimation(OpacityProperty,fade);
                     }
                 }
+                BaseHudContent.Height=double.NaN;BaseHudContent.VerticalAlignment=VerticalAlignment.Stretch;BaseHudContent.ClipToBounds=false;UnifiedHudHost.Margin=new Thickness(0);
                 BaseHudContent.IsHitTestVisible=true;SetHudOpacity(BaseHudContent,1,motion,show?0:80);
                 ContentScroll.MaxHeight=hudRestScrollHeight;
             }
-            string key=string.Join('|',kind,notice?.Id,notice?.Sequence,detail,game,preferences.WindowOpacityPercent,preferences.CornerPercent);
+            string key=string.Join('|',kind,notice?.Id,notice?.Sequence,detail,game,preferences.NoticeLayout,preferences.WindowOpacityPercent,preferences.CornerPercent);
             bool geometryChanged=hudMorph.Target==null || hudMorph.Target.Bounds!=target;
             if(geometryChanged || key!=unifiedKey || layoutChanged)
             {

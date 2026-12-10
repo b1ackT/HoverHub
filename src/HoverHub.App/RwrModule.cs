@@ -34,7 +34,7 @@ public partial class MainWindow
         if(rwrSettings.Region?.Valid!=true)rwrSettings.Region=null;
         rwrSettings.Exclusions=(rwrSettings.Exclusions??[]).Where(x=>x?.Valid==true).Take(32).ToList();
         var panel=new StackPanel();
-        panel.Children.Add(new TextBlock{Text="框选完整 RWR 圆盘，圆心必须居中。仅识别橙红符号的方位候选，不区分搜索／锁定／导弹；图标半径不换算公里。地图扇形长度仅作方向示意，既不代表射程，也不代表高度。",TextWrapping=TextWrapping.Wrap,FontSize=10});
+        panel.Children.Add(new TextBlock{Text="框选完整 RWR 圆盘，圆心必须居中。识别黄色／橙色／红色符号的方位候选，不区分搜索／锁定／导弹；图标半径不换算公里。地图扇形长度仅作方向示意，既不代表射程，也不代表高度。",TextWrapping=TextWrapping.Wrap,FontSize=10});
         var confirm=new CheckBox{Content="已核对圆心、方向和符号颜色",Margin=new Thickness(0,6,0,6)};
         confirm.Click+=(_,_)=>{rwrConfirmed=confirm.IsChecked==true;if(!rwrConfirmed)StopRwr();};panel.Children.Add(confirm);
         var orientation=new CheckBox{Content="圆盘北向上（未选中：机头向上）",IsChecked=rwrSettings.NorthUp};

@@ -112,6 +112,7 @@ public partial class MainWindow
         if(!preferences.CopilotAircraftAlerts){var cells=snapshot.Values.ToDictionary(p=>p.Key,p=>p.Value);cells["telemetry.valid"]=cells["telemetry.valid"] with{Value=false};input=snapshot with{Values=cells};}
         var result=aircraftAlertMonitor.Update(input,profile,monotonic);
         var engagement=engagementMonitor.Update(snapshot,profile,monotonic);
+        if(!CombatCallsAllowed){engagementMonitor.Reset();engagement=new(false,engagement.BoostRequested,engagement.AfterburnerRequested,false,0,"当前任务状态禁止 Engaging："+PolicyPhase);}
         if(engagement.Engaging!=true)copilotQueue.CancelPendingChannel("phrase:combat.engaging");
         foreach(var state in result.States){if(state.Active!=true){if(state.Id=="high_g")copilotQueue.CancelPendingChannel("aircraft:"+state.Id);else copilotQueue.CancelChannel("aircraft:"+state.Id);}if(state.Active!=false)copilotQueue.CancelChannel("aircraft-recovery:"+state.Id);}
         if(result.States.Any(s=>s.Id=="stall_risk"&&s.Active==true)){copilotQueue.CancelChannel("aircraft:low_speed");copilotQueue.CancelChannel("aircraft:high_aoa");}
@@ -140,7 +141,7 @@ public partial class MainWindow
             {
                 string detail=e.Id=="mach_callout"?"":e.Id=="high_g"&&snapshot.Get("flight.load")?.Value is double g?$"{g:0.0} G":e.Detail;
                 string title=cue?.Text??e.Phrase;
-                Dispatcher.BeginInvoke(()=>{if(!closing&&preferences.CopilotAircraftAlerts)PublishFeedback("aircraft:"+e.Id,title,detail);});
+                Dispatcher.BeginInvoke(()=>{if(!closing&&preferences.CopilotAircraftAlerts&&(e.Id=="mach_callout"||Volatile.Read(ref aircraftAlertStates).Any(s=>s.Id==e.Id&&s.Active==true)))PublishFeedback("aircraft:"+e.Id,title,detail);});
             }
         }
         return snapshot with{Values=new ReadOnlyDictionary<string,BoardValue>(values)};

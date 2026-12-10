@@ -1,4 +1,4 @@
-namespace HoverHub.Core;
+﻿namespace HoverHub.Core;
 
 // Bearing-only observations. Screen radius is intentionally never exported as range.
 public sealed record RwrBearing(double BearingDegrees,double UncertaintyDegrees=10)
@@ -13,14 +13,14 @@ public static class RwrProjection
     {
         if(width is <8 or >512 || height is <8 or >512 || pixels.Length!=(long)width*height*4 || !double.IsFinite(heading))
             throw new ArgumentException("Invalid RWR frame or heading.");
-        // Orange/red symbols only. These may include text; all results remain unclassified candidates.
+        // Yellow/orange/red symbols; reject green/white grid. Results remain unclassified bearing candidates.
         var bins=new int[72];
         for(int y=0;y<height;y++)for(int x=0;x<width;x++)
         {
             double nx=x/(double)width,ny=y/(double)height,dx=(nx-.5)*2,dy=(ny-.5)*2,r=Math.Sqrt(dx*dx+dy*dy);
             if(r is <.15 or >.86 || excluded?.Take(32).Any(a=>a.Contains(nx,ny))==true)continue;
             int i=(y*width+x)*4;double b=pixels[i],g=pixels[i+1],red=pixels[i+2];
-            if(red<130 || red<g*1.12 || red<b*1.6)continue;
+            if(red<130 || red<g*.85 || red<b*1.6 || Math.Max(red,g)-b<60)continue;
             double angle=(Math.Atan2(dx,-dy)*180/Math.PI+360)%360;
             bins[(int)(angle/5)]++;
         }

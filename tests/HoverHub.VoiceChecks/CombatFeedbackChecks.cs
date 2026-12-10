@@ -27,6 +27,9 @@ internal static class CombatFeedbackChecks
         var record=new WarThunderHudEvent("damage",1,1,"Pilot (F-15E) 击落了 Enemy (Su-30SM2)"){Weapon="AIM-9M"};
         var combat=CombatFeedback.Parse(record,"Pilot");Check(combat is{Target:"Enemy",Vehicle:"Su-30SM2",Weapon:"AIM-9M",PlayerIdentityKnown:true},"Confirmed kill details lost");Check(CombatFeedback.Parse(record,"Other")==null,"Other player's kill accepted");Check(CombatFeedback.Parse(record with{Weapon=null},"Pilot")?.Weapon==null,"Missing weapon fabricated");
         Check(CombatFeedback.Parse(record with{Message="Pilot (F-15E) 击落了 试驾靶机",Weapon=null},"Pilot") is{Kind:"击落",Vehicle:null,PlayerIdentityKnown:false},"Trial aircraft target lost or invented identity");
+        var groundRecord=new WarThunderHudEvent("damage",20,30,"Pilot (Leopard 2A7V) 击毁了 EnemyTank (T-80BVM)"){Weapon="DM53"};
+        Check(CombatFeedback.Parse(groundRecord,"Pilot") is{Target:"EnemyTank",Vehicle:"T-80BVM",Weapon:"DM53",Kind:"击毁"},"Ground kill lost vehicle/weapon or excluded from COD path");
+        var groundRating=new CombatAccoladeTracker();groundRating.Observe(groundRecord,"Pilot");Check(groundRating.Observe(groundRecord with{Id=21,ServerTime=34},"Pilot") is{RapidKills:2,Accolade:"DOUBLE KILL · 双杀"},"Ground multi-kill rating absent");
         var accolades=new CombatAccoladeTracker();
         WarThunderHudEvent K(long id,long? seconds)=>record with{Id=id,ServerTime=seconds};
         Check(accolades.Observe(K(1,10),"Pilot") is{ObservedStreak:1,StreakStartKnown:false},"Initial streak falsely confirmed");

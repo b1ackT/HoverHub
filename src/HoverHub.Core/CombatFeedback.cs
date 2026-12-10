@@ -1,4 +1,4 @@
-namespace HoverHub.Core;
+﻿namespace HoverHub.Core;
 
 public sealed record CombatFeedback(string Target,string? Vehicle,string? Weapon,string Kind,bool PlayerIdentityKnown)
 {
@@ -21,22 +21,23 @@ public sealed record CombatFeedback(string Target,string? Vehicle,string? Weapon
 public sealed class CombatAccoladeTracker
 {
     private long? lastKillTime;
+    public CombatFeedback? LastFeedback {get;private set;}
     public int RapidKills {get;private set;}
     public int ObservedStreak {get;private set;}
     public bool StreakStartKnown {get;private set;}
-    public void Reset(){lastKillTime=null;RapidKills=ObservedStreak=0;StreakStartKnown=false;}
+    public void Reset(){LastFeedback=null;lastKillTime=null;RapidKills=ObservedStreak=0;StreakStartKnown=false;}
     public CombatFeedback? Observe(WarThunderHudEvent record,string player)
     {
         string own=WarThunderClient.NormalizeHudText(player).Trim();
         if(own.Length==0)return null;
         var kill=WarThunderCombatParser.Parse(record);var death=WarThunderCombatParser.ParseStandaloneDeath(record);
-        if(kill?.Victim==own||death?.Player==own){lastKillTime=null;RapidKills=ObservedStreak=0;StreakStartKnown=true;return null;}
+        if(kill?.Victim==own||death?.Player==own){LastFeedback=null;lastKillTime=null;RapidKills=ObservedStreak=0;StreakStartKnown=true;return null;}
         var feedback=CombatFeedback.Parse(record,own);if(feedback==null)return null;
         // The game's own 8111 HTML formats record.time as seconds. Do not use
         // batch arrival time, which would mislabel delayed kills as multikills.
         RapidKills=record.ServerTime is >=0&&lastKillTime is{} before&&record.ServerTime>=before&&record.ServerTime-before<=8?RapidKills+1:1;
         lastKillTime=record.ServerTime is>=0?record.ServerTime:null;ObservedStreak++;
         string accolade=RapidKills switch{2=>"DOUBLE KILL · 双杀",3=>"TRIPLE KILL · 三杀",4=>"FURY KILL · 四杀",>=5=>$"MULTI KILL ×{RapidKills} · 多杀",_=>ObservedStreak>=10?"UNSTOPPABLE · 势不可挡":ObservedStreak>=5?"RAMPAGE · 火力全开":ObservedStreak>=3?"ON A ROLL · 连战连捷":"KILL CONFIRMED"};
-        return feedback with{Accolade=accolade,RapidKills=RapidKills,ObservedStreak=ObservedStreak,StreakStartKnown=StreakStartKnown};
+        return LastFeedback=feedback with{Accolade=accolade,RapidKills=RapidKills,ObservedStreak=ObservedStreak,StreakStartKnown=StreakStartKnown};
     }
 }

@@ -59,11 +59,11 @@ public partial class MainWindow
     {
         if(MinimapStatusText==null) return;
         if (preferences.Module != "warthunder" || (!warThunderEnabled && !minimapEditing && minimapWindow?.GuideMode != true)
-            || (!preferences.MinimapEnabled && !minimapEditing) || !IsVisible || editingLayout)
+            || (!preferences.MinimapEnabled && !minimapEditing&&!ReturnMapActive) || !IsVisible || editingLayout)
         { minimapWindow?.Hide(); return; }
         EnsureMinimap(); ApplyMinimapVisuals();
         var snapshot=warThunderEnabled ? warThunderSnapshot : null;
-        minimapWindow!.Surface.Snapshot=snapshot;
+        minimapWindow!.Surface.Snapshot=snapshot;minimapWindow.SetReturnRoute(Volatile.Read(ref returnFrame));
         RefreshMapGuidePins(snapshot);UpdateTacticalMaps();
         string key=snapshot?.MapValid==true ? snapshot.MapKey : "";
         if(key!=minimapMapKey)

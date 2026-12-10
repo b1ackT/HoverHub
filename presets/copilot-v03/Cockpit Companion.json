@@ -4,7 +4,7 @@
   "tickHz": 5,
   "nodes": [
     {
-      "id": "c88fb6490b7242bd80cdf7c8ec74f89e",
+      "id": "de0a71d648854324af9fca77cbce27dc",
       "type": "Action",
       "name": "telemetry.lost",
       "parameters": {
@@ -18,7 +18,7 @@
       "children": []
     },
     {
-      "id": "473a92a0ca6b497e94791b3b2937b69e",
+      "id": "ca81b08b2b15458d850276897235889c",
       "type": "OnTelemetryLost",
       "name": "\u4EEA\u8868\u4E2D\u65AD",
       "parameters": {},
@@ -27,11 +27,11 @@
         "y": 20
       },
       "children": [
-        "c88fb6490b7242bd80cdf7c8ec74f89e"
+        "de0a71d648854324af9fca77cbce27dc"
       ]
     },
     {
-      "id": "e7492307ba384b3d8d34fc31d84e91ff",
+      "id": "6e9e70a4708248a08e5bd8b14a299f96",
       "type": "Action",
       "name": "telemetry.restored",
       "parameters": {
@@ -45,7 +45,7 @@
       "children": []
     },
     {
-      "id": "efd49de7b7af4cae8a68f6075263f716",
+      "id": "ddae4102c3c744798b8e8b811e571612",
       "type": "OnTelemetryRestored",
       "name": "\u4EEA\u8868\u6062\u590D",
       "parameters": {},
@@ -54,11 +54,11 @@
         "y": 140
       },
       "children": [
-        "e7492307ba384b3d8d34fc31d84e91ff"
+        "6e9e70a4708248a08e5bd8b14a299f96"
       ]
     },
     {
-      "id": "5f2f993a68474170aaf2314c86b3ddaa",
+      "id": "9f996dad696b49a0af3a33e18b2fca2d",
       "type": "Condition",
       "name": "\u5B9E\u65F6\u6709\u6548",
       "parameters": {
@@ -72,7 +72,7 @@
       "children": []
     },
     {
-      "id": "37ac0ee318ee4815a1731d8a83966724",
+      "id": "72401704fc54425ba0f952ab7c195432",
       "type": "StateEquals",
       "name": "Climb",
       "parameters": {
@@ -87,7 +87,7 @@
       "children": []
     },
     {
-      "id": "dc6b3bddf7b6411da3c921d0b3936aa6",
+      "id": "dfe7d0954eab4d17850f86a968b2d4e0",
       "type": "AND",
       "name": "\u6709\u6548\u9065\u6D4B\uFF0B\u9636\u6BB5",
       "parameters": {},
@@ -96,12 +96,12 @@
         "y": 320
       },
       "children": [
-        "5f2f993a68474170aaf2314c86b3ddaa",
-        "37ac0ee318ee4815a1731d8a83966724"
+        "9f996dad696b49a0af3a33e18b2fca2d",
+        "72401704fc54425ba0f952ab7c195432"
       ]
     },
     {
-      "id": "1a5d8806e6714977a7218290bca3a67b",
+      "id": "594faf32726f49caa2d91def7f0aa520",
       "type": "Duration",
       "name": "\u8FDE\u7EED\u72B6\u6001\u786E\u8BA4",
       "parameters": {
@@ -112,11 +112,11 @@
         "y": 320
       },
       "children": [
-        "dc6b3bddf7b6411da3c921d0b3936aa6"
+        "dfe7d0954eab4d17850f86a968b2d4e0"
       ]
     },
     {
-      "id": "ba93cba6139c487aae2c14aff3d7727c",
+      "id": "ff690eeb19b043d5ae0c22d5ca4e381d",
       "type": "Action",
       "name": "flight.long_climb",
       "parameters": {
@@ -130,7 +130,7 @@
       "children": []
     },
     {
-      "id": "08e4577664dc495b83439bc067ccb765",
+      "id": "dfadc6616d234426ab1a3384b207c5de",
       "type": "Cooldown",
       "name": "\u60C5\u5883\u64AD\u62A5\u95F4\u9694",
       "parameters": {
@@ -141,11 +141,11 @@
         "y": 500
       },
       "children": [
-        "ba93cba6139c487aae2c14aff3d7727c"
+        "ff690eeb19b043d5ae0c22d5ca4e381d"
       ]
     },
     {
-      "id": "b1fc24eb740a4037b8516c2d828ddcfe",
+      "id": "0ac86a952c9d41e3a76087773de97fc7",
       "type": "Sequence",
       "name": "\u6301\u7EED Climb \u00B7 60s",
       "parameters": {},
@@ -154,12 +154,12 @@
         "y": 410
       },
       "children": [
-        "1a5d8806e6714977a7218290bca3a67b",
-        "08e4577664dc495b83439bc067ccb765"
+        "594faf32726f49caa2d91def7f0aa520",
+        "dfadc6616d234426ab1a3384b207c5de"
       ]
     },
     {
-      "id": "0f4f3ff0e9e54276ba1840d3221ba99b",
+      "id": "110037b6faa64163957e8999b4613c20",
       "type": "Condition",
       "name": "\u5B9E\u65F6\u6709\u6548",
       "parameters": {
@@ -173,7 +173,7 @@
       "children": []
     },
     {
-      "id": "6c4f2d3b666b4f36997e73d7d6f3af44",
+      "id": "de434b68ae214e82b3ec4c4896c5e86a",
       "type": "StateEquals",
       "name": "Descent",
       "parameters": {
@@ -188,7 +188,7 @@
       "children": []
     },
     {
-      "id": "93e3ef6dcdc942dab8ede63026e0a6f1",
+      "id": "770d816a96d7451fa39e8896bf173024",
       "type": "AND",
       "name": "\u6709\u6548\u9065\u6D4B\uFF0B\u9636\u6BB5",
       "parameters": {},
@@ -197,12 +197,12 @@
         "y": 680
       },
       "children": [
-        "0f4f3ff0e9e54276ba1840d3221ba99b",
-        "6c4f2d3b666b4f36997e73d7d6f3af44"
+        "110037b6faa64163957e8999b4613c20",
+        "de434b68ae214e82b3ec4c4896c5e86a"
       ]
     },
     {
-      "id": "a992777ae24545a8a6ec46e4f252a985",
+      "id": "8d6f97adee9b46cfbcdca8ee09b29421",
       "type": "Duration",
       "name": "\u8FDE\u7EED\u72B6\u6001\u786E\u8BA4",
       "parameters": {
@@ -213,11 +213,11 @@
         "y": 680
       },
       "children": [
-        "93e3ef6dcdc942dab8ede63026e0a6f1"
+        "770d816a96d7451fa39e8896bf173024"
       ]
     },
     {
-      "id": "473997614b454dff92daa8e78dfbed2e",
+      "id": "5cc11572c20a4792a7db2e71ac5b2e80",
       "type": "Action",
       "name": "flight.long_descent",
       "parameters": {
@@ -231,7 +231,7 @@
       "children": []
     },
     {
-      "id": "bd000b27268b4083a16efc1beaf1a6a5",
+      "id": "ebfdec799d0245bea62198fb529b72b9",
       "type": "Cooldown",
       "name": "\u60C5\u5883\u64AD\u62A5\u95F4\u9694",
       "parameters": {
@@ -242,11 +242,11 @@
         "y": 860
       },
       "children": [
-        "473997614b454dff92daa8e78dfbed2e"
+        "5cc11572c20a4792a7db2e71ac5b2e80"
       ]
     },
     {
-      "id": "64b82f70ab3f465d8971c46f521093fd",
+      "id": "87d03e2342f44d33bc2a64f6fd7b4b67",
       "type": "Sequence",
       "name": "\u6301\u7EED Descent \u00B7 45s",
       "parameters": {},
@@ -255,12 +255,12 @@
         "y": 770
       },
       "children": [
-        "a992777ae24545a8a6ec46e4f252a985",
-        "bd000b27268b4083a16efc1beaf1a6a5"
+        "8d6f97adee9b46cfbcdca8ee09b29421",
+        "ebfdec799d0245bea62198fb529b72b9"
       ]
     },
     {
-      "id": "74e02ebd34584e76902c6db4fce28814",
+      "id": "f346c4d5e86f4cfcba40ac79dad4c838",
       "type": "Condition",
       "name": "\u5B9E\u65F6\u6709\u6548",
       "parameters": {
@@ -274,7 +274,7 @@
       "children": []
     },
     {
-      "id": "ed0056e7f4ab48939b467f2d4f524908",
+      "id": "f411b850e1024887b712ab56d68a5fa6",
       "type": "StateEquals",
       "name": "Cruise",
       "parameters": {
@@ -289,7 +289,7 @@
       "children": []
     },
     {
-      "id": "1d4c8a3cbaa142bd806c5d732388bd38",
+      "id": "4ca7d44aaa7646ab8fa437be755e8a1e",
       "type": "AND",
       "name": "\u6709\u6548\u9065\u6D4B\uFF0B\u9636\u6BB5",
       "parameters": {},
@@ -298,12 +298,12 @@
         "y": 1040
       },
       "children": [
-        "74e02ebd34584e76902c6db4fce28814",
-        "ed0056e7f4ab48939b467f2d4f524908"
+        "f346c4d5e86f4cfcba40ac79dad4c838",
+        "f411b850e1024887b712ab56d68a5fa6"
       ]
     },
     {
-      "id": "a2da73f615bd423b94daadf7f3eaff61",
+      "id": "3c9315bef7ec41fb9f641179621138ad",
       "type": "Duration",
       "name": "\u8FDE\u7EED\u72B6\u6001\u786E\u8BA4",
       "parameters": {
@@ -314,11 +314,11 @@
         "y": 1040
       },
       "children": [
-        "1d4c8a3cbaa142bd806c5d732388bd38"
+        "4ca7d44aaa7646ab8fa437be755e8a1e"
       ]
     },
     {
-      "id": "7a5c6be7918d4143b16c70edea56ed49",
+      "id": "7a19308e80c64c27aa13a5705279ce30",
       "type": "Action",
       "name": "flight.steady_cruise",
       "parameters": {
@@ -332,7 +332,7 @@
       "children": []
     },
     {
-      "id": "85ec0c5c6e0e4afeabe0c999f5c26e99",
+      "id": "9ae0009d0eec4181ad487223064c6844",
       "type": "Cooldown",
       "name": "\u60C5\u5883\u64AD\u62A5\u95F4\u9694",
       "parameters": {
@@ -343,11 +343,11 @@
         "y": 1220
       },
       "children": [
-        "7a5c6be7918d4143b16c70edea56ed49"
+        "7a19308e80c64c27aa13a5705279ce30"
       ]
     },
     {
-      "id": "8e09b296a6b24349a32e10798d946427",
+      "id": "1dee7e84925642bf9d080084bed4965f",
       "type": "Sequence",
       "name": "\u6301\u7EED Cruise \u00B7 180s",
       "parameters": {},
@@ -356,12 +356,12 @@
         "y": 1130
       },
       "children": [
-        "a2da73f615bd423b94daadf7f3eaff61",
-        "85ec0c5c6e0e4afeabe0c999f5c26e99"
+        "3c9315bef7ec41fb9f641179621138ad",
+        "9ae0009d0eec4181ad487223064c6844"
       ]
     },
     {
-      "id": "4594da6366b3485dbcceebdf63d5b715",
+      "id": "e6843ff47c39450a8424b015c813666b",
       "type": "Action",
       "name": "combat.confirmed",
       "parameters": {
@@ -375,7 +375,7 @@
       "children": []
     },
     {
-      "id": "e3876b80ed5d4b2dadf5b162e9e49544",
+      "id": "42ca682edca742a8aeb904c9f47ffdc5",
       "type": "OnKillConfirmed",
       "name": "\u786E\u8BA4\u6218\u679C",
       "parameters": {},
@@ -384,11 +384,11 @@
         "y": 1340
       },
       "children": [
-        "4594da6366b3485dbcceebdf63d5b715"
+        "e6843ff47c39450a8424b015c813666b"
       ]
     },
     {
-      "id": "eb0699136b614990b4487352809b836c",
+      "id": "56a0798cbb78419ea683d27d38da5390",
       "type": "StateEquals",
       "name": "\u5DF2\u6301\u7EED\u786E\u8BA4\u7684\u63A8\u6D4B\u5DE1\u822A",
       "parameters": {
@@ -403,7 +403,7 @@
       "children": []
     },
     {
-      "id": "7d04735a2cd84a449f3fdd75bc2a38d9",
+      "id": "9aeccbc4e3b34847986f4c8208e9ef46",
       "type": "Action",
       "name": "flight.cruise",
       "parameters": {
@@ -417,7 +417,7 @@
       "children": []
     },
     {
-      "id": "e88a060e45224cc6a77a9d0eda2162eb",
+      "id": "a173d1a412184e0abfffcbae2a2c5d5d",
       "type": "Cooldown",
       "name": "\u4F4E\u9891\u53CD\u9988",
       "parameters": {
@@ -428,11 +428,11 @@
         "y": 1580
       },
       "children": [
-        "7d04735a2cd84a449f3fdd75bc2a38d9"
+        "9aeccbc4e3b34847986f4c8208e9ef46"
       ]
     },
     {
-      "id": "e703f046c4da4d45a4c0b7828eb4c8d3",
+      "id": "f28df7c6b7c646699bd9e36f4cc7c8be",
       "type": "Sequence",
       "name": "\u5DE1\u822A\u60C5\u5883\u53CD\u9988",
       "parameters": {},
@@ -441,12 +441,12 @@
         "y": 1520
       },
       "children": [
-        "eb0699136b614990b4487352809b836c",
-        "e88a060e45224cc6a77a9d0eda2162eb"
+        "56a0798cbb78419ea683d27d38da5390",
+        "a173d1a412184e0abfffcbae2a2c5d5d"
       ]
     },
     {
-      "id": "06567775288e438fb8acdd79262a1a3c",
+      "id": "c84d0e14d15e47258ca92751b7b67618",
       "type": "Condition",
       "name": "Engaging \u4F30\u8BA1\u6210\u7ACB",
       "parameters": {
@@ -460,7 +460,7 @@
       "children": []
     },
     {
-      "id": "c59881624db749278fa23f463d812484",
+      "id": "836f3ec5175e48febcd6db43af3d78e3",
       "type": "Duration",
       "name": "\u4EA4\u6218\u60C5\u5883\u6301\u7EED\u786E\u8BA4",
       "parameters": {
@@ -471,11 +471,11 @@
         "y": 1700
       },
       "children": [
-        "06567775288e438fb8acdd79262a1a3c"
+        "c84d0e14d15e47258ca92751b7b67618"
       ]
     },
     {
-      "id": "c3c351ed1bea4905a0230c67aeb45d48",
+      "id": "4e878d6478fc4404aac5396192b5215c",
       "type": "Action",
       "name": "Engaging",
       "parameters": {
@@ -489,7 +489,7 @@
       "children": []
     },
     {
-      "id": "5368b5cc813d4fb1b113f9971224ca7e",
+      "id": "04c6c95b55ec4e2e85e76a4816efe045",
       "type": "Action",
       "name": "combat.engaging",
       "parameters": {
@@ -503,7 +503,7 @@
       "children": []
     },
     {
-      "id": "cfedf154984d4ca3985743b9fc2dedd9",
+      "id": "4c4ccc6a058a4576b558939892b89442",
       "type": "Parallel",
       "name": "HUD\uFF0B\u8BED\u97F3\u53CD\u9988",
       "parameters": {
@@ -514,12 +514,12 @@
         "y": 1880
       },
       "children": [
-        "c3c351ed1bea4905a0230c67aeb45d48",
-        "5368b5cc813d4fb1b113f9971224ca7e"
+        "4e878d6478fc4404aac5396192b5215c",
+        "04c6c95b55ec4e2e85e76a4816efe045"
       ]
     },
     {
-      "id": "0ad5b0d60a0e4cb491d5644af8143a8b",
+      "id": "ea7a3f66d06c4871b3492216a5c43e0c",
       "type": "Cooldown",
       "name": "\u4EA4\u6218\u53F0\u8BCD\u95F4\u9694",
       "parameters": {
@@ -530,11 +530,11 @@
         "y": 1880
       },
       "children": [
-        "cfedf154984d4ca3985743b9fc2dedd9"
+        "4c4ccc6a058a4576b558939892b89442"
       ]
     },
     {
-      "id": "b8d509f73c1e4dcb9988ebffacdf9bf5",
+      "id": "aa2134c2518c4b4ba3026b7a994282b4",
       "type": "Sequence",
       "name": "Engaging \u00B7 \u5927\u8FC7\u8F7D\uFF0B\u8D85\u8FC7 60\u00B0 \u5927\u5E45\u8F6C\u5411",
       "parameters": {},
@@ -543,12 +543,12 @@
         "y": 1790
       },
       "children": [
-        "c59881624db749278fa23f463d812484",
-        "0ad5b0d60a0e4cb491d5644af8143a8b"
+        "836f3ec5175e48febcd6db43af3d78e3",
+        "ea7a3f66d06c4871b3492216a5c43e0c"
       ]
     },
     {
-      "id": "66e0682a8cc940418f68bc77d14ea51c",
+      "id": "2516caff45b24f62ad5458aa316a1fc1",
       "type": "Parallel",
       "name": "\u72EC\u7ACB\u76D1\u63A7\u5206\u652F",
       "parameters": {
@@ -559,18 +559,18 @@
         "y": 890
       },
       "children": [
-        "473a92a0ca6b497e94791b3b2937b69e",
-        "efd49de7b7af4cae8a68f6075263f716",
-        "b1fc24eb740a4037b8516c2d828ddcfe",
-        "64b82f70ab3f465d8971c46f521093fd",
-        "8e09b296a6b24349a32e10798d946427",
-        "e3876b80ed5d4b2dadf5b162e9e49544",
-        "e703f046c4da4d45a4c0b7828eb4c8d3",
-        "b8d509f73c1e4dcb9988ebffacdf9bf5"
+        "ca81b08b2b15458d850276897235889c",
+        "ddae4102c3c744798b8e8b811e571612",
+        "0ac86a952c9d41e3a76087773de97fc7",
+        "87d03e2342f44d33bc2a64f6fd7b4b67",
+        "1dee7e84925642bf9d080084bed4965f",
+        "42ca682edca742a8aeb904c9f47ffdc5",
+        "f28df7c6b7c646699bd9e36f4cc7c8be",
+        "aa2134c2518c4b4ba3026b7a994282b4"
       ]
     },
     {
-      "id": "374437717bd940a3b2f8adfad1fe3e1b",
+      "id": "1a6cf577d1334b5c91b89291cfd5f2c8",
       "type": "Root",
       "name": "Copilot V0.3",
       "parameters": {},
@@ -579,7 +579,7 @@
         "y": 890
       },
       "children": [
-        "66e0682a8cc940418f68bc77d14ea51c"
+        "2516caff45b24f62ad5458aa316a1fc1"
       ]
     }
   ],

@@ -16,7 +16,7 @@ public partial class MainWindow
     {
         var enabled=new CheckBox{Content="本地语音命令轮盘：Alt＋鼠标右键（滚轮翻页）",IsChecked=preferences.CopilotCommandWheel,Margin=new Thickness(0,6,0,6)};
         enabled.Click+=(_,_)=>{preferences.CopilotCommandWheel=enabled.IsChecked==true;preferences.Save();RefreshCommandWheelInput();};parent.Children.Add(enabled);
-        parent.Children.Add(new TextBlock{Text="按住 Alt＋右键，移向命令，松开右键执行。中心／圈外不选中即取消；Esc 或提前松开 Alt 取消。复用本地固定指令，不需要麦克风或云端。",TextWrapping=TextWrapping.Wrap});
+        parent.Children.Add(new TextBlock{Text="按住 Alt＋右键，移向命令，松开右键执行。中心／圈外不选中即取消；悬停返航展开机场子轮盘，末页可手动选状态；首尾不循环。Esc 或提前松开 Alt 取消。复用本地固定指令，不需要麦克风或云端。",TextWrapping=TextWrapping.Wrap});
         if(FileLog.TestDirectoryOverride==null)commandWheelHook=new(this,_=>{},HandleCommandWheelMouse);
         IsVisibleChanged+=(_,_)=>RefreshCommandWheelInput();
         commandWheelTimer.Tick+=(_,_)=>{if(commandWheelWindow?.IsVisible!=true){commandWheelTimer.Stop();return;}if(!commandWheelAllowed||(CopilotKeyDown(0x12)&0x8000)==0||(CopilotKeyDown(0x1B)&0x8000)!=0||Native.GetForegroundWindow()!=wheelForeground)CancelCommandWheel();};
@@ -49,13 +49,17 @@ public partial class MainWindow
     private void BeginCommandWheel(int x,int y)
     {
         if(!commandWheelAllowed||Volatile.Read(ref wheelChordHeld)==0)return;
-        wheelForeground=Native.GetForegroundWindow();commandWheelWindow??=new();commandWheelWindow.OpenAt(x,y);commandWheelTimer.Start();
+        wheelForeground=Native.GetForegroundWindow();commandWheelWindow??=new();commandWheelWindow.Model.AutoLookup=playerStatsOptions.AutoLookup;commandWheelWindow.Model.SetAirports(Volatile.Read(ref returnFrame).Airports);commandWheelWindow.OpenAt(x,y);commandWheelTimer.Start();
     }
     private void ReleaseCommandWheel(int x,int y,bool alt)
     {
         commandWheelTimer.Stop();if(commandWheelWindow?.IsVisible!=true)return;
         commandWheelWindow.SelectAt(x,y);var item=commandWheelWindow.Model.Release(alt,wheelCancelled||!commandWheelAllowed||Native.GetForegroundWindow()!=wheelForeground);commandWheelWindow.Hide();
-        if(item==null)return;lastWheelCommand=item.Command.ToString();lastWheelResult=ExecuteLocalVoice(LocalVoiceCommandRouter.Aliases[item.Command][0],1,true);
+        if(item==null)return;
+        if(item.AutoState){SetManualMissionState(null);lastWheelCommand="state:auto";lastWheelResult="自动任务状态";return;}
+        if(item.State is{} phase){SetManualMissionState(phase);if(item.AirportId!=null)SelectReturnAirport(item.AirportId);lastWheelCommand="state:"+phase;lastWheelResult="任务状态已选择";return;}
+        if(item.AirportId!=null){lastWheelCommand="airport:"+item.AirportId;lastWheelResult=SelectReturnAirport(item.AirportId,item.Command)?"返航机场已选择":"机场数据不可用";return;}
+        lastWheelCommand=item.Command.ToString();lastWheelResult=ExecuteLocalVoice(LocalVoiceCommandRouter.Aliases[item.Command][0],1,true);
     }
     private void CancelCommandWheel(){wheelCancelled=true;commandWheelTimer.Stop();commandWheelWindow?.Hide();}
     private void DisposeCommandWheel(){CancelCommandWheel();commandWheelHook?.Dispose();commandWheelWindow?.Close();}

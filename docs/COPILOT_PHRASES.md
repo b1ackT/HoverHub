@@ -37,6 +37,13 @@
 | combat.going_cold | 转冷。<br>规避。<br>转向脱离。 | Going cold.<br>Evading.<br>Turning. | 可用 | 60 / 20s |
 | combat.going_hot | 转热。<br>接敌。<br>向前压进。<br>拿下他们。 | Going hot.<br>Engaging.<br>Pushing.<br>Let's get them. | 可用 | 60 / 20s |
 | nav.winchester | 温切斯特，返航。 | Winchester. RTB. | 可用 | 70 / 0s |
+| approach.gear | 检查起落架。 | Check gear. | 可用 | 80 / 20s |
+| approach.speed | 进近速度偏高。 | Approach speed high. | 可用 | 80 / 15s |
+| approach.sink | 下降率过高！ | Sink rate! | 可用 | 90 / 15s |
+| approach.go_around | 复飞！ | Go around! | 可用 | 90 / 45s |
+| stats.lookup | 正在查询玩家战绩。 | Checking player records. | 可用 | 70 / 0s |
+| stats.auto_on | 自动查询已开启。 | Automatic lookup on. | 可用 | 70 / 0s |
+| stats.auto_off | 自动查询已关闭。 | Automatic lookup off. | 可用 | 70 / 0s |
 | engine.abnormal | 发动机读数有些不对劲。 | Something's off with the engine readings. | 禁用：缺少已验证机型限制值 | 80 / 30s |
 | flight.speed_drop | 掉速过快，注意能量。 | Losing speed. Check energy. | 可用 | 80 / 30s |
 | flight.high_g | 过载！ | Over G! | 可用 | 80 / 30s |
@@ -81,8 +88,12 @@
 | landing.smooth | 挺稳的，这次算你厉害。 | Smooth. I'll give you that one. | 禁用：接地质量尚未验证 | 10 / 60s |
 | landing.hard | 嗯，跑道肯定感受到我们的热情了。 | Well, the runway certainly felt that. | 禁用：接地质量尚未验证 | 10 / 60s |
 | landing.parked | 欢迎回家，机长。 | Welcome home, Captain. | 禁用：机场归属和停妥尚未确认 | 30 / 60s |
-| combat.double | 第二个，手感不错啊。 | That's two. You're on a roll. | 禁用：尚未绑定独立计数条件 | 40 / 5s |
-| combat.triple | 第三个，看来某人今天状态很好。 | Three down. Someone's having a good day. | 禁用：尚未绑定独立计数条件 | 40 / 5s |
+| combat.double | 两个拿下！<br>双杀，漂亮。 | That's two!<br>Two down. Nice work. | 可用 | 40 / 0s |
+| combat.triple | 三个连着拿下！<br>某人今天运气不错啊。<br>三个，继续这个手感。 | Three in a row!<br>Someone is having a lucky day.<br>Three down. Keep it rolling. | 可用 | 40 / 0s |
+| combat.fury | 四个，给队友也留几个吧。<br>四个，开始有意思了。 | Four down. Save some for the rest of us.<br>Four. Now we're getting somewhere. | 可用 | 40 / 0s |
+| combat.multi | 这下有点炫技了。<br>他们会记住这次出击的。 | Now we're just showing off.<br>They're going to remember this sortie. | 可用 | 40 / 0s |
+| combat.streak5 | 五连杀，给队友留几个。<br>五个，这都快成习惯了。 | Five in a row. Leave a few for the team.<br>Five. We're making a habit of this. | 可用 | 40 / 0s |
+| combat.streak10 | 十个，谁看一眼记分板。<br>十个，这次有得记了。 | Ten down. Someone check the scoreboard.<br>Ten. That'll leave a mark. | 可用 | 40 / 0s |
 | combat.five | 五个确认，今天状态真不错。 | Five confirmed. What a day. | 禁用：尚未绑定独立计数条件 | 40 / 5s |
 | sortie.lost | 啧，刚才明明打得不错。 | Damn. We were doing well. | 禁用：没有可靠的本人出击结束事件 | 40 / 30s |
 | sortie.restart | 重新开始，再来一次。 | Fresh start. Let's try that again. | 禁用：没有可靠的本人出击开始事件 | 30 / 30s |
@@ -244,4 +255,4 @@
 - 燃油百分比相对 Mfuel0，不代表油箱容量。温度、速度和失速风险按当前机型的用户阈值判断；没有配置就不伪造。
 - 没有可靠数据的接地质量、导弹分类与出击边界继续保留禁用。
 
-共 167 个 ID；148 个可用 ID；可用英文变体 159 条。
+共 178 个 ID；161 个可用 ID；可用英文变体 179 条。

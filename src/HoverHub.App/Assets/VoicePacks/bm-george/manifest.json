@@ -303,6 +303,62 @@
       "duration": 2.703
     },
     {
+      "phraseId": "approach.gear",
+      "locale": "en-US",
+      "text": "Check gear.",
+      "file": "approach.gear-en-0.wav",
+      "textSha256": "08669770520f2a1816e844966d83005025c8049d0dec1c31ecd7a066a5306c48",
+      "duration": 1.612
+    },
+    {
+      "phraseId": "approach.speed",
+      "locale": "en-US",
+      "text": "Approach speed high.",
+      "file": "approach.speed-en-0.wav",
+      "textSha256": "de93080525133b7331fcc36e5041b34dba372eb9191bf857823fb3d8a1e2f885",
+      "duration": 2.081
+    },
+    {
+      "phraseId": "approach.sink",
+      "locale": "en-US",
+      "text": "Sink rate!",
+      "file": "approach.sink-en-0.wav",
+      "textSha256": "c197fbf6727f30d8d376c78e42ede3d79ca0f60dbeb2339910529c01da930b03",
+      "duration": 1.622
+    },
+    {
+      "phraseId": "approach.go_around",
+      "locale": "en-US",
+      "text": "Go around!",
+      "file": "approach.go_around-en-0.wav",
+      "textSha256": "b484917a16f6f515a6ab15118b0f20048061028e2bde18d97ccd76af23cfde2b",
+      "duration": 1.645
+    },
+    {
+      "phraseId": "stats.lookup",
+      "locale": "en-US",
+      "text": "Checking player records.",
+      "file": "stats.lookup-en-0.wav",
+      "textSha256": "09b00d98da76492c86be2bdbc1fe6b63cb0e6cb23ffdbf4e6b91341e2080e9d1",
+      "duration": 2.465
+    },
+    {
+      "phraseId": "stats.auto_on",
+      "locale": "en-US",
+      "text": "Automatic lookup on.",
+      "file": "stats.auto_on-en-0.wav",
+      "textSha256": "3eda598cb2e2ab1836100660a588d2f82fd3131ce114a16b5cd97be90616969d",
+      "duration": 2.411
+    },
+    {
+      "phraseId": "stats.auto_off",
+      "locale": "en-US",
+      "text": "Automatic lookup off.",
+      "file": "stats.auto_off-en-0.wav",
+      "textSha256": "9181cb83373b03e3bf5fb865f77673f5e5a6c9a54ad07fb6c1e40981dab87771",
+      "duration": 2.572
+    },
+    {
       "phraseId": "flight.speed_drop",
       "locale": "en-US",
       "text": "Losing speed. Check energy.",
@@ -316,7 +372,7 @@
       "text": "Over G!",
       "file": "flight.high_g-en-0.wav",
       "textSha256": "f0cf7b2cc6317277a0299b74fee5c3f395e8f8cc5798db4125d5cb4a7dc3f193",
-      "duration": 2.119
+      "duration": 1.29
     },
     {
       "phraseId": "flight.overspeed",
@@ -573,6 +629,110 @@
       "file": "nav.rtb-en-0.wav",
       "textSha256": "df8136eeb6b11afc34fa2e8acc6ef6efbb59574f9e245ddfd5413dbf53474b32",
       "duration": 2.676
+    },
+    {
+      "phraseId": "combat.double",
+      "locale": "en-US",
+      "text": "That's two!",
+      "file": "combat.double-en-0.wav",
+      "textSha256": "d535824acc8945c852cc14600ef03bb47e81cdfd2a74ec83759fb429b6a6c400",
+      "duration": 1.504
+    },
+    {
+      "phraseId": "combat.double",
+      "locale": "en-US",
+      "text": "Two down. Nice work.",
+      "file": "combat.double-en-1.wav",
+      "textSha256": "e89c13ca4e8266bce37d0a45d6678ea547a3bb44d241ec42ee27a64f602bdc89",
+      "duration": 2.378
+    },
+    {
+      "phraseId": "combat.triple",
+      "locale": "en-US",
+      "text": "Three in a row!",
+      "file": "combat.triple-en-0.wav",
+      "textSha256": "1c64eae9db7e9a08ff575d06e13c654357f6c0b28717e4c7348269b25f551337",
+      "duration": 1.878
+    },
+    {
+      "phraseId": "combat.triple",
+      "locale": "en-US",
+      "text": "Someone is having a lucky day.",
+      "file": "combat.triple-en-1.wav",
+      "textSha256": "baff2baac92004ce036a2f17ad62cfecd02505a313b49f31a1fcec6d9170f6ae",
+      "duration": 2.635
+    },
+    {
+      "phraseId": "combat.triple",
+      "locale": "en-US",
+      "text": "Three down. Keep it rolling.",
+      "file": "combat.triple-en-2.wav",
+      "textSha256": "6b7306fd732122e65fcbaf471a2f55368c3a75a8f76164522477d7a78bc2a83a",
+      "duration": 2.574
+    },
+    {
+      "phraseId": "combat.fury",
+      "locale": "en-US",
+      "text": "Four down. Save some for the rest of us.",
+      "file": "combat.fury-en-0.wav",
+      "textSha256": "6f71593e7edbdb262fd909b9c274c543f06f41be1c0b31a704d1ecf3a7a2a21e",
+      "duration": 3.025
+    },
+    {
+      "phraseId": "combat.fury",
+      "locale": "en-US",
+      "text": "Four. Now we're getting somewhere.",
+      "file": "combat.fury-en-1.wav",
+      "textSha256": "e3a7e5b58c9c340ed993a10086f61fa0e4524f70963484306991c958354a7438",
+      "duration": 2.433
+    },
+    {
+      "phraseId": "combat.multi",
+      "locale": "en-US",
+      "text": "Now we're just showing off.",
+      "file": "combat.multi-en-0.wav",
+      "textSha256": "35829625d42548de61f04c6dedb61f786d4d818fc748fa6eeec5d920a7747ace",
+      "duration": 2.229
+    },
+    {
+      "phraseId": "combat.multi",
+      "locale": "en-US",
+      "text": "They're going to remember this sortie.",
+      "file": "combat.multi-en-1.wav",
+      "textSha256": "18ee8628c0adda328a03934a1b02d45dd7ff7d67b761f5d0d5392466e798a9b7",
+      "duration": 2.667
+    },
+    {
+      "phraseId": "combat.streak5",
+      "locale": "en-US",
+      "text": "Five in a row. Leave a few for the team.",
+      "file": "combat.streak5-en-0.wav",
+      "textSha256": "f5fc5cf7ce228058127d594ffefbc8dd30487b25ca64e42d3388a8c84fc9774b",
+      "duration": 3.113
+    },
+    {
+      "phraseId": "combat.streak5",
+      "locale": "en-US",
+      "text": "Five. We're making a habit of this.",
+      "file": "combat.streak5-en-1.wav",
+      "textSha256": "dbb498810fc51dd6343a57d8dc7593c62ca9de43f06272868d96271eaef792cb",
+      "duration": 2.797
+    },
+    {
+      "phraseId": "combat.streak10",
+      "locale": "en-US",
+      "text": "Ten down. Someone check the scoreboard.",
+      "file": "combat.streak10-en-0.wav",
+      "textSha256": "960c2a41c3716e2423cc23d4dc58d528f8ec59e75033dda90263d1fa0e067b26",
+      "duration": 3.13
+    },
+    {
+      "phraseId": "combat.streak10",
+      "locale": "en-US",
+      "text": "Ten. That'll leave a mark.",
+      "file": "combat.streak10-en-1.wav",
+      "textSha256": "ec1c2c3f517273e2600d278bffb0d0ee6602330d7e429931bf4f36dd994d8d72",
+      "duration": 2.367
     },
     {
       "phraseId": "data.unknown",
