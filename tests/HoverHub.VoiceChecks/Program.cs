@@ -2,6 +2,7 @@
 using HoverHub.Core;
 
 void Check(bool c,string error){if(!c)throw new Exception(error);}
+if(args.Contains("--notification-text")){NotificationTextChecks.Run();FollowupChecks.Run();return;}
 if(args.Contains("--adaptive-hud")){AdaptiveHudChecks.Run();CommandWheelChecks.Run();return;}
 if(args.Contains("--session")){SessionEvidenceChecks.Run();return;}
 if(args.Contains("--map-voice")){FollowupChecks.Run();return;}
@@ -27,6 +28,7 @@ CombatAudioChecks.Run();
 GroundCopilotChecks.Run();
 SessionEvidenceChecks.Run();
 AdaptiveHudChecks.Run();
+NotificationTextChecks.Run();
 FollowupChecks.Run();
 RecordedVoiceChecks.Run(args);
 BoardSnapshot Snapshot(double? fuel=15,bool valid=true)=>board.Snapshot(now,("telemetry.valid",valid,"状态机",BoardValidity.Valid),("aircraft.fuel_percent",fuel,"计算",BoardValidity.Valid),("flight.altitude",valid?1234d:null,"8111",BoardValidity.Valid),("copilot.assistance","Normal","状态机",BoardValidity.Valid));

@@ -32,7 +32,7 @@ public partial class MainWindow
         flightRecorder=new(Path.Combine(FileLog.DirectoryPath,"flights"));
         var body=new StackPanel();
         var mapVoice=new CheckBox{Content="地图地标语音（机场／重生点／目标点，非敌情判断）",IsChecked=preferences.CopilotMapVoice};mapVoice.Click+=(_,_)=>{preferences.CopilotMapVoice=mapVoice.IsChecked==true;preferences.Save();};body.Children.Add(mapVoice);
-        var notices=new CheckBox{Content="朗读新通知（仅来源；正文沿用通知内容开关）",IsChecked=preferences.CopilotNotificationVoice};notices.Click+=(_,_)=>{preferences.CopilotNotificationVoice=notices.IsChecked==true;preferences.Save();};body.Children.Add(notices);
+        var notices=new CheckBox{Content="朗读新通知：应用名称；开启正文读取后读标题和内容",IsChecked=preferences.CopilotNotificationVoice};notices.Click+=(_,_)=>{preferences.CopilotNotificationVoice=notices.IsChecked==true;preferences.Save();};body.Children.Add(notices);
         if(!double.IsFinite(preferences.CopilotFuelLowPercent))preferences.CopilotFuelLowPercent=10;
         if(!double.IsFinite(preferences.CopilotFuelCriticalPercent))preferences.CopilotFuelCriticalPercent=3;
         preferences.CopilotFuelLowPercent=Math.Clamp(preferences.CopilotFuelLowPercent,0,100);preferences.CopilotFuelCriticalPercent=Math.Clamp(preferences.CopilotFuelCriticalPercent,0,preferences.CopilotFuelLowPercent);

@@ -24,7 +24,7 @@ public partial class MainWindow
             if (ambient.Stage is not (AmbientStage.Peek or AmbientStage.Detail))
                 notice = ambient.Deferred ? null : hudPresentation.Current(DateTimeOffset.UtcNow);
             if (notice != null && preferences.AmbientPrivacy && ambient.Stage != AmbientStage.Detail)
-                notice = notice with { Source="",Title="有新通知",Body="悬停查看，点击微型 HUD 展开详情" };
+                notice = notice with { Source="",Title="新通知 · 隐私预览",Body="内容已隐藏，点击微型 HUD 查看详情" };
         }
         if(notice?.Transient==true){CapsuleWidgetViewport.Opacity=SummaryText.Opacity=WarThunderCapsuleText.Opacity=1;capsuleNotice=notice;CapsuleNoticeOverlay.Visibility=Visibility.Collapsed;capsuleReadClock.Clear();capsuleScrollPlan="";return;}
         capsuleNotice = show ? notice : null;
@@ -44,9 +44,8 @@ public partial class MainWindow
         int count = information.History.Where(x => x.Unread && x.Category != "music" && x.Level != "ignore").Sum(x => x.Count);
         static string Line(string value) => value.Replace('\r',' ').Replace('\n',' ').Trim();
         string title = notice == null ? "新通知" : Line(notice.Title);
-        string source = notice == null ? "" : notice.Category=="music"?MusicSessionState.SourceLabel(notice.Source):Line(notice.Source);
-        if (source.StartsWith("system:",StringComparison.Ordinal)) source = source[7..];
-        if (source.StartsWith("preview:",StringComparison.Ordinal)) source = "预览";
+        string source = notice == null ? "" : notice.Category=="music"?MusicSessionState.SourceLabel(notice.Source):NotificationText.Source(notice.Source,notice.Title);
+        if(notice?.Category=="system")title=NotificationText.Title(title,source);
         if (source.Length > 18) source = source[..17] + "…";
         if (title.Length == 0) title = "新通知";
         string body = notice == null ? "" : Line(notice.Body);

@@ -102,7 +102,7 @@ public partial class MainWindow
         foreach (var entry in entries)
         {
             var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-            panel.Children.Add(new TextBlock { Text = $"{entry.Created.ToLocalTime():MM-dd HH:mm:ss} · {(entry.Level == "important" ? "重要" : entry.Level == "ignore" ? "忽略" : "基础")} · {(entry.Category=="music"?MusicSessionState.SourceLabel(entry.Source):entry.Source)}", FontSize = 10, Foreground = (Brush)FindResource("Muted"), TextTrimming = TextTrimming.CharacterEllipsis });
+            panel.Children.Add(new TextBlock { Text = $"{entry.Created.ToLocalTime():MM-dd HH:mm:ss} · {(entry.Level == "important" ? "重要" : entry.Level == "ignore" ? "忽略" : "基础")} · {(entry.Category=="music"?MusicSessionState.SourceLabel(entry.Source):NotificationText.Source(entry.Source,entry.Title))}", FontSize = 10, Foreground = (Brush)FindResource("Muted"), TextTrimming = TextTrimming.CharacterEllipsis });
             panel.Children.Add(new TextBlock { Text = entry.Title + (entry.Count > 1 ? $" ×{entry.Count}" : ""), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
             if (entry.Unread)
             {
@@ -121,14 +121,14 @@ public partial class MainWindow
         if (!informationReady) return; updatingInformation = true;
         string selected = (InformationSource.SelectedItem as InfoChoice)?.Id ?? "system";
         var choices = new[] { new InfoChoice("system", "所有系统通知（默认）"), new InfoChoice("music", "所有音乐／媒体换曲（默认）"), new InfoChoice("operation", "操作结果（默认）"), new InfoChoice("manual", "手动信息（默认）") }
-            .Concat(information.History.Select(x => new InfoChoice(x.Source, x.Category=="music"?MusicSessionState.SourceLabel(x.Source):x.Source)).DistinctBy(x => x.Id)).DistinctBy(x => x.Id).ToArray();
+            .Concat(information.History.Select(x => new InfoChoice(x.Source, x.Category=="music"?MusicSessionState.SourceLabel(x.Source):NotificationText.Source(x.Source,x.Title))).DistinctBy(x => x.Id)).DistinctBy(x => x.Id).ToArray();
         InformationSource.ItemsSource = choices; InformationSource.SelectedItem = choices.FirstOrDefault(x => x.Id == selected) ?? choices[0];
         InformationLevel.ItemsSource = new[] { new InfoChoice("basic", "基础 · HUD 摘要与流光"), new InfoChoice("important", "重要 · HUD 优先摘要"), new InfoChoice("ignore", "忽略 · 不提醒") };
         if (InformationFilter.ItemsSource == null)
         { InformationFilter.ItemsSource = new[] { new InfoChoice("all", "全部历史"), new InfoChoice("basic", "基础信息"), new InfoChoice("important", "重要信息"), new InfoChoice("ignore", "忽略信息") }; InformationFilter.SelectedIndex = 0; }
         SyncInformationRule(); InformationMaxSlider.Value = preferences.InformationVisible;
         InformationStoreButton.Content = preferences.StoreInformationHistory ? "保存本机历史：开启" : "保存本机历史：关闭";
-        NotificationContentButton.Content = preferences.NotificationContent ? "通知正文与本机历史：开启" : "通知正文读取：关闭（仅显示来源）";
+        NotificationContentButton.Content = preferences.NotificationContent ? "读取通知标题和正文：开启" : "读取通知标题和正文：关闭（仅应用来源）";
         updatingInformation = false;
     }
     private void SyncInformationRule()

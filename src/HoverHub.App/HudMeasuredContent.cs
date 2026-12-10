@@ -58,11 +58,11 @@ public partial class MainWindow
         {icon.Child=new Image{Source=image,Stretch=Stretch.UniformToFill};icon.Clip=new RectangleGeometry(new Rect(0,0,36,36),8,8);}
         header.Children.Add(icon);
         var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,8,0)};
-        string source=notice.Source.StartsWith("system:",StringComparison.Ordinal)?notice.Source[7..]:notice.Source.StartsWith("preview:",StringComparison.Ordinal)?"预览":notice.Source;
+        string source=NotificationText.Source(notice.Source,notice.Title);
         if(notice.Category is "manual" or "operation")source="HoverHub";
         if(source.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))source=source[..^4];
         text.Children.Add(new TextBlock{Text=(source.Length>40?source[..40]+"…":source)+(unread>1?$"  ·  {unread} 条未读":""),FontSize=10,Foreground=(Brush)FindResource("Muted"),TextTrimming=TextTrimming.CharacterEllipsis});
-        text.Children.Add(new TextBlock{Text=string.IsNullOrWhiteSpace(notice.Title)?"新通知":notice.Title,FontSize=14,FontWeight=FontWeights.SemiBold,
+        text.Children.Add(new TextBlock{Text=string.IsNullOrWhiteSpace(notice.Title)?"新通知":NotificationText.Title(notice.Title,source),FontSize=14,FontWeight=FontWeights.SemiBold,
             TextWrapping=TextWrapping.Wrap,LineHeight=18,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,MaxHeight=36,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,3,0,0),Foreground=(Brush)FindResource("TextPrimary")});
         if(!detail && !string.IsNullOrWhiteSpace(notice.Body))text.Children.Add(new TextBlock{Text=notice.Body,FontSize=12,TextWrapping=TextWrapping.Wrap,
             LineHeight=15,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,MaxHeight=30,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,3,0,0),Foreground=(Brush)FindResource("TextSecondary")});

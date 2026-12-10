@@ -140,7 +140,7 @@ public partial class MainWindow
             bool detail=hudDetail && notice is{Transient:false};
             if(notice==null){hudDetail=hudPinned=false;}
             if(notice is{Transient:false} && notice.Category!="music" && preferences.AmbientEnabled && preferences.AmbientPrivacy && !detail && notice.Category!="kill")
-                notice=notice with {Source="",Title="有新通知",Body="点击展开详情"};
+                notice=notice with {Source="",Title="新通知 · 隐私预览",Body="内容已隐藏，点击查看详情"};
             string kind=notice==null?"Idle":notice.Transient?"Feedback":detail?"Expanded":notice.Category=="music"?"Music":notice.Category=="volume"?"Volume":"Message";
             int unread=information.History.Where(x=>x.Unread && x.Category!="music" && x.Level!="ignore").Sum(x=>x.Count);
             bool wasActive=unifiedActive;

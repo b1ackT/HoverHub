@@ -227,6 +227,12 @@ internal sealed class MorphChecks : Application
                 await Call("hud.notice.layout",new{value="flow"});await Call("information.publish",new{title="第二条信息",body="数据流测试",level="important",seconds="5"});await Call("information.publish",new{title="第三条信息",body="同时保留最近多条",level="important",seconds="5"});await Task.Delay(420);
                 var flow=typeof(MainWindow).GetMethod("FlowRows",BindingFlags.Instance|BindingFlags.NonPublic)!;Check(((HudNotice[])flow.Invoke(window,[Get<HudNotice>("unifiedNotice")])!).Length>=2,"Data-flow layout lost concurrent entries");Check(Windows.Count==noticeWindows,"Notification layouts created additional windows");await Snapshot("notice-flow");
                 await Call("hud.notice.layout",new{value="morph"});await Call("information.clear");
+                Preference("AmbientPrivacy",false);Preference("NotificationContent",true);queue.Clear();
+                await Call("information.publish",new{category="system",source="system:OpenAI.ChatGPT_abc!App",title="ChatGPT · 下载完成",body="文件已保存到桌面。",level="important",seconds="5"});await Task.Delay(350);
+                IEnumerable<string> NoticeTexts(DependencyObject node){if(node is TextBlock block)yield return block.Text;for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)foreach(var value in NoticeTexts(VisualTreeHelper.GetChild(node,i)))yield return value;}
+                var displayed=NoticeTexts(Get<Grid>("UnifiedHudHost")).ToArray();Check(displayed.Contains("ChatGPT")&&displayed.Contains("下载完成")&&!displayed.Any(t=>t.Contains("system:")||t.Contains("_abc")),"Notification HUD leaked raw app ID or lost actual title");
+                var messageVoice=queue.Take(DateTimeOffset.UtcNow,true,false,"natural");Check(messageVoice is{Locale:"zh-CN"}&&messageVoice.Text.Contains("文件已保存")&&!messageVoice.Text.Contains("system:"),"Notification speech not specific or still raw system ID");queue.Clear();await Snapshot("notification-readable-source");
+                Preference("AmbientPrivacy",true);Preference("NotificationContent",false);await Call("information.clear");
                 Console.WriteLine("PASS WPF feedback: shared capsule, short lifetime despite hover/scroll, notification history isolation/restoration, no-focus click-through kill effect, expiry, Over G and no recovery speech.");return;
             }
             if(authoringOnly)

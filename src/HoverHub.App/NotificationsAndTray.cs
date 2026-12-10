@@ -81,7 +81,7 @@ public partial class MainWindow
         NotificationToggleButton.IsEnabled = notifications.State != "connecting";
         NotificationHint.Text = notifications.State switch
         {
-            "listening" => $"已连接 Windows 通知 · 新通知 {notifications.Received} 条\n启动前的旧通知不会触发流光。",
+            "listening" => $"已连接 Windows 通知 · 新通知 {notifications.Received} 条\n"+(preferences.NotificationContent?"已允许读取标题和正文。":"当前仅读取应用来源；需要消息内容时开启“读取通知标题和正文”。")+"启动前的旧通知不提醒。",
             "connecting" => "正在连接，请完成 Windows 通知访问授权…",
             "denied" => "Windows 未授权。请在系统通知访问设置中允许 HoverHub 后，点击重新检查。",
             "permission_required" => "需要 Windows 通知访问授权，请关闭监听后重新连接。",

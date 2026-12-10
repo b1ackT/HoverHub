@@ -17,16 +17,16 @@ public partial class MainWindow
             .OrderByDescending(e=>e.Created).Take(Math.Clamp(preferences.NoticeFlowRows,1,5)).Select(e=>new HudNotice(e.Id,e.Category,e.Source,e.Title,e.Body,e.Level=="important"?100:60,e.Expires??e.Created.AddSeconds(e.Seconds),e.Created.UtcTicks)).ToList();
         rows.RemoveAll(n=>n.Id==current.Id);rows.Insert(0,current);return rows.Take(Math.Clamp(preferences.NoticeFlowRows,1,5)).ToArray();
     }
-    private static string FlowSource(string source)=>source.StartsWith("system:",StringComparison.Ordinal)?source[7..]:source.StartsWith("bt:",StringComparison.Ordinal)?"行为树":source.StartsWith("aircraft:",StringComparison.Ordinal)||source.StartsWith("phrase:",StringComparison.Ordinal)||source is "combat" or "approach" or "return-navigation" or "mission-state"?"战雷助手":source is "external" or "manual"?"HoverHub":source;
+    private static string FlowSource(string source)=>NotificationText.Source(source);
     private FrameworkElement BuildFlowNotice(HudNotice current)
     {
         var stack=new StackPanel{Margin=new Thickness(10,6,10,6)};
         foreach(var original in FlowRows(current))
         {
-            var notice=preferences.AmbientEnabled&&preferences.AmbientPrivacy&&!original.Transient?original with{Source="",Title="有新通知",Body="点击查看详情"}:original;
+            var notice=preferences.AmbientEnabled&&preferences.AmbientPrivacy&&!original.Transient?original with{Source="",Title="新通知 · 隐私预览",Body="内容已隐藏，点击查看详情"}:original;
             var row=new StackPanel{Margin=new Thickness(0,4,0,4)};
-            row.Children.Add(new TextBlock{Text=notice.Title,FontSize=13,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis,Foreground=(Brush)FindResource("TextPrimary")});
-            row.Children.Add(new TextBlock{Text=FlowSource(notice.Source)+(notice.Body.Length>0?" · "+notice.Body.Replace('\n',' '):""),FontSize=11,TextTrimming=TextTrimming.CharacterEllipsis,Foreground=(Brush)FindResource("TextSecondary")});
+            row.Children.Add(new TextBlock{Text=notice.Category=="system"?NotificationText.Title(notice.Title,NotificationText.Source(notice.Source,notice.Title)):notice.Title,FontSize=13,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis,Foreground=(Brush)FindResource("TextPrimary")});
+            row.Children.Add(new TextBlock{Text=NotificationText.Source(notice.Source,notice.Title)+(notice.Body.Length>0?" · "+notice.Body.Replace('\n',' '):""),FontSize=11,TextTrimming=TextTrimming.CharacterEllipsis,Foreground=(Brush)FindResource("TextSecondary")});
             if(!original.Transient){row.Cursor=System.Windows.Input.Cursors.Hand;row.MouseLeftButtonUp+=(_,e)=>{hudDetail=hudPinned=true;unifiedNotice=original;RefreshUnifiedHud();e.Handled=true;};}
             stack.Children.Add(row);
         }

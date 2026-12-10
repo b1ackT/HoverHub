@@ -90,27 +90,36 @@ internal sealed class SystemNotificationService : IDisposable
             State = "listening";
             if (count > 0)
             {
-                var details = new List<NotificationDetail>();
+                var details = new List<(long Created,NotificationDetail Detail)>();
                 foreach (var notification in snapshot)
                 {
+                    bool isNew=false;
                     try
                     {
-                        if (!added.Contains(new(notification.Id, notification.CreationTime.UtcTicks))) continue;
-                        string app = notification.AppInfo.DisplayInfo.DisplayName;
-                        string source = "system:" + notification.AppInfo.AppUserModelId;
-                        string title = app + " · 新通知", body = "收到 Windows 通知";
+                        var stamp=new NotificationStamp(notification.Id,notification.CreationTime.UtcTicks);
+                        if (!added.Contains(stamp)) continue;isNew=true;
+                        string app="",source="system:unknown";
+                        try{app=notification.AppInfo.DisplayInfo.DisplayName;}catch(Exception){ /* Metadata failure must not discard readable text. */ }
+                        try{source="system:"+notification.AppInfo.AppUserModelId;}catch(Exception){ }
+                        app=NotificationText.Source(source,app+" · 新通知");
+                        string title = app + " · 新通知", body = "正文读取已关闭，可在通知设置中开启";
                         if (ReadContent)
                         {
-                            var binding = notification.Notification.Visual.GetBinding(KnownNotificationBindings.ToastGeneric);
-                            var lines = binding?.GetTextElements().Select(x => x.Text).ToArray() ?? [];
-                            if (lines.Length > 0) title = app + " · " + lines[0];
-                            body = string.Join("\n", lines.Skip(1));
+                            try
+                            {
+                                var visual=notification.Notification.Visual;
+                                var binding=visual.GetBinding(KnownNotificationBindings.ToastGeneric)??visual.Bindings.FirstOrDefault();
+                                var lines=binding?.GetTextElements().Select(x=>(x.Text??"").Trim()).Where(x=>x.Length>0).ToArray()??[];
+                                if(lines.Length>0)title=app+" · "+lines[0];
+                                body=lines.Length>1?string.Join("\n",lines.Skip(1)):lines.Length==0?"系统未提供可读取的消息正文":"";
+                            }
+                            catch(Exception){body="系统未允许读取此通知的正文";}
                         }
-                        details.Add(new(source, title, body));
+                        details.Add((stamp.CreatedTicks,new(source, title, body)));
                     }
-                    catch (Exception) { details.Add(new("system:unknown", "Windows 新通知", "通知内容不可读取")); }
+                    catch (Exception) { if(isNew)details.Add((0,new("system:unknown", "Windows 新通知", "系统未提供可读取的通知信息"))); }
                 }
-                Received += count; Added?.Invoke(count); DetailsAdded?.Invoke(details.ToArray());
+                Received += count; Added?.Invoke(count); DetailsAdded?.Invoke(details.OrderBy(x=>x.Created).Select(x=>x.Detail).ToArray());
             }
             Changed?.Invoke();
         }
