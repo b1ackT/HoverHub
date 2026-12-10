@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -197,6 +197,12 @@ internal sealed class MorphChecks : Application
                 var release=typeof(MainWindow).GetMethod("ReleaseCommandWheel",BindingFlags.Instance|BindingFlags.NonPublic)!;var beforeCommand=Get<string>("lastWheelCommand");release.Invoke(window,[200,200,false]);Check(!wheel.IsVisible&&Get<string>("lastWheelCommand")==beforeCommand,"Cancelled wheel executed command");
                 typeof(MainWindow).GetMethod("BeginCommandWheel",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[200,200]);Get<System.Windows.Threading.DispatcherTimer>("commandWheelTimer").Stop();
                 var helper=new System.Windows.Interop.WindowInteropHelper(wheel);NativeWheelRect(helper.Handle,out var wheelBounds);
+                typeof(MainWindow).GetMethod("ResetPlayerStatsSession",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,null);
+                var statsFeed=typeof(MainWindow).GetMethod("ProcessPlayerStats",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                WarThunderSnapshot DeathStats(long id)=>new(DateTimeOffset.UtcNow,new(false,"","",null,null,null,null,null),null,[],"dwell-test",false,false,"running",0,1,[new("hudmsg","available",[])],[new("damage",id,id,"Enemy (T-80) 击毁了 Pilot (M1A2)")]);
+                statsFeed.Invoke(window,[DeathStats(80)]);statsFeed.Invoke(window,[DeathStats(81)]);var statsUntil=Get<DateTimeOffset>("playerStatsCaptionUntil");Check((statsUntil-DateTimeOffset.UtcNow).TotalSeconds is>14 and<=15,"Killer identified caption did not use 15 seconds");
+                statsFeed.Invoke(window,[DeathStats(81)]);Check(Get<DateTimeOffset>("playerStatsCaptionUntil")==statsUntil,"Repeated snapshot restarted killer caption timer");
+                Field("playerStatsCaptionUntil").SetValue(window,DateTimeOffset.UtcNow.AddSeconds(-1));typeof(MainWindow).GetMethod("ExpirePlayerStatsCaption",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,null);Check((string)typeof(MainWindow).GetProperty("PlayerStatsCapsuleCaption",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(window)! == ""&&Get<object>("playerStatsKiller")!=null,"Expired killer caption remained visible or erased details");
                 release.Invoke(window,[wheelBounds.Left+wheelBounds.Width/2,wheelBounds.Top+wheelBounds.Height/2-(int)(145*wheelBounds.Width/720d),true]);Check(Get<string>("lastWheelCommand")=="Status"&&!wheel.IsVisible,"Selected wheel command not dispatched exactly on release");
                 await Call("playerstats.auto",new{value="on"});Check((await Call("playerstats.status")).GetProperty("autoLookup").GetBoolean(),"Auto-lookup switch failed");await Call("copilot.voice.command",new{text="toggle auto lookup"});Check(!(await Call("playerstats.status")).GetProperty("autoLookup").GetBoolean(),"Wheel/voice auto-lookup did not update shared switch");
                 Get<TextBox>("playerStatsNameInput").Text="FixturePlayer";await Call("copilot.voice.command",new{text="killer stats"});Check(File.Exists(Path.Combine(data,"player-stats-settings.json")),"Stats switch not persisted in isolated test");

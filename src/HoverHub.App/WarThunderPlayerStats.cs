@@ -28,6 +28,18 @@ public partial class MainWindow
     private CancellationTokenSource? playerStatsRequest;
     private long playerStatsEpoch;
     private DateTimeOffset playerStatsCaptionUntil;
+    private readonly System.Windows.Threading.DispatcherTimer playerStatsCaptionTimer=new();
+    private void SetPlayerStatsCaptionExpiry(double seconds)
+    {
+        playerStatsCaptionUntil=DateTimeOffset.UtcNow.AddSeconds(seconds);playerStatsCaptionTimer.Stop();
+        playerStatsCaptionTimer.Interval=TimeSpan.FromSeconds(seconds);playerStatsCaptionTimer.Start();
+    }
+    private void ExpirePlayerStatsCaption()
+    {
+        var remaining=playerStatsCaptionUntil-DateTimeOffset.UtcNow;
+        if(remaining>TimeSpan.Zero){playerStatsCaptionTimer.Interval=remaining;return;}
+        playerStatsCaptionTimer.Stop();RefreshPlayerStatsPresentation();
+    }
     private string playerStatsState="waiting_death",playerStatsTarget="",playerStatsMap="",playerStatsOwnName="";
     private readonly TextBlock playerStatsStatus=new() { TextWrapping=TextWrapping.Wrap,FontSize=11,Margin=new Thickness(0,5,0,6) };
     private readonly TextBlock playerStatsDetails=new() { TextWrapping=TextWrapping.Wrap,FontSize=11,Margin=new Thickness(0,4,0,6) };
@@ -58,6 +70,8 @@ public partial class MainWindow
     private static string PlayerStatsModeLabel(string mode)=>mode switch { "a"=>"街机", "s"=>"全真",_=>"历史" };
     private void InitializePlayerStats()
     {
+        playerStatsCaptionTimer.Tick+=(_,_)=>ExpirePlayerStatsCaption();
+        Closed+=(_,_)=>playerStatsCaptionTimer.Stop();
         try
         {
             if(File.Exists(PlayerStatsSettingsPath) && new FileInfo(PlayerStatsSettingsPath).Length<=16384)
@@ -128,18 +142,20 @@ public partial class MainWindow
         if(playerStatsTracker.NoKillerDeath)
         {
             playerStatsRequest?.Cancel(); playerStatsEpoch++; playerStatsKiller=null; playerStatsResult=null; playerStatsTarget=""; playerStatsCaptionUntil=DateTimeOffset.MinValue;
+            playerStatsCaptionTimer.Stop();
             playerStatsState="own_crash"; RefreshPlayerStatsPresentation(); return;
         }
         if(killer==null) return;
         playerStatsRequest?.Cancel(); playerStatsEpoch++;
         playerStatsKiller=killer; playerStatsResult=null; playerStatsTarget=WarThunderPlayerIdentity.LookupName(killer.Name);
-        playerStatsState="identified"; playerStatsCaptionUntil=DateTimeOffset.UtcNow.AddSeconds(playerStatsOptions.CaptionSeconds);
+        playerStatsState="identified"; SetPlayerStatsCaptionExpiry(15);
         RefreshPlayerStatsPresentation();
         if(playerStatsOptions.AutoLookup && FileLog.TestDirectoryOverride==null) _=LookupPlayerStats(killer.Name,true);
     }
     private void ResetPlayerStatsSession()
     {
         playerStatsRequest?.Cancel(); playerStatsEpoch++; playerStatsTracker.Reset(); playerStatsKiller=null;
+        playerStatsCaptionTimer.Stop();
         playerStatsResult=null; playerStatsTarget=playerStatsMap=playerStatsOwnName=""; playerStatsState="waiting_death"; playerStatsCaptionUntil=DateTimeOffset.MinValue;
         RefreshPlayerStatsPresentation();
     }
@@ -147,7 +163,7 @@ public partial class MainWindow
     {
         playerStatsActiveAutomatic=automatic;playerStatsRequest?.Cancel(); using var cancel=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token); playerStatsRequest=cancel;
         long epoch=++playerStatsEpoch; playerStatsState="loading"; playerStatsTarget=WarThunderPlayerIdentity.LookupName(name);
-        playerStatsResult=null; playerStatsCaptionUntil=DateTimeOffset.UtcNow.AddSeconds(playerStatsOptions.CaptionSeconds); RefreshPlayerStatsPresentation();
+        playerStatsResult=null;if(!automatic)SetPlayerStatsCaptionExpiry(playerStatsOptions.CaptionSeconds);RefreshPlayerStatsPresentation();
         try
         {
             var result=await playerStatsClient.LookupAsync(name,playerStatsOptions.Mode,cancel.Token);
@@ -202,7 +218,7 @@ public partial class MainWindow
         catch(Exception ex) when(ex is InvalidOperationException or System.ComponentModel.Win32Exception) { playerStatsStatus.Text="浏览器未能启动。"; }
     }
     private void CleanupPlayerStats()
-    { playerStatsEpoch++; playerStatsRequest?.Cancel(); playerStatsClient.Dispose(); }
+    { playerStatsCaptionTimer.Stop();playerStatsEpoch++; playerStatsRequest?.Cancel(); playerStatsClient.Dispose(); }
     private void SetPlayerStatsAuto(bool value)
     {
         playerStatsOptions.AutoLookup=value;
