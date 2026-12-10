@@ -154,6 +154,13 @@ internal sealed class MorphChecks : Application
                 Check(Get<HudPresentation>("hudPresentation").Current(DateTimeOffset.UtcNow)?.Transient!=true,"Death retained active HUD feedback");
                 Get<CancellationTokenSource>("lifetime").Cancel();await Task.Delay(250);Preference("CopilotEnabled",true);Preference("CopilotVoiceLocale","en-US");var queue=Get<CopilotQueue>("copilotQueue");queue.Clear();var registry=BlackboardRegistry.Flight();var now=DateTimeOffset.UtcNow;
                 await Call("copilot.mission.state",new{value="ENTRY"});await Call("copilot.mission.state",new{value="auto"});
+                var voiceObserve=typeof(MainWindow).GetMethod("ObserveCopilotVoice",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                var residue=registry.Snapshot(now,("telemetry.valid",false,"test",BoardValidity.Valid),("aircraft.fuel_percent",0d,"test",BoardValidity.Valid));
+                queue.Submit(new("old-fuel","phrase:fuel.critical","Fuel critical",100,now.AddSeconds(12)));
+                for(int i=0;i<5;i++)voiceObserve.Invoke(window,[residue,new CopilotSensedState("Ended",FlightPhase.Unknown,"Valid","mission ended",now)]);
+                Check(queue.Count==0,"Ended game retained/requeued critical fuel from valid leftover fields");
+                for(int i=0;i<5;i++)voiceObserve.Invoke(window,[residue,new CopilotSensedState("Loading",FlightPhase.Unknown,"Valid","zero fuel menu residue",now)]);
+                Check(queue.Count==0,"Menu residue resumed fuel warnings without driving evidence");
                 BoardSnapshot G(double t,double g)=>registry.Snapshot(now.AddSeconds(t),("telemetry.valid",true,"test",BoardValidity.Valid),("aircraft.type","test","test",BoardValidity.Valid),("flight.load",g,"test",BoardValidity.Valid));
                 var observe=typeof(MainWindow).GetMethod("ObserveAircraftAlerts",BindingFlags.Instance|BindingFlags.NonPublic)!;
                 observe.Invoke(window,[G(0,8),0d]);observe.Invoke(window,[G(.6,8),.6d]);

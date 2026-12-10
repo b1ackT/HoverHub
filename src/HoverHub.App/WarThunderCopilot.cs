@@ -72,8 +72,10 @@ public partial class MainWindow
     {
         if(closing || !preferences.CopilotEnabled) return;
         var now=DateTimeOffset.UtcNow; bool game=CopilotGameForeground();
+        bool driving=warThunderEnabled&&CopilotDrivingEvidence.Available(warThunderSnapshot,now);
+        if(!driving){copilotPendingReviewUntil=default;copilotQueue.CancelAutomaticPending();if(copilotSpeaking is{PlayerRequest:false} automatic&&!automatic.Channel.StartsWith("notification:",StringComparison.Ordinal))copilotSpeechCancellation?.Cancel();}
         if(!CombatCallsAllowed)SuppressCombatCalls();
-        bool live=!Volatile.Read(ref combatDead)&&behaviorSnapshot?.Bool("telemetry.valid")==true && now-behaviorSnapshot.Time<TimeSpan.FromSeconds(2);
+        bool live=driving&&!Volatile.Read(ref combatDead)&&behaviorSnapshot?.Bool("telemetry.valid")==true && now-behaviorSnapshot.Time<TimeSpan.FromSeconds(2);
         var mapInput=Volatile.Read(ref behaviorInput);bool mapValid=!Volatile.Read(ref combatDead)&&mapInput.Connected&&mapInput.Telemetry is{OwnPositionAvailable:true,RunwayBounds.Valid:true} ms&&now-ms.Time<TimeSpan.FromSeconds(1.5);bool engaging=CombatCallsAllowed&&behaviorSnapshot?.Bool("combat.engaging")==true;bool groundLive=GroundReading.Read(warThunderSnapshot,now,Volatile.Read(ref combatDead)).Valid;copilotQueue.Prune(now,live,engaging,mapValid,groundLive);
         if(copilotSpeaking is{RequiresGroundTelemetry:true}&&!groundLive)copilotSpeechCancellation?.Cancel();
         if(!preferences.CopilotGroundAlerts||!groundLive)

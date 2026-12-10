@@ -25,13 +25,14 @@ public partial class MainWindow
     {
         int reset=Volatile.Read(ref combatSortieReset);
         if(reset!=observedSortieReset){observedSortieReset=reset;combatSortieGate.Reset(Volatile.Read(ref combatDeathRevision));battlefieldStates.Reset();engagementMonitor.Reset();}
-        bool groundAlive=s is{Vehicle.Valid:true,Vehicle.Army:"tank"}&&s.Vehicle.Crew is not <=0&&snapshot.Time-s.Time<TimeSpan.FromSeconds(1.5);
+        bool groundAlive=snapshot.Bool("ground.valid")||GroundReading.Read(s,snapshot.Time).Valid;
         bool live=combatSortieGate.Update(s,snapshot.Bool("telemetry.valid")||groundAlive,Volatile.Read(ref combatDeathRevision));
         Volatile.Write(ref combatDead,combatSortieGate.Dead);
-        if(combatSortieGate.JustResumed){battlefieldStates.Reset();engagementMonitor.Reset();voiceEvents.Clear();voiceInteraction.Change(AssistanceState.Normal,reason:"死亡后重新获得地图与载具");Volatile.Write(ref behaviorMode,"normal");Volatile.Write(ref combatManualState,null);Volatile.Write(ref combatRtbReason,"");}
+        if(combatSortieGate.JustResumed){fuelVoiceGate.Reset();lastFuel=null;fuelConsumption=null;battlefieldStates.Reset();engagementMonitor.Reset();voiceEvents.Clear();voiceEvents.Publish("OnSortieStart",snapshot.Time,combatSortieGate.EntryReason);voiceInteraction.Change(AssistanceState.Normal,reason:combatSortieGate.EntryReason);Volatile.Write(ref behaviorMode,"normal");Volatile.Write(ref combatManualState,null);Volatile.Write(ref combatRtbReason,"");}
         var cells=snapshot.Values.ToDictionary(p=>p.Key,p=>p.Value);
         cells["session.dead"]=new(cells["session.dead"].Definition,combatSortieGate.Dead,"本人新增死亡战报／重生门控",snapshot.Time,BoardValidity.Valid){Provenance=BoardSource.State};
         if(!live)cells["telemetry.valid"]=cells["telemetry.valid"] with{Value=false};
+        if(!live){cells["session.active"]=cells["session.active"] with{Value=false};cells["ground.valid"]=cells["ground.valid"] with{Value=false};}
         return snapshot with{Values=cells};
     }
     private BoardSnapshot ObserveBattlefield(BoardSnapshot snapshot,WarThunderSnapshot? s,double clock)
@@ -55,6 +56,7 @@ public partial class MainWindow
     }
     private void InitializeCombatTactics(StackPanel parent)
     {
+        router.Register("copilot.session.status","驾驶证据、生命周期与进场检测原因",(r,ct)=>OnUi(r,()=>CommandResult.Ok(r,"驾驶片段",new{driving=warThunderEnabled&&CopilotDrivingEvidence.Available(warThunderSnapshot,DateTimeOffset.UtcNow),lifecycle=Volatile.Read(ref behaviorSensed)?.Lifecycle,reason=Volatile.Read(ref behaviorSensed)?.Reason,entryReason=combatSortieGate.EntryReason,dead=Volatile.Read(ref combatDead)}),ct));
         var body=new StackPanel();
         body.Children.Add(new TextBlock{Text="任务状态：ENTRY／CLIMBING／ENGAGING（HOT、COLD）／RTB／APPROACHING／DEAD。连接、飞行阶段、语音静默保持独立。\nEngaging：默认 |G|≥4 持续 0.6 秒，8 秒内机体方向变化 >60°、变化速率 ≥15°/秒；左右或上下的大幅转向均可，不要求加力。\nHot／Cold：出生附近机场（12 km 内）与最远可见机场的中点作为估计战场。依实际位移判断接近／远离；需大幅机动和方向持续确认，首次飞向战场不播 Hot。机场归属和战场范围均未核实；少于两个机场时不猜。",TextWrapping=TextWrapping.Wrap});
         var readout=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)};body.Children.Add(readout);

@@ -92,11 +92,16 @@ public partial class MainWindow
     }
     private void ObserveCopilotVoice(BoardSnapshot snapshot,CopilotSensedState sensed)
     {
-        if(snapshot.Bool("session.dead"))return;
         var now=snapshot.Time;var state=voiceInteraction.Current;
         if(sensed.Lifecycle=="Ended"&&voiceLifecycle!="Ended"){copilotQueue.Clear();voiceEvents.Clear();Volatile.Write(ref voiceSessionEnded,true);}
         if(sensed.Lifecycle=="Active"&&Volatile.Read(ref voiceSessionEnded)){voiceInteraction.Change(AssistanceState.Normal,reason:"已确认战局结束后的重新激活");Volatile.Write(ref behaviorMode,"normal");Volatile.Write(ref voiceSessionEnded,false);}
         voiceLifecycle=sensed.Lifecycle;
+        if(snapshot.Bool("session.dead")||sensed.Lifecycle!="Active")
+        {
+            fuelVoiceGate.Observe(null,false,0);lastFuel=null;fuelConsumption=null;voicePhase=FlightPhase.Unknown;
+            copilotQueue.CancelChannel("phrase:fuel.low");copilotQueue.CancelChannel("phrase:fuel.critical");
+            return;
+        }
         void Event(string name,string detail=""){voiceEvents.Publish(name,now,detail);if(preferences.CopilotRecordFlight)flightRecorder?.Mark("event:"+name,detail,now);}
         void Say(string id){if(preferences.CopilotEnabled&&voiceBank.Create(id,preferences.CopilotVoiceLocale,now) is{} cue)copilotQueue.Submit(cue);}
         if(state.Revision!=assistanceRevision){assistanceRevision=state.Revision;Event("OnAssistanceStateChanged",state.Assistance.ToString());}

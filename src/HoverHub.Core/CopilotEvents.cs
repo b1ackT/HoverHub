@@ -154,6 +154,10 @@ public sealed class CopilotQueue
     {
         lock(gate)if(pending.Remove(channel,out var cue)){cancelled.Add(cue.Id);FinishCore(cue.Id,false);while(cancelled.Count>128)cancelled.Remove(cancelled.First());}
     }
+    public void CancelAutomaticPending()
+    {
+        lock(gate)foreach(var channel in pending.Values.Where(c=>!c.PlayerRequest&&!c.Channel.StartsWith("notification:",StringComparison.Ordinal)).Select(c=>c.Channel).ToArray())CancelChannel(channel);
+    }
     public void CancelChannel(string channel)
     {
         lock(gate)

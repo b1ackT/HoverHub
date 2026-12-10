@@ -102,7 +102,7 @@ public sealed class FlightStateMachine
         double age=sampleTime==null || sampleTime>now.AddSeconds(1)?double.PositiveInfinity:Math.Max(0,(now-sampleTime.Value).TotalMilliseconds);
         string data=!connected?"Disconnected":s==null?"Partial":age>1500?"Stale":!s.Connected?"Disconnected":WarThunderFlight.Available(s)?"Valid":"Partial";
         var rawFlight=WarThunderFlight.Read(s);if(data=="Valid" && (rawFlight.Altitude==null || rawFlight.Ias is not >=0 || rawFlight.Tas is not >=0 || rawFlight.Climb==null))data="Partial";
-        string life=!connected?"Offline":s?.MissionStatus is "success" or "fail"?"Ended":s?.MissionStatus=="waiting"?"Loading":data=="Valid"?"Active":"Loading";
+        string life=!connected?"Offline":s?.MissionStatus is "success" or "fail"?"Ended":s?.MissionStatus=="waiting"?"Loading":CopilotDrivingEvidence.Available(s,now)?"Active":"Loading";
         var f=WarThunderFlight.Read(data=="Valid"?s:null);FlightPhase proposed=FlightPhase.Unknown;string reason="缺少可靠飞行状态";
         if(life=="Active" && f.Tas is double tas && f.Climb is double vs)
         {
@@ -118,6 +118,7 @@ public sealed class FlightStateMachine
         if(proposed!=candidate){candidate=proposed;pendingSince=monotonic;}
         if(proposed==FlightPhase.Unknown || monotonic-pendingSince>=2)phase=proposed;
         if(data!="Valid")reason=data switch{"Stale"=>"遥测已过期／时间异常","Disconnected"=>"8111 未连接",_=>"必要飞行字段不完整"};
+        if(life=="Loading"&&data=="Valid")reason="未确认正在驾驶：静止、零燃油且缺少地图自机，暂停自动提醒";
         if(state.Phase!=phase||state.PhaseEntered==default)phaseStarted=monotonic;
         if(state.Entered==DateTimeOffset.MinValue || state.Lifecycle!=life || state.Phase!=phase || state.Data!=data)state=new(life,phase,data,phase!=proposed?"等待阶段持续确认":reason,now)
             {LifecycleEntered=state.Lifecycle==life && state.LifecycleEntered!=default?state.LifecycleEntered:now,PhaseEntered=state.Phase==phase && state.PhaseEntered!=default?state.PhaseEntered:now,DataEntered=state.Data==data && state.DataEntered!=default?state.DataEntered:now};

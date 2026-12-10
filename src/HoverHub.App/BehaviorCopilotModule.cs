@@ -52,6 +52,7 @@ public partial class MainWindow
             var phraseDefinition=CopilotVoiceBank.Phrases.FirstOrDefault(p=>p.Id==r.Node.Text("phrase"));
             if(phraseDefinition?.Id is "fuel.low" or "fuel.critical")
             {
+                if(!r.Board.Bool("telemetry.valid")||!r.Board.Bool("session.active"))return new(false,"未确认正在驾驶，不播报燃油告警");
                 string limitKey=phraseDefinition.Id=="fuel.low"?"copilot.fuel_low_percent":"copilot.fuel_critical_percent";
                 if(r.Board.Get("aircraft.fuel_percent") is not{Validity:BoardValidity.Valid,Value:double remaining}||r.Board.Get(limitKey) is not{Validity:BoardValidity.Valid,Value:double limit}||remaining>=limit)return new(false,"未达到当前燃油提醒阈值；旧行为树不能绕过全局设置");
             }

@@ -15,6 +15,7 @@ public sealed class FuelVoiceGate
 {
     private string? level,candidate;private double since;
     private readonly Dictionary<string,double> spoken=[];
+    public void Reset(){level=candidate=null;spoken.Clear();since=0;}
     public string? Observe(double? percent,bool valid,double now,double low=10,double critical=3)
     {
         if(!valid||percent is not(>=0 and<=100)){level=candidate=null;return null;}
