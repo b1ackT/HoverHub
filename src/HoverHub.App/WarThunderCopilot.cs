@@ -46,6 +46,7 @@ public partial class MainWindow
     {
         copilotEpoch++; copilotCloudCancellation?.Cancel(); copilotSpeechCancellation?.Cancel(); copilotMicRelease?.Cancel();
         copilotQueue.Clear(); copilotPendingReviewUntil=DateTimeOffset.MinValue; copilotCaption=""; copilotCaptionUntil=DateTimeOffset.MinValue;
+        groundCopilot.Reset();
     }
     private void ProcessCopilot(WarThunderSnapshot snapshot)
     {
@@ -73,7 +74,10 @@ public partial class MainWindow
         var now=DateTimeOffset.UtcNow; bool game=CopilotGameForeground();
         if(!CombatCallsAllowed)SuppressCombatCalls();
         bool live=!Volatile.Read(ref combatDead)&&behaviorSnapshot?.Bool("telemetry.valid")==true && now-behaviorSnapshot.Time<TimeSpan.FromSeconds(2);
-        var mapInput=Volatile.Read(ref behaviorInput);bool mapValid=!Volatile.Read(ref combatDead)&&mapInput.Connected&&mapInput.Telemetry is{OwnPositionAvailable:true,RunwayBounds.Valid:true} ms&&now-ms.Time<TimeSpan.FromSeconds(1.5);bool engaging=CombatCallsAllowed&&behaviorSnapshot?.Bool("combat.engaging")==true;copilotQueue.Prune(now,live,engaging,mapValid);
+        var mapInput=Volatile.Read(ref behaviorInput);bool mapValid=!Volatile.Read(ref combatDead)&&mapInput.Connected&&mapInput.Telemetry is{OwnPositionAvailable:true,RunwayBounds.Valid:true} ms&&now-ms.Time<TimeSpan.FromSeconds(1.5);bool engaging=CombatCallsAllowed&&behaviorSnapshot?.Bool("combat.engaging")==true;bool groundLive=GroundReading.Read(warThunderSnapshot,now,Volatile.Read(ref combatDead)).Valid;copilotQueue.Prune(now,live,engaging,mapValid,groundLive);
+        if(copilotSpeaking is{RequiresGroundTelemetry:true}&&!groundLive)copilotSpeechCancellation?.Cancel();
+        if(!preferences.CopilotGroundAlerts||!groundLive)
+        {CancelGroundCalls();if(copilotSpeaking?.Channel.StartsWith("ground:",StringComparison.Ordinal)==true)copilotSpeechCancellation?.Cancel();}
         if(engaging&&copilotSpeaking is{Contextual:true})copilotSpeechCancellation?.Cancel();
         if(Volatile.Read(ref voiceSessionEnded)&&copilotSpeaking is{PlayerRequest:false})copilotSpeechCancellation?.Cancel();
         if(copilotSpeaking is{} playing && (playing.Expires<=now || copilotQueue.IsCancelled(playing.Id) || playing.RequiresTelemetry&&!live || playing.RequiresMap&&!mapValid || !playing.PlayerRequest&&voiceInteraction.Current.Radio==RadioState.Silent&&!(playing.Critical&&preferences.CopilotCriticalBreaksSilence) || copilotQueue.HighestPriority is int priority&&CopilotQueue.ShouldPreempt(playing,priority)))copilotSpeechCancellation?.Cancel();

@@ -2,6 +2,7 @@
 using HoverHub.Core;
 
 void Check(bool c,string error){if(!c)throw new Exception(error);}
+if(args.Contains("--ground")){GroundCopilotChecks.Run();return;}
 if(args.Contains("--combat-audio")){CombatAudioChecks.Run();return;}
 if(args.Contains("--return")){ReturnNavigationChecks.Run();CommandWheelChecks.Run();return;}
 if(args.Contains("--wheel")){CommandWheelChecks.Run();return;}
@@ -20,6 +21,7 @@ BattlefieldChecks.Run();
 ReturnNavigationChecks.Run();
 CommandWheelChecks.Run();
 CombatAudioChecks.Run();
+GroundCopilotChecks.Run();
 FollowupChecks.Run();
 RecordedVoiceChecks.Run(args);
 BoardSnapshot Snapshot(double? fuel=15,bool valid=true)=>board.Snapshot(now,("telemetry.valid",valid,"状态机",BoardValidity.Valid),("aircraft.fuel_percent",fuel,"计算",BoardValidity.Valid),("flight.altitude",valid?1234d:null,"8111",BoardValidity.Valid),("copilot.assistance","Normal","状态机",BoardValidity.Valid));

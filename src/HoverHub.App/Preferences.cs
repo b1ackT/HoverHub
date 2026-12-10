@@ -117,6 +117,8 @@ internal sealed class Preferences
     public double RadarMapRadius { get; set; } = .5;
     public string WarThunderPlayerName { get; set; } = "";
     public bool WarThunderRepairAlert { get; set; } = true;
+    public bool CopilotGroundAlerts {get;set;}=true;
+    public int CopilotReadyAmmoThreshold {get;set;}=2;
     public bool WarThunderMapBackdrop { get; set; }
     public bool AutoNearestAirport { get; set; }=true;
     public bool AutoRunwayDirection { get; set; }=true;

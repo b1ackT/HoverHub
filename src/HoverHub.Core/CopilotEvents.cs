@@ -10,6 +10,7 @@ public sealed record CopilotCue(string Id, string Channel, string Text, int Prio
     public bool Critical {get;init;}
     public bool Interruptible {get;init;}=true;
     public bool RequiresTelemetry {get;init;}
+    public bool RequiresGroundTelemetry {get;init;}
     public bool RequiresMap {get;init;}
     public bool MaySpeakInGame {get;init;}
     public string DedupKey {get;init;}="";
@@ -162,9 +163,9 @@ public sealed class CopilotQueue
             while(cancelled.Count>128)cancelled.Remove(cancelled.First());
         }
     }
-    public void Prune(DateTimeOffset now,bool telemetryValid,bool suppressContext=false,bool mapValid=true)
+    public void Prune(DateTimeOffset now,bool telemetryValid,bool suppressContext=false,bool mapValid=true,bool groundValid=true)
     {
-        lock(gate)foreach(var c in pending.Values.Where(x=>x.Expires<=now || x.StartBy is{} deadline&&deadline<=now || x.RequiresTelemetry&&!telemetryValid || x.RequiresMap&&!mapValid || suppressContext&&x.Contextual || Silent&&!x.PlayerRequest&&!(x.Critical&&CriticalBreaksSilence)).ToArray())
+        lock(gate)foreach(var c in pending.Values.Where(x=>x.Expires<=now || x.StartBy is{} deadline&&deadline<=now || x.RequiresTelemetry&&!telemetryValid || x.RequiresGroundTelemetry&&!groundValid || x.RequiresMap&&!mapValid || suppressContext&&x.Contextual || Silent&&!x.PlayerRequest&&!(x.Critical&&CriticalBreaksSilence)).ToArray())
         {pending.Remove(c.Channel);FinishCore(c.Id,false);dropped++;}
     }
     public CopilotCue? Take(DateTimeOffset now,bool allowPassive,bool microphone,string activity,bool requestsOnly=false)

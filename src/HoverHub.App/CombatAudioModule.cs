@@ -31,7 +31,7 @@ public partial class MainWindow
 {
     private string combatAudioError="";
     private DateTimeOffset lastCombatAudioDispatch;
-    private CombatAudioOptions CombatAudio=>preferences.CombatAudio is{} p&&CombatAudioOptions.Validate(p).Length==0?p:new();
+    private CombatAudioOptions CombatAudio=>preferences.CombatAudio is{} p&&CombatAudioOptions.Validate(p).Length==0?p with{EffectStyle=CombatAudioOptions.NormalizeStyle(p.EffectStyle)}:new();
     private void QueueCombatAudio(CombatFeedback? feedback,string eventKey,bool preview=false,string? forcedGrade=null)
     {
         var audio=CombatAudio;if(!preferences.CopilotEnabled||preferences.CopilotMuted||preferences.InformationQuiet||!audio.VoiceEnabled&&!audio.EffectsEnabled)return;
@@ -39,25 +39,26 @@ public partial class MainWindow
         if(cue==null)return;audio.VoiceFiles.TryGetValue(grade,out string? voice);audio.EffectFiles.TryGetValue(grade,out string? effect);
         effect??=Path.Combine(AppContext.BaseDirectory,"Assets","CombatEffects",audio.EffectStyle+".wav");
         string caption=(preview?"试听 · ":"")+(voice!=null?"自定义击杀语音 · "+grade:cue.Text)+(feedback!=null?" · "+feedback.StreakLabel:"");
-        copilotQueue.Submit(cue with{Channel=preview?"speech-test":"kill",PlayerRequest=preview,Caption=caption,AudioPath=voice,EffectPath=audio.EffectsEnabled?effect:null,SuppressSpeech=!audio.VoiceEnabled,DedupKey=eventKey,CooldownSeconds=60,StartBy=DateTimeOffset.UtcNow.AddSeconds(preview?10:5),Expires=DateTimeOffset.UtcNow.AddSeconds(22)});
+        copilotQueue.Submit(cue with{Channel=preview?"speech-test":"kill",RequiresTelemetry=false,PlayerRequest=preview,Caption=caption,AudioPath=voice,EffectPath=audio.EffectsEnabled?effect:null,SuppressSpeech=!audio.VoiceEnabled,DedupKey=eventKey,CooldownSeconds=60,StartBy=DateTimeOffset.UtcNow.AddSeconds(preview?10:5),Expires=DateTimeOffset.UtcNow.AddSeconds(22)});
         if(!preview)lastCombatAudioDispatch=DateTimeOffset.UtcNow;
     }
     private void InitializeCombatAudio(StackPanel parent)
     {
         var body=new StackPanel();var status=new TextBlock{TextWrapping=TextWrapping.Wrap};var grade=new ComboBox{ItemsSource=CombatVoiceSelector.Grades.Select((g,i)=>new{Id=g,Label=new[]{"普通击杀","双杀","三杀","四杀","五次以上多杀","确认五连杀","确认十连杀"}[i]}).ToArray(),DisplayMemberPath="Label",SelectedValuePath="Id",SelectedIndex=0};
         var voice=new CheckBox{Content="击杀等级语音（普通／双杀／三杀／更高评价）",IsChecked=CombatAudio.VoiceEnabled};var effect=new CheckBox{Content="击杀短音效（先播放短提示，再播放语音）",IsChecked=CombatAudio.EffectsEnabled};
-        var style=new ComboBox{ItemsSource=new[]{"soft","arcade"},SelectedItem=CombatAudio.EffectStyle};
+        var style=new ComboBox{ItemsSource=new[]{new{Id="ding",Name="叮 · 清脆提示"},new{Id="cod",Name="COD · MWIII 击杀（社区样本）"},new{Id="bf1",Name="战地 1 · 爆头确认（社区样本）"}},DisplayMemberPath="Name",SelectedValuePath="Id",SelectedValue=CombatAudio.EffectStyle};
         bool Save(CombatAudioOptions next)
         {
             var errors=CombatAudioOptions.Validate(next);if(errors.Length>0){status.Text=string.Join("；",errors);return false;}
             var previous=preferences.CombatAudio;preferences.CombatAudio=next;if(!preferences.TrySave()){preferences.CombatAudio=previous;status.Text="保存失败";return false;}
             voice.IsChecked=next.VoiceEnabled;effect.IsChecked=next.EffectsEnabled;status.Text="设置已保存；自定义音频仅保存在本机。";return true;
         }
-        voice.Click+=(_,_)=>Save(CombatAudio with{VoiceEnabled=voice.IsChecked==true});effect.Click+=(_,_)=>Save(CombatAudio with{EffectsEnabled=effect.IsChecked==true});style.SelectionChanged+=(_,_)=>{if(style.SelectedItem is string value)Save(CombatAudio with{EffectStyle=value});};
-        body.Children.Add(voice);body.Children.Add(effect);body.Children.Add(new TextBlock{Text="内置音效：soft 柔和短音 / arcade 电子双音"});body.Children.Add(style);
+        voice.Click+=(_,_)=>Save(CombatAudio with{VoiceEnabled=voice.IsChecked==true});effect.Click+=(_,_)=>Save(CombatAudio with{EffectsEnabled=effect.IsChecked==true});style.SelectionChanged+=(_,_)=>{if(style.SelectedValue is string value){Save(CombatAudio with{EffectStyle=value});}};
+        body.Children.Add(voice);body.Children.Add(effect);body.Children.Add(new TextBlock{Text="音效：叮 / COD / 战地 1"});body.Children.Add(style);
         body.Children.Add(new TextBlock{Text="音效音量（语音音量沿用 Copilot 设置）"});var volume=new Slider{Minimum=0,Maximum=100,Value=CombatAudio.EffectVolume,TickFrequency=5,IsSnapToTickEnabled=true};volume.ValueChanged+=(_,_)=>Save(CombatAudio with{EffectVolume=volume.Value});body.Children.Add(volume);
         body.Children.Add(new TextBlock{Text="选择自定义等级：normal 普通、double 双杀、triple 三杀、fury 四杀、multi 五次以上多杀、streak5／10 已确认连杀里程碑",TextWrapping=TextWrapping.Wrap});body.Children.Add(grade);
         var paths=new TextBlock{TextWrapping=TextWrapping.Wrap};void Refresh(){string g=grade.SelectedValue?.ToString()??"normal";paths.Text="语音："+(CombatAudio.VoiceFiles.TryGetValue(g,out var v)?Path.GetFileName(v):"内置台词")+"\n音效："+(CombatAudio.EffectFiles.TryGetValue(g,out var f)?Path.GetFileName(f):"内置 "+CombatAudio.EffectStyle);}grade.SelectionChanged+=(_,_)=>Refresh();Refresh();body.Children.Add(paths);
+        style.SelectionChanged+=(_,_)=>Refresh();
         var buttons=new WrapPanel();
         foreach(bool sfx in new[]{false,true})
         {

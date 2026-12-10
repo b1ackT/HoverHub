@@ -53,6 +53,7 @@ public partial class MainWindow
         InitializeAircraftAlerts(body);
         InitializeFeedbackControls(body);
         InitializeCombatAudio(body);
+        InitializeGroundCopilot(body);
         InitializeRecordedVoice(body);
         InitializeCopilotAuthoring(body);
         WarThunderPanel.Children.Insert(0,new Expander{Header="Copilot V0.3 · 本地指令／语音／飞行记录",Content=body,Margin=new Thickness(0,0,0,8)});
@@ -77,10 +78,10 @@ public partial class MainWindow
             case VoiceCommand.Silence:voiceInteraction.Change(radio:RadioState.Silent);copilotSpeechCancellation?.Cancel();cue=voiceBank.Create("radio.silent",locale,now,true);break;
             case VoiceCommand.Resume:voiceInteraction.Change(radio:RadioState.Active);cue=voiceBank.Create("radio.active",locale,now,true);break;
             case VoiceCommand.Repeat:
-                cue=lastVoiceCue is{} previous && previous.Expires>now && (!previous.RequiresTelemetry||Volatile.Read(ref behaviorSnapshot)?.Bool("telemetry.valid")==true)?previous with{Id=Guid.NewGuid().ToString("N"),Channel="request:repeat",PlayerRequest=true,Priority=70,CooldownSeconds=0}:voiceBank.Create("data.insufficient",locale,now,true);break;
+                cue=lastVoiceCue is{} previous && previous.Expires>now && (!previous.RequiresTelemetry||Volatile.Read(ref behaviorSnapshot)?.Bool("telemetry.valid")==true)&&(!previous.RequiresGroundTelemetry||GroundReading.Read(warThunderSnapshot,now,Volatile.Read(ref combatDead)).Valid)?previous with{Id=Guid.NewGuid().ToString("N"),Channel="request:repeat",PlayerRequest=true,Priority=70,CooldownSeconds=0}:voiceBank.Create("data.insufficient",locale,now,true);break;
             default:
                 string answer=LocalCopilotReport.Build(match.Command,Volatile.Read(ref behaviorSnapshot),locale=="en-US");
-                cue=new(Guid.NewGuid().ToString("N"),"request:"+match.Command,answer,70,now.AddSeconds(15)){Locale=locale,PlayerRequest=true,RequiresTelemetry=Volatile.Read(ref behaviorSnapshot)?.Bool("telemetry.valid")==true && match.Command is not(VoiceCommand.Sortie or VoiceCommand.Debrief or VoiceCommand.Kills or VoiceCommand.FlightTime)};break;
+                cue=new(Guid.NewGuid().ToString("N"),"request:"+match.Command,answer,70,now.AddSeconds(15)){Locale=locale,PlayerRequest=true,RequiresGroundTelemetry=Volatile.Read(ref behaviorSnapshot)?.Bool("ground.valid")==true&&match.Command is VoiceCommand.Status or VoiceCommand.Warning,RequiresTelemetry=Volatile.Read(ref behaviorSnapshot)?.Bool("telemetry.valid")==true && match.Command is not(VoiceCommand.Sortie or VoiceCommand.Debrief or VoiceCommand.Kills or VoiceCommand.FlightTime)};break;
         }
         copilotQueue.Silent=voiceInteraction.Current.Radio==RadioState.Silent;copilotQueue.CriticalBreaksSilence=preferences.CopilotCriticalBreaksSilence;
         if(match.Command is VoiceCommand.RTB or VoiceCommand.Landing or VoiceCommand.Winchester)
@@ -101,7 +102,7 @@ public partial class MainWindow
         if(state.Revision!=assistanceRevision){assistanceRevision=state.Revision;Event("OnAssistanceStateChanged",state.Assistance.ToString());}
         bool live=snapshot.Bool("telemetry.valid");
         double monotonic=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
-        if(telemetryVoiceGate.Observe(live,monotonic) is bool restored){Event(restored?"OnTelemetryRestored":"OnTelemetryLost");Say(restored?"telemetry.restored":"telemetry.lost");}
+        if(telemetryVoiceGate.Observe(live||snapshot.Bool("ground.valid"),monotonic) is bool restored){Event(restored?"OnTelemetryRestored":"OnTelemetryLost");Say(restored?"telemetry.restored":"telemetry.lost");}
         if(voicePhase!=sensed.Phase){var previousPhase=voicePhase;voicePhase=sensed.Phase;Event("OnFlightStateChanged",sensed.Phase.ToString());if(previousPhase!=FlightPhase.Unknown&&preferences.CopilotContextVoice&&Volatile.Read(ref aircraftAlertStates).All(s=>s.Active!=true)){string? phrase=sensed.Phase switch{FlightPhase.Climb=>"flight.climb",FlightPhase.Cruise=>"flight.cruise",FlightPhase.Descent=>"flight.descent",FlightPhase.Approach=>"flight.approach_state",_=>null};if(phrase!=null)Say(phrase);}}
         string map=snapshot.Text("map.id")??"";if(map.Length>0&&voiceMap!=map){if(voiceMap.Length>0){voiceEvents.Clear();Event("OnMapChanged");}voiceMap=map;lastFuel=null;fuelConsumption=null;}
         string aircraft=snapshot.Text("aircraft.type")??"";if(aircraft!=voiceAircraft){voiceAircraft=aircraft;lastFuel=null;fuelConsumption=null;}

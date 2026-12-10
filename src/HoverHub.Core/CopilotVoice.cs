@@ -169,6 +169,10 @@ public static class LocalCopilotReport
         string Field(string key)
         {var v=board.Get(key);return v is{Validity:BoardValidity.Valid,Value:not null}?v.Value is double n?n.ToString("0.#",CultureInfo.InvariantCulture)+" "+v.Definition.Unit:v.Value.ToString()!:Unknown();}
         bool live=board.Bool("telemetry.valid") && DateTimeOffset.UtcNow-board.Time<TimeSpan.FromSeconds(2);
+        bool ground=board.Bool("ground.valid")&&DateTimeOffset.UtcNow>=board.Time&&DateTimeOffset.UtcNow-board.Time<TimeSpan.FromSeconds(2);
+        string GroundNumber(string key)=>board.Get(key) is{Validity:BoardValidity.Valid,Value:double n}?n.ToString("0.#",CultureInfo.InvariantCulture):Unknown();
+        if(ground&&command is VoiceCommand.Status or VoiceCommand.Warning)
+            return english?$"Crew {GroundNumber("ground.crew")} of {GroundNumber("ground.total_crew")}. Ready rack {GroundNumber("ground.ready_ammo")} rounds. Repair time {GroundNumber("ground.repair_seconds")} seconds.":$"乘员 {Field("ground.crew")}／{Field("ground.total_crew")}；待发弹 {Field("ground.ready_ammo")}；维修剩余 {Field("ground.repair_seconds")}。";
         if(!live && command is not(VoiceCommand.FlightTime or VoiceCommand.Kills or VoiceCommand.Sortie or VoiceCommand.Debrief))return english?"Live instruments are unavailable. I won't read old data as current.":"实时仪表不可用，不会将过期读数作为当前数据播报。";
         string Pair(string zh,string en,string key)=>(english?en:zh)+Field(key);
         return command switch

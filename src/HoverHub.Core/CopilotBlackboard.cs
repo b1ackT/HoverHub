@@ -47,6 +47,8 @@ public sealed class BlackboardRegistry
         var r=new BlackboardRegistry();
         void Add(string key,BoardType type,string name,string unit="",string description="")=>r.Register(new(key,type,name,unit,description.Length>0?description:key=="aircraft.fuel_percent"?"Mfuel / Mfuel0；相对初始报告燃油，不代表已知油箱最大容量":"共享变量 "+key+"；缺失为 Unknown，不代表 0。"));
         Add("session.active",BoardType.Boolean,"对局有效");Add("telemetry.valid",BoardType.Boolean,"实时遥测有效");Add("telemetry.age_ms",BoardType.Number,"遥测年龄","ms");
+        Add("ground.valid",BoardType.Boolean,"陆战仪表有效","","独立于飞机飞行遥测有效性；没有数据时其余陆战字段为 Unknown。");
+        Add("ground.vehicle",BoardType.Text,"陆战本车型号");Add("ground.crew",BoardType.Number,"现存乘员","人");Add("ground.total_crew",BoardType.Number,"编制乘员","人");Add("ground.ready_ammo",BoardType.Number,"待发弹药","发");Add("ground.repair_seconds",BoardType.Number,"维修剩余时间","s");Add("ground.repairing",BoardType.Boolean,"明确返回的维修状态");
         Add("session.lifecycle",BoardType.Text,"生命周期");Add("telemetry.state",BoardType.Text,"数据状态");
         Add("flight.phase",BoardType.Text,"推测飞行阶段","","规则推测，非游戏确认状态");
         foreach(var (key,name,unit) in new[]{("altitude","高度","m"),("ias","指示空速","km/h"),("tas","真空速","km/h"),("vertical_speed","垂直速度","m/s"),("heading","航向","°")})Add("flight."+key,BoardType.Number,name,unit);

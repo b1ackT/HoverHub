@@ -3,6 +3,7 @@
 public sealed record CombatFeedback(string Target,string? Vehicle,string? Weapon,string Kind,bool PlayerIdentityKnown)
 {
     public string Accolade {get;init;}="KILL CONFIRMED";
+    public string? ActorVehicle {get;init;}
     public int RapidKills {get;init;}=1;
     public int ObservedStreak {get;init;}
     public bool StreakStartKnown {get;init;}
@@ -10,11 +11,17 @@ public sealed record CombatFeedback(string Target,string? Vehicle,string? Weapon
     public static CombatFeedback? Parse(WarThunderHudEvent record,string player)
     {
         var e=WarThunderCombatParser.Parse(record);
-        if(e!=null&&e.Actor==WarThunderClient.NormalizeHudText(player).Trim())return new(e.Victim,e.VictimVehicle,record.Weapon,e.Kind,true);
+        if(e!=null&&e.Actor==WarThunderClient.NormalizeHudText(player).Trim())return new(e.Victim,e.VictimVehicle,record.Weapon,e.Kind,true){ActorVehicle=e.ActorVehicle};
         var own=WarThunderClient.ParseConfirmedChinesePlayerKill(record,player);
-        return own==null?null:new(own.Target,null,record.Weapon,record.Message.Contains(") 击落了 ",StringComparison.Ordinal)?"击落":"击毁",false);
+        if(own==null)return null;
+        string text=WarThunderClient.NormalizeHudText(record.Message);string name=WarThunderClient.NormalizeHudText(player).Trim();
+        int start=name.Length+2;int end=text.IndexOf(") 击",start,StringComparison.Ordinal);
+        return new(own.Target,null,record.Weapon,text.Contains(") 击落了 ",StringComparison.Ordinal)?"击落":"击毁",false){ActorVehicle=end>start?text[start..end]:null};
     }
-    public string Detail => (Weapon is{Length:>0}?"武器 "+Weapon:"武器未提供")+"  ·  "+(Vehicle??"载具未提供");
+    public string Detail => ActorVehicle is{Length:>0} own
+        ? "本车 "+VehicleName(own)+(Vehicle is{Length:>0} enemy?"  →  "+VehicleName(enemy):"")
+        : Vehicle is{Length:>0} target?VehicleName(target):"";
+    public static string VehicleName(string value)=>value.Replace("tankModels/","",StringComparison.OrdinalIgnoreCase).Replace("aircraft/","",StringComparison.OrdinalIgnoreCase).Trim();
 }
 
 // Presentation aggregation only: fed by the existing deduplicated damage stream.

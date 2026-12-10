@@ -30,7 +30,7 @@ public partial class MainWindow
             if(!killFeedbackSeen.Add(key) || !killFeedbackPrimed)continue;
             var own=WarThunderClient.NormalizeHudText(preferences.WarThunderPlayerName).Trim();
             if(own.Length>0&&(WarThunderCombatParser.Parse(record)?.Victim==own||WarThunderCombatParser.ParseStandaloneDeath(record)?.Player==own))OnCombatDeath();
-            var cue=combatAccolades.Observe(record,preferences.WarThunderPlayerName);if(cue!=null)ShowCombatFeedback(cue);
+            var cue=combatAccolades.Observe(record,preferences.WarThunderPlayerName);if(cue!=null)ShowCombatFeedback(cue.ActorVehicle is{Length:>0}?cue:cue with{ActorVehicle=snapshot.Vehicle.Valid?snapshot.Vehicle.Type:null});
         }
         killFeedbackPrimed=true;
         killFeedbackLastId=Math.Max(killFeedbackLastId,latest);
