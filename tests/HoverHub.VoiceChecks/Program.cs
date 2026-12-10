@@ -3,6 +3,7 @@ using HoverHub.Core;
 
 void Check(bool c,string error){if(!c)throw new Exception(error);}
 if(args.Contains("--session")){SessionEvidenceChecks.Run();return;}
+if(args.Contains("--map-voice")){FollowupChecks.Run();return;}
 if(args.Contains("--ground")){GroundCopilotChecks.Run();return;}
 if(args.Contains("--combat-audio")){CombatAudioChecks.Run();return;}
 if(args.Contains("--return")){ReturnNavigationChecks.Run();CommandWheelChecks.Run();return;}

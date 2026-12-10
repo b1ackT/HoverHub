@@ -18,16 +18,31 @@ public sealed record GroundCall(string Id,string Chinese,string English,int Prio
 public sealed class GroundCopilotMonitor
 {
     private string vehicle="",map="";private DateTimeOffset last,lowSince;private double? crew;private bool repairing,lowLatched;
-    public void Reset(){vehicle=map="";last=lowSince=default;crew=null;repairing=lowLatched=false;}
+    private double? previousRepair;private DateTimeOffset? extensionSince;private DateTimeOffset extensionBaseline;
+    public void Reset(){vehicle=map="";last=lowSince=default;crew=previousRepair=null;extensionSince=null;repairing=lowLatched=false;}
     public GroundCall[] Observe(WarThunderSnapshot s,DateTimeOffset now,bool dead,bool repairCompleted,int readyThreshold=2)
     {
         var r=GroundReading.Read(s,now,dead);if(!r.Valid){Reset();return [];}
         bool continuous=vehicle==r.Vehicle&&map==s.MapKey&&now>=last&&now-last<TimeSpan.FromSeconds(2);
         if(!continuous){Reset();vehicle=r.Vehicle??"";map=s.MapKey;}
         var calls=new List<GroundCall>();
-        if(repairCompleted&&continuous)calls.Add(new("repair_complete","维修完成，可以行动。","Repairs complete. Move out."));
-        bool active=r.Repairing==true&&r.RepairSeconds is>0;
+        // The tracker already validates vehicle/map and elapsed time. A UI gap
+        // between 2–3 seconds must not discard its confirmed completion event.
+        if(repairCompleted)calls.Add(new("repair_complete","维修完成，可以行动。","Repairs complete. Move out.",70));
+        bool active=r.Repairing!=false&&r.RepairSeconds is>0;
         if(active&&!repairing)calls.Add(new("repair_start",$"开始维修，剩余 {r.RepairSeconds:0} 秒。",$"Repairing. {Math.Ceiling(r.RepairSeconds!.Value):0} seconds."));
+        if(active&&repairing&&previousRepair is{} before&&r.RepairSeconds is{} current)
+        {
+            if(current-before>=2){extensionSince=now;extensionBaseline=last.AddSeconds(before);}
+            if(extensionSince is{} since)
+            {
+                double extra=(now.AddSeconds(current)-extensionBaseline).TotalSeconds;
+                if(extra<1.5)extensionSince=null;
+                else if(now-since>=TimeSpan.FromMilliseconds(300))
+                {calls.Add(new("repair_extended",$"维修时间延长，当前还需 {Math.Ceiling(current):0} 秒。",$"Repairs extended. {Math.Ceiling(current):0} seconds remaining.",70));extensionSince=null;}
+            }
+        }
+        else extensionSince=null;
         if(continuous&&crew is{} previous&&r.Crew is>0&&r.Crew<previous)calls.Add(new("crew_loss",$"乘员减少，剩余 {r.Crew:0} 人。",$"Crew hit. {r.Crew:0} remaining.",80));
         if(r.ReadyAmmo is{} ammo)
         {
@@ -39,6 +54,6 @@ public sealed class GroundCopilotMonitor
             else {lowSince=default;if(ammo>readyThreshold+1)lowLatched=false;}
         }
         else lowSince=default;
-        crew=r.Crew;repairing=active;last=now;return calls.ToArray();
+        crew=r.Crew;previousRepair=r.RepairSeconds;repairing=active;last=now;return calls.ToArray();
     }
 }

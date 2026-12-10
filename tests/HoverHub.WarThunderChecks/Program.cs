@@ -33,6 +33,13 @@ Check(!repair.Observe(RepairSample(2,1)) && repair.Observe(RepairSample(3,null))
 repair.Observe(RepairSample(5,1));Check(!repair.Observe(RepairSample(6,null,false)),"Invalid vehicle notified.");
 repair.Observe(RepairSample(7,1));Check(!repair.Observe(RepairSample(8,null,true,"new-tank")),"Vehicle switch notified.");
 repair.Observe(RepairSample(9,1));Check(!repair.Observe(RepairSample(15,null)),"Stale countdown notified.");
+var numericRepair=new WarThunderRepairTracker();
+var decimalFlag=RepairSample(20,7) with{IndicatorValues=new Dictionary<string,string>{{"is_repairing","1.000000"},{"repair_time","7.0"}}};
+Check(!numericRepair.Observe(decimalFlag)&&numericRepair.Observe(RepairSample(21,0)),"Decimal flag or explicit zero after skipped countdown failed");
+Check(!numericRepair.Observe(RepairSample(22,0)),"Explicit zero repeated completion");
+numericRepair.Observe(RepairSample(23,3));Check(numericRepair.Observe(RepairSample(25,null)),"Polling gap near completion lost event");
+numericRepair.Observe(RepairSample(26,8));Check(!numericRepair.Observe(RepairSample(27,null)),"Early cancellation fabricated completion");
+numericRepair.Observe(RepairSample(28,1));Check(!numericRepair.Observe(RepairSample(29,null) with{MissionStatus="success"}),"Mission end fabricated completion");
 Console.WriteLine("PASS repair completion, deduplication, cancellation, invalid vehicle, vehicle switch and stale sample suppression.");
 var handler = new Fake(async (request, ct) =>
 {

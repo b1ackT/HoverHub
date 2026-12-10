@@ -18,6 +18,11 @@ internal static class GroundCopilotChecks
         Check(At(5.5,crew:3,ammo:0).Single().English=="Ready rack empty.","Refilled rack did not rearm");
         Check(At(6,crew:2,dead:true).Length==0,"Dead tank warned");
         Check(At(6.5,crew:2).Length==0,"Respawn treated as crew loss");
+        monitor.Reset();At(10,seconds:10,repair:true);At(10.5,seconds:9.5,repair:true);
+        Check(At(11,seconds:20,repair:true).Length==0,"Extension did not debounce");
+        Check(At(11.4,seconds:19.5,repair:true).Single() is{Id:"repair_extended",English:"Repairs extended. 20 seconds remaining."},"Repair extension not announced with updated time");
+        Check(At(11.8,seconds:19,repair:true).Length==0,"Normal countdown repeated extension");
+        Check(At(14.1,done:true).Single().Id=="repair_complete","UI gap discarded validated completion");
         var stale=Frame(7);Check(!GroundReading.Read(stale,t.AddSeconds(10)).Valid,"Stale ground data accepted");
         var missing=GroundReading.Read(Frame(7,null,null),t.AddSeconds(7));Check(missing.Valid&&missing.Crew==null&&missing.ReadyAmmo==null,"Unknown count converted to zero");
         Check(!GroundReading.Read(Frame(7) with{Vehicle=Frame(7).Vehicle with{Army="air"}},t.AddSeconds(7)).Valid,"Aircraft treated as tank");

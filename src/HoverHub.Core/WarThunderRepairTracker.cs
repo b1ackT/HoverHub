@@ -11,13 +11,19 @@ public sealed class WarThunderRepairTracker
     private string vehicle="",map="";
     public bool Observe(WarThunderSnapshot s)
     {
-        bool continuous=s.Vehicle.Valid && s.Connected && s.Vehicle.Type==vehicle && s.MapKey==map
+        bool usable=s.Vehicle.Valid && s.Connected && s.MissionStatus is not("success" or "fail" or "waiting")
+            &&s.Endpoints.Any(e=>e.Name=="indicators"&&e.State=="available");
+        bool continuous=usable && s.Vehicle.Type==vehicle && s.MapKey==map
             && s.Time>=last && s.Time-last<TimeSpan.FromSeconds(3);
         var values=s.IndicatorValues;
-        bool active=values?.GetValueOrDefault("is_repairing")=="1" || values?.GetValueOrDefault("is_repairing")=="1.0";
+        string? flag=values?.GetValueOrDefault("is_repairing");
+        bool flagKnown=double.TryParse(flag,NumberStyles.Float,CultureInfo.InvariantCulture,out double numeric)&&numeric is 0 or 1;
+        bool active=flagKnown&&numeric==1;
         bool hasTime=double.TryParse(values?.GetValueOrDefault("repair_time"),NumberStyles.Float,CultureInfo.InvariantCulture,out double seconds) && double.IsFinite(seconds) && seconds>=0;
-        bool completed=armed && continuous && remaining<=2 && ((!active && !hasTime) || hasTime && seconds==0);
-        armed=s.Vehicle.Valid && s.Connected && active && hasTime && seconds>0;
+        double elapsed=(s.Time-last).TotalSeconds;
+        bool completed=armed && continuous && (hasTime&&seconds==0
+            ||!active&&!hasTime&&remaining<=Math.Min(4,Math.Max(2,elapsed+1)));
+        armed=usable && (!flagKnown||active) && hasTime && seconds>0;
         remaining=seconds;last=s.Time;vehicle=s.Vehicle.Type;map=s.MapKey;
         return completed;
     }
